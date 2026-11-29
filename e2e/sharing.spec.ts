@@ -33,14 +33,16 @@ test.describe("as Camille", () => {
   });
 
   test("publishes a recipe that Antonin then sees", async ({ page, browser }) => {
+    // Unique per run: both browser projects (and retries) publish into the same database.
+    const title = `Nyeri ${Date.now().toString(36)}`;
     await page.goto(`/partition/${recipeId("nyeri-1")}/ecrire`);
-    await page.getByLabel("TITRE").fill("Nyeri du dimanche");
+    await page.getByLabel("TITRE").fill(title);
     await page.getByRole("button", { name: "+ EXTRA" }).click();
     await page.keyboard.type("Un carré de chocolat");
     await page.getByRole("button", { name: "Publier pour tout le monde" }).click();
 
     await expect(page).toHaveURL(/\/partition\/[0-9a-f-]{36}$/);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Nyeri du dimanche");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
     await expect(page.getByText("Écrite par Camille · Comandante C40")).toBeVisible();
     await expect(page.getByText(/PARTITION N° \d\d/)).toBeVisible();
     await expect(page.getByText("4 ÉTAPES · 1 EXTRA")).toBeVisible();
@@ -48,7 +50,9 @@ test.describe("as Camille", () => {
     const antonin = await browser.newContext({ storageState: "e2e/.auth/antonin.json" });
     const other = await antonin.newPage();
     await other.goto(`/partition/${recipeId("nyeri-1")}`);
-    await expect(other.getByRole("link", { name: /Nyeri du dimanche.*PAR CAMILLE/ })).toBeVisible();
+    await expect(
+      other.getByRole("link", { name: new RegExp(`${title}.*PAR CAMILLE`) }),
+    ).toBeVisible();
     await antonin.close();
   });
 });
