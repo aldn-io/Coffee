@@ -167,7 +167,33 @@ Original scope:
 - Screen transitions from §4b (core links first: Cadran ↔ Partition ↔ Jouer, scanner, nav pill; stretch goals last).
 - **Done when:** each interaction and transition works on iOS Safari + Android Chrome, no double animation on iOS swipe-back, reduced motion respected.
 
-### P3 — Backend + auth
+### P3 — Backend + auth ✅ (2026-11-29, local Supabase)
+Done:
+- **Database:** local Supabase in Docker (`npm run db:start`). One migration (`supabase/migrations/…_init.sql`) with RLS on all 6 tables (13 policies), plus triggers:
+  - Recipes are numbered per coffee and signed from the author's profile, never from the client; signature and number are frozen afterwards.
+  - Publishing (`publish_recipe`) writes a recipe and its steps in one transaction.
+  - The active grinder must be one of yours.
+- **Auth:** e-mail link + 6-digit code (French template with both), `/bienvenue` asks the first name once, sign-out from Le comptoir. `src/proxy.ts` refreshes the session and gates every page. A dormant SSO button turns on with `SUPABASE_SSO_PROVIDER` (Supabase custom OIDC).
+- **Data:** `src/data/repo.ts` reads Supabase through `use cache: private` functions (per-session prefetch, so transitions stay instant), with tags refreshed by Server Actions.
+- **Seed:** `npm run db:seed` loads the mockup's data for two demo users, Antonin and Camille, with deterministic ids shared with the tests.
+- **Le cadran:** the active grinder's scale; an empty state for new accounts. Recipe bylines skip missing equipment.
+- **Écrire:** publishes for real; the new recipe appears in « Autres partitions » for everyone.
+- **Tests** (56 e2e on the production build, run twice):
+  - Sign-in through Mailpit, first name, sign-out.
+  - Sharing (the « done when »): Camille reads Antonin's published recipes but not his equipment or collection, in the UI and directly against the API; she can't correct his coffees or forge a signature; signed-out visitors read nothing.
+  - Publishing as Camille, seen by Antonin.
+- **CI:** starts Supabase, writes `.env.local` (`npm run db:env`), and fails if the generated types drift from the migrations.
+
+Found along the way:
+- In development, Next serves a `use cache: private` result once more after a change. `requireProfile` re-reads a missing first name; after saving the name, the page does a full load, because the browser router keeps « / » as the old redirect.
+- Supabase's `Date.now()` outside a cache scope broke prefetch prerenders: fixed with `io()`.
+
+Open:
+- **Pangolin SSO** (decision 5): use the identity provider behind Pangolin via OIDC, or trust Pangolin's forwarded headers. Undecided; magic link works meanwhile.
+- After other mutations (P4: add coffee, equipment), check that tagged private caches refresh in the browser.
+- A cloud Supabase project is created at deploy (P6).
+
+Original scope:
 - Supabase project, migrations for §2, RLS policies, generated types.
 - SSO sign-in, profile bootstrap (first name from SSO).
 - Replace fixtures with server queries; recipe create/edit/publish (« SIGNÉE <PRÉNOM> »); « Autres partitions » = other users' recipes for the same coffee.
@@ -213,12 +239,12 @@ From the handoff:
 3. **Placeholders** — all from data (confirmed by handoff).
 
 New, found while planning:
-4. **Stack** — confirm Next.js + Supabase (or name another).
-5. **SSO providers** — Google, Apple, both?
+4. ✅ **Stack** — Next.js + Supabase.
+5. ◐ **Sign-in** — e-mail magic link + code now; **Pangolin SSO** to come. Pangolin can't issue logins to apps; options: the IdP behind Pangolin through Supabase custom OIDC, or Pangolin's forwarded `Remote-Email` headers (app reachable only through Pangolin).
 6. **Screens missing from the mockup** — sign-in, first-run (no grinder yet), empty dial, « Mes partitions » list, MANUEL form, manual equipment form, error states. Design them first or build plain versions in the same style?
-7. **Several grinders** — one dial per grinder (switcher), or a « grinder actif » setting?
-8. **Coffee N°** — per user (order added) or global?
-9. **Editing shared coffees** — creator only, or anyone can correct?
+7. ✅ **Several grinders** — one active grinder (`profiles.active_grinder_id`); recipes snapshot the grinder they were written for.
+8. ✅ **Coffee N°** — per user, in the order added (`user_coffees.num`).
+9. ✅ **Editing shared coffees** — only who added it (RLS).
 
 ## 7. Risks
 

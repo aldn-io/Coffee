@@ -1,15 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { GUJI, GUJI_PLAY, GUJI_WRITE } from "./routes";
 
-const routes = [
-  "/",
-  "/partition/guji-1",
-  "/partition/guji-1/jouer",
-  "/partition/guji-1/ecrire",
-  "/ajouter",
-  "/comptoir",
-  "/comptoir/ajouter",
-];
+const routes = ["/", GUJI, GUJI_PLAY, GUJI_WRITE, "/ajouter", "/comptoir", "/comptoir/ajouter"];
 
 test.describe("no axe violations", () => {
   for (const route of routes) {

@@ -5,7 +5,10 @@ import { PlusIcon } from "@/components/icons";
 import { NavPill } from "@/components/NavPill";
 import { Screen } from "@/components/Screen";
 import { Shared } from "@/components/Transitions";
+import { Suspense } from "react";
+import { signOut } from "@/app/connexion/actions";
 import { getEquipment, getProfile } from "@/data/repo";
+import { requireProfile } from "@/lib/auth";
 import type { Equipment, EquipmentType } from "@/data/types";
 import { formatNum } from "@/lib/format";
 import { fitVar } from "@/lib/fit";
@@ -31,7 +34,16 @@ function Drawing({ item }: { item: Equipment }) {
 }
 
 /** Le comptoir: the user's equipment on a shelf, captioned like museum pieces. */
-export default async function CounterPage() {
+export default function CounterPage() {
+  return (
+    <Suspense fallback={<Screen />}>
+      <Counter />
+    </Suspense>
+  );
+}
+
+async function Counter() {
+  await requireProfile();
   const [profile, equipment] = await Promise.all([getProfile(), getEquipment()]);
   const nextSlot = equipment.length + 1;
 
@@ -89,10 +101,11 @@ export default async function CounterPage() {
         <LeaderRow label="Mes partitions" value={`${profile.recipesCount} →`} />
         <LeaderRow label="Unités" value={profile.units} />
         <LeaderRow label="Langue" value={profile.lang} />
-        {/* P3: sign out through Supabase Auth */}
-        <button type="button" className={styles.signOut}>
-          Se déconnecter
-        </button>
+        <form action={signOut}>
+          <button type="submit" className={styles.signOut}>
+            Se déconnecter
+          </button>
+        </form>
       </div>
 
       <NavPill active="comptoir" backdrop />

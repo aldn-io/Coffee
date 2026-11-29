@@ -2,14 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Screen } from "@/components/Screen";
-import { getRecipe, getRecipeIds } from "@/data/repo";
+import { getRecipe } from "@/data/repo";
 import { formatNum } from "@/lib/format";
 import { recipeName } from "@/lib/recipe";
 import { Guided } from "./Guided";
-
-export async function generateStaticParams() {
-  return (await getRecipeIds()).map((id) => ({ id }));
-}
 
 export const metadata: Metadata = { title: "Jouer la partition" };
 

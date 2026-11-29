@@ -1,12 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useActionState, useState } from "react";
 import { Chip } from "@/components/Bits";
 import { BackLink, PillButton } from "@/components/Buttons";
 import { ArrowLeftIcon } from "@/components/icons";
 import { Screen } from "@/components/Screen";
 import { formatRatio } from "@/lib/format";
-import type { StaffParams as Params } from "@/lib/staff";
+import {
+  initialStaff,
+  staffToSteps,
+  type StaffItem,
+  type StaffParams as Params,
+} from "@/lib/staff";
+import { publishRecipe } from "./actions";
 import styles from "./editor.module.css";
 import { Staff } from "./Staff";
 
@@ -46,12 +52,15 @@ function Stepper({
 }
 
 export function Editor({
+  sourceId,
   backHref,
   coffeeName,
   gear,
   signature,
   initial,
 }: {
+  /** Recipe the editor started from: the new one is for the same coffee. */
+  sourceId: string;
   backHref: string;
   coffeeName: string;
   gear: string;
@@ -59,6 +68,8 @@ export function Editor({
   initial: Params;
 }) {
   const [p, setP] = useState(initial);
+  const [items, setItems] = useState<StaffItem[]>(initialStaff);
+  const [state, publish, publishing] = useActionState(publishRecipe, {});
   const change = (key: keyof Params) => (delta: number) =>
     setP((prev) => ({ ...prev, [key]: Math.max(0, prev[key] + delta) }));
 
@@ -71,7 +82,10 @@ export function Editor({
         <h1 className="t-label muted">NOUVELLE PARTITION</h1>
       </div>
 
-      <form className={styles.form} onSubmit={(e) => e.preventDefault()}>
+      <form className={styles.form} action={publish}>
+        <input type="hidden" name="source" value={sourceId} />
+        <input type="hidden" name="params" value={JSON.stringify(p)} />
+        <input type="hidden" name="steps" value={JSON.stringify(staffToSteps(items, p))} />
         <div className={styles.titleBlock}>
           <label htmlFor="titre" className="t-label-s muted">
             TITRE
@@ -103,13 +117,18 @@ export function Editor({
           <h2 id="portee" className="t-label-s muted">
             LA PORTÉE
           </h2>
-          <Staff params={p} />
+          <Staff params={p} items={items} setItems={setItems} />
           <p className={styles.ratio}>RATIO {formatRatio(p.dose, p.out)}</p>
         </section>
 
         <div className={styles.publish}>
-          <PillButton variant="ink" type="submit">
-            Publier pour tout le monde
+          {state.error && (
+            <p className={styles.error} role="alert">
+              {state.error}
+            </p>
+          )}
+          <PillButton variant="ink" type="submit" disabled={publishing}>
+            {publishing ? "Publication…" : "Publier pour tout le monde"}
           </PillButton>
           <p className={`${styles.signed} t-label-s muted`}>SIGNÉE {signature}</p>
         </div>

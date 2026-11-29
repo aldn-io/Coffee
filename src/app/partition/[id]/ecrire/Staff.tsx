@@ -18,13 +18,12 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Fragment, useState } from "react";
+import { Fragment, useState, type Dispatch, type SetStateAction } from "react";
 import { Tag } from "@/components/Bits";
 import { CloseIcon, DragHandleIcon } from "@/components/icons";
 import {
   addNote,
   addRow,
-  initialStaff,
   insertIndex,
   isSkeleton,
   moveRow,
@@ -150,8 +149,15 @@ function Row({
 }
 
 /** La portée: steps with drag handles; insertion row before the last step. */
-export function Staff({ params }: { params: StaffParams }) {
-  const [items, setItems] = useState<StaffItem[]>(initialStaff);
+export function Staff({
+  params,
+  items,
+  setItems,
+}: {
+  params: StaffParams;
+  items: StaffItem[];
+  setItems: Dispatch<SetStateAction<StaffItem[]>>;
+}) {
   const [focus, setFocus] = useState<{ id: string; field: "label" | "note" } | null>(null);
 
   const sensors = useSensors(

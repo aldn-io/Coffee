@@ -285,3 +285,10 @@ input.time {
   text-align: center;
   letter-spacing: var(--ls-label-tight);
 }
+
+.error {
+  margin-bottom: 10px;
+  font-size: 14px;
+  color: var(--danger-text);
+  text-align: center;
+}

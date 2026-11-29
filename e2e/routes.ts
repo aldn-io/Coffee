@@ -1,0 +1,10 @@
+import { recipeId } from "../scripts/seed-ids";
+
+/** Seeded screens (scripts/seed.ts): ids are deterministic, so tests can link to them. */
+export const GUJI = `/partition/${recipeId("guji-1")}`;
+export const GUJI_PLAY = `${GUJI}/jouer`;
+export const GUJI_WRITE = `${GUJI}/ecrire`;
+export const ALLONGE = `/partition/${recipeId("guji-2")}`;
+
+export const AS_CAMILLE = { storageState: "e2e/.auth/camille.json" };
+export const SIGNED_OUT = { storageState: { cookies: [], origins: [] } };

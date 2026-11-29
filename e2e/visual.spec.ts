@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { GUJI, GUJI_PLAY, GUJI_WRITE } from "./routes";
 
 /**
  * Each screen at 390 × 844 against the canvas render in design/screens/ (scripts/render-canvas.mjs).
@@ -11,14 +12,14 @@ import { expect, test } from "@playwright/test";
 const screens: { route: string; ref: string; budget: number; why?: string }[] = [
   { route: "/", ref: "Main", budget: 0.01 },
   {
-    route: "/partition/guji-1",
+    route: GUJI,
     ref: "Detail",
     budget: 0.07,
     why: "compact summary replaces the step list (decision 1)",
   },
-  { route: "/partition/guji-1/jouer", ref: "Minuteur", budget: 0.012 },
+  { route: GUJI_PLAY, ref: "Minuteur", budget: 0.012 },
   {
-    route: "/partition/guji-1/ecrire",
+    route: GUJI_WRITE,
     ref: "Ecrire",
     budget: 0.045,
     why: "placeholder uses --muted for contrast",
@@ -32,6 +33,7 @@ test.describe("screens match the canvas", () => {
   for (const s of screens) {
     test(`${s.ref} (${s.route})`, async ({ page }) => {
       await page.goto(s.route);
+      await page.locator("h1").first().waitFor(); // screens stream in behind <Suspense>
       await page.evaluate(() => document.fonts.ready);
       // Freeze motion (steam loop, dial, label print) and hide the 3D cup: the canvas
       // reference has no cup (its three.js bundle is not part of the canvas files).
