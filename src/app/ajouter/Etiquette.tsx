@@ -277,11 +277,12 @@ export function Etiquette({ nextNum }: { nextNum: string }) {
         {/* The label feeds out from under the slot bar; the paper window clips it. */}
         <div className={styles.paper}>
           {label ? (
+            // Prints when it appears (found, or the manual form first complete); typing after
+            // that updates it in place, and « Corriger à la main » keeps the printed label.
             <article
-              key={mode === "MANUEL" ? "manual" : printKey}
+              key={printKey}
               className={styles.label}
               aria-label={`Étiquette : ${label.region}`}
-              data-still={mode === "MANUEL" || undefined}
             >
               <StatusDot>{STATUS[label.source]}</StatusDot>
               <div className={styles.labelMain}>

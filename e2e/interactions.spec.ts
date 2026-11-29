@@ -123,6 +123,21 @@ test.describe("motion", () => {
     expect(name).toMatch(/(^|_)print$/); // CSS Modules prefix keyframe names
   });
 
+  test("a manual label prints once, when origin and country are first filled", async ({ page }) => {
+    await page.goto("/ajouter");
+    await page.getByRole("button", { name: "MANUEL", exact: true }).click();
+    await page.getByLabel("ORIGINE").fill("Cerrado Mineiro");
+    await page.getByLabel("PAYS").fill("Brésil");
+    const label = page.getByRole("article");
+    expect(await label.evaluate((el) => getComputedStyle(el).animationName)).toMatch(/(^|_)print$/);
+
+    // Typing on edits the printed label in place: same element, no second print.
+    await label.evaluate((el) => el.setAttribute("data-probe", ""));
+    await page.getByLabel("TORRÉFACTEUR").fill("Brûlerie");
+    await expect(label).toContainText("Brûlerie");
+    await expect(label).toHaveAttribute("data-probe", "");
+  });
+
   test("reduced motion: no dial spin, label fades, no steam loop", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");

@@ -318,11 +318,6 @@
   color: var(--on-ink-note);
 }
 
-/* The manual label updates as you type: no printing animation. */
-.label[data-still] {
-  animation: none;
-}
-
 .error {
   margin-bottom: 6px;
   font-size: 14px;
