@@ -199,14 +199,41 @@ Original scope:
 - Replace fixtures with server queries; recipe create/edit/publish (« SIGNÉE <PRÉNOM> »); « Autres partitions » = other users' recipes for the same coffee.
 - **Done when:** two test accounts see each other's published recipes but not each other's equipment.
 
-### P4 — Capture flows
+### P4 — Capture flows ✅ (2026-11-29, with fake externals; real Claude call needs a key)
+Done:
+- **L'étiquette** has three modes:
+  - **CODE:** the back camera scans EAN/UPC codes (BarcodeDetector, or zxing-wasm served from `/zxing`, never from a CDN). « SAISIR LE CODE » types it, also the fallback when the camera is off.
+  - **PHOTO:** Claude reads the bag.
+  - **MANUEL:** a form with a live label preview.
+  - Lookup order for a barcode: our shared coffee base, then Open Food Facts (only the barcode is sent, generic user agent), normalised by Claude; without Claude, a plain field mapping.
+  - Incomplete readings open the manual form prefilled. The label prints from the slot when a coffee is found.
+- **Adding a coffee** is one transaction (`add_coffee`, migration `…_capture.sql`). It reuses a known barcode, never adds a coffee twice, and gives it a recipe so it shows on the dial: the first published one, or a private starter (mid-scale grind, 18 → 36 g, 28 s). The dial opens on the new coffee.
+- **Le cartel:** photo → Claude → museum card → « Poser sur mon comptoir » (next shelf slot; a first grinder becomes the active one). « Corriger à la main » edits type, brand, model and graduation; « Pas de photo ? » starts from the form.
+- **Claude** (`src/lib/capture/vision.ts`):
+  - `claude-haiku-5-5` for both calls (env-overridable), structured outputs with Zod, effort low (bag) or medium (appliance).
+  - Refusals, truncation, a missing key or rate limits all end in a French message and the manual form.
+  - Photos are downscaled in the browser to 1568 px before upload.
+- **Le comptoir:** the shelf is one row that shrinks, then scrolls sideways.
+- **Tests:**
+  - `CAPTURE_FAKE=1` (honoured only with a local Supabase) swaps the registry and Claude for fixed answers.
+  - `e2e/capture.spec.ts`, run as Lou (emptied by the seed every run), covers all three modes, de-duplication, the private starter recipe and both cartel paths.
+  - The capture screenshots compare the scanned or photographed end state.
+  - The seed now also removes anything added to Antonin's and Camille's accounts.
+- **Found along the way:** a photo picked before hydration was lost (the input is now disabled until then); hidden headings tripped two test waits.
+
+Open:
+- No real Claude call has run: set `ANTHROPIC_API_KEY` (server-only) and try a real bag and grinder, ideally with the 20 + 10 photo check from §1b. On a phone the camera needs HTTPS (`next dev --experimental-https`, or deploy).
+- Markers on close grinds overlap on the dial (e.g. 14 and 15): polish later.
+- Photos are not stored (`coffees.photo_path` unused). ~~No per-user rate limit on Claude calls~~: done in P5.
+
+Original scope:
 - CODE: camera → barcode → Open Food Facts → upsert shared `coffees` → label prints → « Ranger dans ma caféothèque ».
 - PHOTO: client downscale → `api/read-bag` (Claude, structured output: region, country, roaster, roast, process, weight) → same label.
 - MANUEL: form (to design).
 - Le cartel: photo → `api/identify-equipment` (type, brand, model, usage, graduation → `grind_scale`) → « Poser sur mon comptoir »; « Corriger à la main » form.
 - **Done when:** a real bag and a real grinder go end to end; failures fall back to manual.
 
-### P5 — Hardening
+### P5 — Hardening ✅ (2026-11-29, VoiceOver pass pending)
 **Short screens ✅ (2026-11-29).** Checked at 375 × 548 (iPhone SE Safari), 360 × 640, 390 × 664 (iPhone 13 Safari), 390 × 844, 430 × 932; `e2e/layout.spec.ts` runs those 20 checks.
 - **Fixed screens** (Le cadran, guided mode) are size containers with three height tiers (`@container screen`): ≥ 780 is the mockup, 620–779 medium, 540–619 short.
   - Le cadran: the info block tightens and the dial shows less of its arc. In the medium tier the dial zone fills what is left (296–340 px), so the selected marker always clears the nav pill.
@@ -219,12 +246,23 @@ Original scope:
 - **Écrire:** stepper values never wrap at 360 px.
 - The WebKit CI project can now use the real iPhone 13 viewport (390 × 664).
 
-Still to do in P5:
-- Empty / loading / error states (no coffee, no grinder, camera denied, no match, Claude unsure).
-- Responsive: fluid 360–430 px wide, short screens (≤ 700 px tall), centred column on desktop.
-- a11y audit (axe + VoiceOver pass), contrast check of every text/ground pair.
-- Rate limit + auth check on Claude routes; image size cap.
-- PWA manifest, perf budget (three only on `/jouer`).
+**The rest ✅ (2026-11-29):**
+- **Error screens:** `not-found.tsx` (« Introuvable », also for a recipe that is gone or someone's draft), `error.tsx` (« Renversé », Réessayer), `global-error.tsx`. Same paper style (`components/MessageScreen`).
+- **« Mes partitions »** (`/partitions`, from Le comptoir): every recipe you wrote, newest first, drafts tagged BROUILLON.
+- **Claude calls:**
+  - A ceiling of 30 per person per hour across bag, appliance and registry calls (`take_capture_call`, migration `…_capture_limit.sql`). It lives in the database, so calling the function directly cannot get round it. Past it: a French message and the manual form. Registry lookups fall back to plain field mapping instead.
+  - Every action re-checks the session; images are capped at 5 MB and only JPEG / PNG / WebP data URLs are accepted.
+  - The browser steps JPEG quality down (0.85 → 0.48) until a photo fits the 1 MB Server Action body limit.
+  - An action that throws (offline, server down) and a photo the browser cannot decode now say so in French, instead of spinning forever (`lib/capture/settle.ts`; redirects still go through).
+- **Installable:** `app/manifest.ts` (standalone, portrait, paper-coloured), SVG favicon, Apple touch icon, 192 / 512 / maskable PNGs. The proxy lets the manifest through signed out.
+- **Headers** on every response (`next.config.ts`): nosniff, `X-Frame-Options: DENY` + `frame-ancestors 'none'`, strict referrer, `Permissions-Policy` (camera on this origin only), HSTS, no `X-Powered-By`. No script CSP: Next's inline scripts would need nonces, which would make every page dynamic.
+- **a11y:** axe now runs on 17 screens and states, including the printed label, MANUEL, both cartel phases, both sign-in steps, bienvenue, Mes partitions and the 404. It waits for animations to end: mid-print, axe measured light text against the label sliding past.
+- **Already in place:** three.js loads only on `/jouer` (dynamic import); the column stops at 430 px on desktop; empty states (« Vide » dial, CAMÉRA INDISPONIBLE, not in the registry, Claude unsure → form).
+- **Tests:** `e2e/hardening.spec.ts` covers the 404s, Mes partitions, the ceiling (31st call refused, log unreadable, then the app's message), the failure paths, headers and the manifest. `capture.spec.ts` checks the draft tag.
+
+Open:
+- VoiceOver pass on a real iPhone; real-device check of the camera over HTTPS.
+- Close grind markers overlap on the dial.
 
 ### P6 — Deploy
 - Vercel project, env vars (`ANTHROPIC_API_KEY` server-only, Supabase keys), Supabase prod, domain.

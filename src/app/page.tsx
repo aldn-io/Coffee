@@ -23,6 +23,8 @@ async function Dial() {
 
   return (
     <Cadran
+      // A newly added coffee resets the dial onto it (Next keeps this screen mounted).
+      key={lastId}
       items={items.map(({ coffee, entry, recipe }) => ({
         id: coffee.id,
         num: entry.num,

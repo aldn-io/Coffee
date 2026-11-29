@@ -9,7 +9,8 @@ import { Suspense } from "react";
 import { signOut } from "@/app/connexion/actions";
 import { getEquipment, getProfile } from "@/data/repo";
 import { requireProfile } from "@/lib/auth";
-import type { Equipment, EquipmentType } from "@/data/types";
+import type { Equipment } from "@/data/types";
+import { TYPE_LABEL } from "@/lib/equipment";
 import { formatNum } from "@/lib/format";
 import { fitVar } from "@/lib/fit";
 import { FORWARD, shared } from "@/lib/transitions";
@@ -17,14 +18,6 @@ import Link from "next/link";
 import styles from "./comptoir.module.css";
 
 export const metadata: Metadata = { title: "Le comptoir" };
-
-const TYPE_LABEL: Record<EquipmentType, string> = {
-  machine: "MACHINE",
-  grinder: "MOULIN",
-  scale: "BALANCE",
-  kettle: "BOUILLOIRE",
-  other: "APPAREIL",
-};
 
 function Drawing({ item }: { item: Equipment }) {
   const name = [item.brand, item.model].filter(Boolean).join(" ");
@@ -59,46 +52,48 @@ async function Counter() {
         </p>
       </header>
 
-      <ul className={styles.shelf} aria-label="Mon matériel">
-        {equipment.map((item) => (
-          <li key={item.id} className={styles.piece}>
+      <div className={styles.shelfScroll}>
+        <ul className={styles.shelf} aria-label="Mon matériel">
+          {equipment.map((item) => (
+            <li key={item.id} className={styles.piece} data-type={item.type}>
+              <div className={styles.stand}>
+                <Drawing item={item} />
+              </div>
+              <p className={styles.caption}>
+                <span className="t-label-xs muted">
+                  {formatNum(item.shelfSlot)} — {TYPE_LABEL[item.type]}
+                </span>
+                <span className={`${styles.model} t-display`}>
+                  {[item.brand, item.model].filter(Boolean).join(" ")}
+                </span>
+              </p>
+            </li>
+          ))}
+          <li className={styles.piece} data-type="empty">
             <div className={styles.stand}>
-              <Drawing item={item} />
+              <Shared name={shared.shelfSlot}>
+                <Link
+                  href="/comptoir/ajouter"
+                  transitionTypes={FORWARD}
+                  aria-label="Ajouter un équipement en photo"
+                  className={styles.empty}
+                >
+                  <span className={styles.plus}>
+                    <PlusIcon size={22} strokeWidth={2.2} />
+                  </span>
+                </Link>
+              </Shared>
             </div>
             <p className={styles.caption}>
-              <span className="t-label-xs muted">
-                {formatNum(item.shelfSlot)} — {TYPE_LABEL[item.type]}
-              </span>
-              <span className={`${styles.model} t-display`}>
-                {[item.brand, item.model].filter(Boolean).join(" ")}
-              </span>
+              <span className="t-label-xs muted">{formatNum(nextSlot)} — LIBRE</span>
+              <span className={styles.hint}>Une photo, Claude l’identifie</span>
             </p>
           </li>
-        ))}
-        <li className={styles.piece}>
-          <div className={styles.stand}>
-            <Shared name={shared.shelfSlot}>
-              <Link
-                href="/comptoir/ajouter"
-                transitionTypes={FORWARD}
-                aria-label="Ajouter un équipement en photo"
-                className={styles.empty}
-              >
-                <span className={styles.plus}>
-                  <PlusIcon size={22} strokeWidth={2.2} />
-                </span>
-              </Link>
-            </Shared>
-          </div>
-          <p className={styles.caption}>
-            <span className="t-label-xs muted">{formatNum(nextSlot)} — LIBRE</span>
-            <span className={styles.hint}>Une photo, Claude l’identifie</span>
-          </p>
-        </li>
-      </ul>
+        </ul>
+      </div>
 
       <div className={styles.settings}>
-        <LeaderRow label="Mes partitions" value={`${profile.recipesCount} →`} />
+        <LeaderRow label="Mes partitions" value={`${profile.recipesCount} →`} href="/partitions" />
         <LeaderRow label="Unités" value={profile.units} />
         <LeaderRow label="Langue" value={profile.lang} />
         <form action={signOut}>

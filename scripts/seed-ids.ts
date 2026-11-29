@@ -14,6 +14,8 @@ export function seedId(name: string): string {
 export const SEED_USERS = {
   antonin: { email: "antonin@cafeotheque.test", firstName: "Antonin" },
   camille: { email: "camille@cafeotheque.test", firstName: "Camille" },
+  /** Starts every run empty: the capture tests add coffees and equipment as her. */
+  lou: { email: "lou@cafeotheque.test", firstName: "Lou" },
 } as const;
 
 export type SeedUser = keyof typeof SEED_USERS;

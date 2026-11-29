@@ -37,7 +37,8 @@ for (const size of sizes) {
           const h = document.querySelector("h1");
           return {
             overflowX: document.documentElement.scrollWidth - innerWidth,
-            h1: h ? h.scrollWidth - h.clientWidth : 0,
+            // A visually hidden heading is 1 px wide by design.
+            h1: h && !h.classList.contains("visually-hidden") ? h.scrollWidth - h.clientWidth : 0,
           };
         });
         expect(overflowX, `${route} scrolls sideways`).toBeLessThanOrEqual(0);
@@ -74,8 +75,8 @@ for (const size of sizes) {
     test("main actions are on screen without scrolling", async ({ page }) => {
       const checks: [string, string][] = [
         [GUJI, "a:has-text('Jouer la partition')"],
-        ["/ajouter", "a:has-text('Ranger dans ma caféothèque')"],
-        ["/comptoir/ajouter", "a:has-text('Poser sur mon comptoir')"],
+        ["/ajouter", "button:has-text('Ranger dans ma caféothèque')"],
+        ["/comptoir/ajouter", "label:has-text('Prendre l’appareil en photo')"],
         ["/comptoir", "nav[aria-label='Navigation principale']"],
       ];
       for (const [route, selector] of checks) {

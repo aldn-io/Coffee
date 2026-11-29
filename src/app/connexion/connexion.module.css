@@ -85,3 +85,19 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+/* Local development only: where the e-mail went. */
+.devNote {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: var(--stroke) dashed var(--muted);
+  border-radius: var(--r-tag);
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+
+.devNote a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

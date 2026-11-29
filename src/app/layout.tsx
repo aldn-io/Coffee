@@ -28,6 +28,7 @@ const sans = Inter({
 export const metadata: Metadata = {
   title: "Ma caféothèque",
   description: "Mes cafés, mes partitions, mon comptoir.",
+  appleWebApp: { capable: true, title: "Caféothèque", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

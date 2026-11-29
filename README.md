@@ -23,7 +23,13 @@ npm run db:seed      # demo data
 npm run dev          # http://localhost:3000
 ```
 
-Sign in with any e-mail: the link and code land in Mailpit, http://127.0.0.1:54324.
+Local Supabase sends no real e-mail: sign-in links and codes land in its test inbox (Mailpit),
+http://127.0.0.1:54324. Faster: `npm run login` prints a one-click sign-in link for the demo
+account (`npm run login -- you@example.com` for any address).
+Photo reading (bag, appliance) needs `ANTHROPIC_API_KEY` in `.env.local`; without it the capture
+screens fall back to the manual forms. `CAPTURE_FAKE=1` makes the barcode registry and Claude answer
+with fixed data, locally only (what the e2e tests use). Each person gets 30 Claude calls an hour;
+`npm run db:seed` clears the count.
 The demo accounts `antonin@cafeotheque.test` and `camille@cafeotheque.test` have the mockup's
 coffees and recipes. Database admin: http://127.0.0.1:54323 (Supabase Studio, when started).
 
@@ -44,7 +50,8 @@ node scripts/render-canvas.mjs           # re-render design/screens from design/
 ## Layout
 
 ```
-src/app/            routes (App Router): /, /partition/[id], …/jouer, …/ecrire, /ajouter, /comptoir, /comptoir/ajouter
+src/app/            routes (App Router): /, /partition/[id], …/jouer, …/ecrire, /ajouter, /comptoir, /comptoir/ajouter,
+                    /partitions, /connexion, /bienvenue · error + 404 screens · manifest + icons
 src/styles/         tokens.css, type.css, transitions.css
 src/components/     shared UI (buttons, nav pill, tickets, curve, drawings, icons, transitions, cup/ = three.js cup)
 src/data/           types, repo.ts (Supabase reads), fixtures (seed source, P4 stand-ins)
@@ -52,7 +59,8 @@ src/lib/supabase/   server client, generated types · src/lib/auth.ts: session h
 src/proxy.ts        session refresh + sign-in gate
 supabase/           config, migrations, e-mail template
 scripts/            seed, env writer, canvas renderer
-src/lib/            pure logic: dial, curve, cup, staff, recipe, format, transitions (+ *.test.ts)
-e2e/                Playwright: foundations, a11y (axe), visual (vs design/screens), interactions, layout (5 phone sizes)
+src/lib/            pure logic: dial, curve, cup, staff, recipe, format, transitions (+ *.test.ts) · capture/: Claude, registry, limits
+e2e/                Playwright: foundations, a11y (axe), visual (vs design/screens), interactions, layout (5 phone sizes),
+                    auth, sharing, capture, hardening
 design/canvas/      mockup sources · design/screens/: their renders (scripts/render-canvas.mjs)
 ```

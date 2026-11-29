@@ -15,4 +15,6 @@
 - Data: read through `src/data/repo.ts` functions marked `"use cache: private"` with `cacheTag(TAGS.*)`; pages read them inside `<Suspense>`. Writes are Server Actions that re-check the session and call `updateTag`. Never trust client-sent identity: RLS and triggers enforce it.
 - Schema changes: add a migration in `supabase/migrations/`, then `npm run db:types` (CI fails on drift). Keep RLS on every table.
 - Supabase calls outside a cache scope that can run during prerender need `await io()` first (token checks use `Date.now()`).
+- Capture (`src/lib/capture/`): Claude calls go through `vision.ts` only (structured outputs, every failure → French message + manual fallback). External services must keep a `CAPTURE_FAKE` path so e2e never calls them.
+- Every Claude call is preceded by `takeCaptureCall(kind)` (per-user hourly ceiling, enforced in Postgres). Client code awaits capture Server Actions through `settle()` so a thrown action shows a message instead of hanging.
 - Run `npm run check` before finishing; `npm run e2e` for UI changes (needs `npm run db:start` + `npm run db:env`).

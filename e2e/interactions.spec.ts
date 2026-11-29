@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { recipeId } from "../scripts/seed-ids";
+import { typeBarcode } from "./capture-helpers";
 import { GUJI, GUJI_PLAY, GUJI_WRITE } from "./routes";
 
 test.describe("Le cadran", () => {
@@ -115,7 +116,7 @@ test.describe("Écrire ma partition", () => {
 
 test.describe("motion", () => {
   test("the label prints out of the slot", async ({ page }) => {
-    await page.goto("/ajouter");
+    await typeBarcode(page);
     const name = await page
       .getByRole("article")
       .evaluate((el) => getComputedStyle(el).animationName);
@@ -128,7 +129,7 @@ test.describe("motion", () => {
     const dial = page.locator("[data-dragging]");
     expect(await dial.evaluate((el) => getComputedStyle(el).transitionDuration)).toBe("0s");
 
-    await page.goto("/ajouter");
+    await typeBarcode(page);
     expect(
       await page.getByRole("article").evaluate((el) => getComputedStyle(el).animationName),
     ).toMatch(/(^|_)print-fade$/);

@@ -1,0 +1,96 @@
+/**
+ * What the capture flows read, whatever the source (barcode registry, bag photo, appliance photo,
+ * manual entry). Zod schemas double as the Claude structured-output format and as validation.
+ */
+import { z } from "zod";
+
+export const ROASTS = ["claire", "moyenne", "foncée"] as const;
+export const CONFIDENCE = ["high", "medium", "low"] as const;
+
+/** A coffee bag, as printed on it. Unreadable fields are null: never guessed. */
+export const BagReading = z.object({
+  is_coffee_bag: z.boolean().describe("False when the photo does not show a bag of coffee."),
+  region: z
+    .string()
+    .nullable()
+    .describe(
+      "Origin region, farm or lot name as printed (« Guji », « Huila », « Finca El Paraíso »).",
+    ),
+  country: z
+    .string()
+    .nullable()
+    .describe("Origin country, in French (« Éthiopie », « Colombie »)."),
+  roaster: z.string().nullable().describe("Roaster or brand name as printed."),
+  roast: z.enum(ROASTS).nullable().describe("Roast level, only when printed or shown on a scale."),
+  process: z
+    .string()
+    .nullable()
+    .describe("Process in French when printed (« lavé », « nature », « honey »)."),
+  weight_g: z.number().int().nullable().describe("Net weight in grams (250, 1000)."),
+  confidence: z
+    .enum(CONFIDENCE)
+    .describe("How sure the reading of region, country and roaster is."),
+});
+export type BagReading = z.infer<typeof BagReading>;
+
+/** An appliance on the photo. The graduation is a suggestion: the user confirms it. */
+export const ApplianceReading = z.object({
+  is_coffee_appliance: z.boolean().describe("False when the photo shows no coffee appliance."),
+  type: z.enum(["machine", "grinder", "scale", "kettle", "other"]),
+  brand: z.string().nullable(),
+  model: z.string().nullable(),
+  kind: z
+    .string()
+    .nullable()
+    .describe(
+      "In French, short: burr type for a grinder (« meules plates 54 mm »), boiler for a machine.",
+    ),
+  usage: z.string().nullable().describe("In French, short: « espresso · filtre », « espresso »."),
+  grind_scale: z
+    .object({
+      min: z.number(),
+      max: z.number(),
+      major_every: z.number().describe("Step between numbered marks on the dial."),
+    })
+    .nullable()
+    .describe("Grinders only: the numbers on the adjustment dial, when visible or well known."),
+  confidence: z.enum(CONFIDENCE),
+});
+export type ApplianceReading = z.infer<typeof ApplianceReading>;
+
+/** A coffee ready to be shown on the label and added. */
+export const CoffeeDraft = z.object({
+  coffeeId: z.uuid().nullable(), // set when the coffee already exists in the shared base
+  region: z.string().trim().min(1).max(60),
+  country: z.string().trim().min(1).max(60),
+  roaster: z.string().trim().max(80),
+  roast: z.enum(ROASTS).nullable(),
+  process: z.string().trim().max(40).nullable(),
+  weightG: z.number().int().positive().max(100_000).nullable(),
+  barcode: z
+    .string()
+    .regex(/^\d{8,14}$/)
+    .nullable(),
+  source: z.enum(["registry", "photo", "manual"]),
+});
+export type CoffeeDraft = z.infer<typeof CoffeeDraft>;
+
+/** An appliance ready to stand on the shelf. */
+export const ApplianceDraft = z.object({
+  type: z.enum(["machine", "grinder", "scale", "kettle", "other"]),
+  brand: z.string().trim().max(40).nullable(),
+  model: z.string().trim().min(1).max(80),
+  kind: z.string().trim().max(60).nullable(),
+  usage: z.string().trim().max(60).nullable(),
+  grindScale: z
+    .object({ min: z.number(), max: z.number(), majorEvery: z.number().positive() })
+    .refine((s) => s.max > s.min, "max must exceed min")
+    .nullable(),
+  source: z.enum(["claude", "manual"]),
+});
+export type ApplianceDraft = z.infer<typeof ApplianceDraft>;
+
+/** Result of a capture step, as returned to the client. */
+export type CaptureResult<T> =
+  | { ok: true; value: T; confidence?: (typeof CONFIDENCE)[number] }
+  | { ok: false; error: string; fallback?: "photo" | "manual" };

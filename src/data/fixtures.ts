@@ -55,28 +55,6 @@ export const collection: CollectionEntry[] = [
 /** Coffee shown first on the dial (last one used). */
 export const lastCoffeeId = "guji";
 
-/** L'étiquette: what a barcode scan found in the registry (mockup end state). */
-export const registryMatch: Coffee = {
-  id: "huila-250",
-  region: "Huila",
-  country: "Colombie",
-  roaster: "[Torréfacteur]",
-  roast: "moyenne",
-  barcode: "[CODE-BARRES]",
-  weightG: 250,
-};
-
-/** Le cartel: what Claude identified on the photo (mockup placeholders). */
-export const identifiedAppliance = {
-  type: "grinder" as const,
-  name: "[Marque] [Modèle]",
-  rows: [
-    { label: "Type", value: "[type de meules]" },
-    { label: "Usage", value: "[espresso · filtre]" },
-    { label: "Graduation", value: "[plage]" },
-  ],
-};
-
 const AUTHOR = "[Prénom]";
 const MACHINE = "Sage Bambino Plus";
 const GRINDER = "DF54 V4";

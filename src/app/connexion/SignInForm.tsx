@@ -10,10 +10,13 @@ export function SignInForm({
   next,
   error,
   ssoLabel,
+  localMailbox,
 }: {
   next: string;
   error?: string;
   ssoLabel: string | null;
+  /** Set when running against a local Supabase: where the e-mails really go. */
+  localMailbox: string | null;
 }) {
   const [emailState, sendAction, sending] = useActionState<SignInState, FormData>(sendCode, {
     step: "email",
@@ -84,6 +87,15 @@ export function SignInForm({
               Un lien et un code sont partis vers <strong>{emailState.email}</strong>. Ouvre le
               lien, ou saisis le code ici.
             </p>
+            {localMailbox && (
+              <p className={styles.devNote}>
+                En local, aucun e-mail ne part vraiment : il arrive dans{" "}
+                <a href={localMailbox} target="_blank" rel="noreferrer">
+                  la boîte de test
+                </a>
+                .
+              </p>
+            )}
             <form action={codeAction} className={styles.form}>
               <input type="hidden" name="email" value={emailState.email} />
               <input type="hidden" name="next" value={next} />

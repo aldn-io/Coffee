@@ -5,14 +5,12 @@
  * per browser session, and lets Next prefetch authenticated screens (needed for the
  * view-transition morphs). Callers sit behind <Suspense>. Server Actions refresh with updateTag().
  *
- * L'étiquette and Le cartel still show the mockup's end state until the capture flows (P4).
  */
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { TAGS } from "@/lib/auth";
 import type { Tables } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
-import * as fx from "./fixtures";
 import type {
   CollectionEntry,
   Coffee,
@@ -295,12 +293,32 @@ export async function getNextCoffeeNum(): Promise<number> {
   return (data?.num ?? 0) + 1;
 }
 
-// ── P4 stand-ins: the capture screens' end states from the mockup ─────────────
-
-export async function getScanResult(): Promise<Coffee> {
-  return fx.registryMatch;
+export interface MyRecipe {
+  recipe: Recipe;
+  coffee: Coffee;
+  published: boolean;
 }
 
-export async function getIdentifiedAppliance() {
-  return fx.identifiedAppliance;
+/** « Mes partitions »: the recipes you wrote, published or private, newest first. */
+export async function getMyRecipes(): Promise<MyRecipe[]> {
+  "use cache: private";
+  cacheTag(TAGS.recipes);
+  cacheLife({ stale: 300 });
+
+  const supabase = await createClient();
+  const { data: claims } = await supabase.auth.getClaims();
+  const userId = claims?.claims?.sub ?? "";
+  const { data, error } = await supabase
+    .from("recipes")
+    .select(`${RECIPE_COLUMNS}, published_at, coffee:coffees(${COFFEE_COLUMNS})`)
+    .eq("author_id", userId)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return data
+    .filter((r) => r.coffee)
+    .map((r) => ({
+      recipe: toRecipe(r),
+      coffee: toCoffee(r.coffee!),
+      published: Boolean(r.published_at),
+    }));
 }

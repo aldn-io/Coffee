@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import { typeBarcode, uploadPhoto } from "./capture-helpers";
 import { GUJI, GUJI_PLAY, GUJI_WRITE } from "./routes";
 
 /**
@@ -7,9 +8,29 @@ import { GUJI, GUJI_PLAY, GUJI_WRITE } from "./routes";
  * mockup get a wider budget and a reason.
  */
 // Measured 2026-11-29 (share of pixels differing): Main 0.25 %, Minuteur 0.53 %,
-// Equipement 0.36 %, Ajouter 1.31 %, Profil 1.33 %, Ecrire 2.12 %, Detail 3.39 %.
+// Equipement 0.51 %, Ajouter 1.45 %, Profil 0.54 %, Ecrire 1.99 %, Detail 3.39 %.
+// Since P4 the capture screens are reached by a real (faked) scan / photo: the real barcode
+// digits, the viewfinder's status line and a real graduation replace the mockup's placeholders.
 // Budgets ≈ 2× measured, at least 1 %, to absorb anti-aliasing between machines.
-const screens: { route: string; ref: string; budget: number; why?: string }[] = [
+/** Capture screens: the mockup shows their end state, reached here with the fake externals. */
+const prepare = {
+  label: async (page: Page) => {
+    await typeBarcode(page);
+    await page.getByRole("article").waitFor(); // the printed label
+  },
+  cartel: async (page: Page) => {
+    await uploadPhoto(page);
+    await page.getByRole("article").waitFor(); // the museum card
+  },
+};
+
+const screens: {
+  route: string;
+  ref: string;
+  budget: number;
+  why?: string;
+  prepare?: (page: Page) => Promise<void>;
+}[] = [
   { route: "/", ref: "Main", budget: 0.01 },
   {
     route: GUJI,
@@ -24,15 +45,26 @@ const screens: { route: string; ref: string; budget: number; why?: string }[] = 
     budget: 0.045,
     why: "placeholder uses --muted for contrast",
   },
-  { route: "/ajouter", ref: "Ajouter", budget: 0.027 },
+  {
+    route: "/ajouter",
+    ref: "Ajouter",
+    budget: 0.027,
+    prepare: prepare.label,
+  },
   { route: "/comptoir", ref: "Profil", budget: 0.027 },
-  { route: "/comptoir/ajouter", ref: "Equipement", budget: 0.01 },
+  {
+    route: "/comptoir/ajouter",
+    ref: "Equipement",
+    budget: 0.01,
+    prepare: prepare.cartel,
+  },
 ];
 
 test.describe("screens match the canvas", () => {
   for (const s of screens) {
     test(`${s.ref} (${s.route})`, async ({ page }) => {
       await page.goto(s.route);
+      await s.prepare?.(page);
       await page.locator("h1").first().waitFor(); // screens stream in behind <Suspense>
       await page.evaluate(() => document.fonts.ready);
       // Freeze motion (steam loop, dial, label print) and hide the 3D cup: the canvas

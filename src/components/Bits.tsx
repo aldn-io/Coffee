@@ -39,7 +39,7 @@ export function LeaderRow({
   );
   const cls = size === "row" ? styles.leaderRow : styles.leaderCompact;
   return href ? (
-    <Link href={href} className={cls}>
+    <Link href={href} transitionTypes={FORWARD} className={cls}>
       {content}
     </Link>
   ) : (

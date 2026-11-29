@@ -30,6 +30,13 @@ async function SignIn({ searchParams }: { searchParams: PageProps<"/connexion">[
       ssoLabel={
         process.env.SUPABASE_SSO_PROVIDER ? (process.env.NEXT_PUBLIC_SSO_LABEL ?? "SSO") : null
       }
+      localMailbox={localMailbox()}
     />
   );
+}
+
+/** Local Supabase sends no real e-mail: they land in its Mailpit inbox (supabase/config.jsonc). */
+function localMailbox(): string | null {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+  return /^http:\/\/(127\.0\.0\.1|localhost):54321/.test(url) ? "http://127.0.0.1:54324" : null;
 }

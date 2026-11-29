@@ -18,16 +18,41 @@
 }
 
 /* Three columns on a 2 px shelf line. Drawings stand on the line, captions hang under it. */
+/* One row of pieces on a 2 px shelf line. Mockup widths 130 / 110 / 90 px at 390; pieces shrink
+ * to fit, and past that the shelf scrolls sideways (the line runs its whole length). */
+.shelfScroll {
+  margin: 74px 0 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.shelfScroll::-webkit-scrollbar {
+  display: none;
+}
+
 .shelf {
   --stand-h: 206px;
   position: relative;
   list-style: none;
-  margin: 74px 0 0;
+  margin: 0;
   padding: 0 var(--gutter);
-  display: grid;
-  /* Mockup 130 / 110 / 90 px at 390; scales on narrower phones. */
-  grid-template-columns: minmax(0, 130fr) minmax(0, 110fr) minmax(0, 90fr);
+  display: flex;
   gap: 0 var(--gap-s);
+  width: max-content;
+  min-width: 100%;
+}
+
+.piece {
+  flex: 0 1 110px;
+  min-width: 76px;
+}
+
+.piece[data-type="machine"] {
+  flex-basis: 130px;
+}
+
+.piece[data-type="empty"] {
+  flex-basis: 90px;
 }
 
 .shelf::before {
@@ -122,7 +147,7 @@
   .header {
     padding-top: 18px;
   }
-  .shelf {
+  .shelfScroll {
     margin-top: 24px;
   }
   .settings {
