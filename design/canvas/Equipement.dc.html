@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Le cartel — ajouter un appareil</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{text-decoration:none;color:inherit}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#191512;color:#F6F1E8;font-family:Inter,system-ui,sans-serif">
+
+<div style="position:absolute;top:22px;left:12px;right:20px;display:flex;align-items:center;justify-content:space-between">
+<a href="Profil.dc.html" aria-label="Fermer" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F6F1E8" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+<span style="font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:1.5px;color:#A99E91">NOUVEL APPAREIL</span>
+<span style="width:44px"></span>
+</div>
+
+<div style="position:absolute;top:80px;left:20px;right:20px;height:400px;border-radius:24px;background:#2A2520;overflow:hidden">
+<svg aria-hidden="true" width="350" height="400" viewBox="0 0 350 400" fill="none" stroke="#F6F1E8" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<path d="M0 330H350" stroke-opacity="0.25"/>
+<g stroke-opacity="0.55">
+<path d="M150 70h50l-6 30h-38z"/>
+<path d="M120 100h110l14 210H106z"/>
+<circle cx="175" cy="170" r="30"/>
+<path d="M175 140v12"/>
+<path d="M155 310v12h40v-12"/>
+</g>
+<path d="M92 56h28M92 56v28M258 56h-28M258 56v28M92 344h28M92 344v-28M258 344h-28M258 344v-28" stroke="#F2542D" stroke-width="3.5"/>
+</svg>
+<div style="position:absolute;left:16px;bottom:14px;display:flex;align-items:center;gap:8px;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:1.5px;color:#D9D0C3"><span style="width:8px;height:8px;border-radius:4px;background:#F2542D"></span>CLAUDE A RECONNU L’APPAREIL</div>
+</div>
+
+<div style="position:absolute;top:500px;left:20px;right:20px;background:#F6F1E8;color:#191512;border-radius:4px;padding:18px 20px 16px">
+<span style="position:absolute;top:8px;left:8px;width:6px;height:6px;border-radius:3px;background:#A99E91"></span>
+<span style="position:absolute;top:8px;right:8px;width:6px;height:6px;border-radius:3px;background:#A99E91"></span>
+<span style="position:absolute;bottom:8px;left:8px;width:6px;height:6px;border-radius:3px;background:#A99E91"></span>
+<span style="position:absolute;bottom:8px;right:8px;width:6px;height:6px;border-radius:3px;background:#A99E91"></span>
+<div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:1.5px;color:#6A6057">03 — MOULIN</div>
+<div style="font-family:'Instrument Serif',serif;font-style:italic;font-size:40px;line-height:1;margin-top:4px">[Marque] [Modèle]</div>
+<div style="margin-top:12px;display:flex;flex-direction:column;gap:4px;font-size:14px">
+<div style="display:flex;gap:8px;align-items:baseline">Type<span style="flex:1;border-bottom:2px dotted #A99E91"></span><span style="font-family:'JetBrains Mono',monospace;font-size:13px">[type de meules]</span></div>
+<div style="display:flex;gap:8px;align-items:baseline">Usage<span style="flex:1;border-bottom:2px dotted #A99E91"></span><span style="font-family:'JetBrains Mono',monospace;font-size:13px">[espresso · filtre]</span></div>
+<div style="display:flex;gap:8px;align-items:baseline">Graduation<span style="flex:1;border-bottom:2px dotted #A99E91"></span><span style="font-family:'JetBrains Mono',monospace;font-size:13px">[plage]</span></div>
+</div>
+</div>
+
+<a href="Profil.dc.html" style="position:absolute;left:20px;right:20px;top:730px;height:56px;border-radius:28px;background:#F2542D;color:#191512;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:600;font-size:16px">Poser sur mon comptoir</a>
+<a href="Equipement.dc.html" style="position:absolute;left:20px;right:20px;top:790px;height:44px;display:flex;align-items:center;justify-content:center;font-size:14px;color:#D9D0C3">Ce n’est pas ça ? Corriger à la main</a>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

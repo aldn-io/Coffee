@@ -1,0 +1,15 @@
+@AGENTS.md
+
+# Ma caféothèque
+
+- Plan and phase status: `PLAN.md`. Design source of truth: `Ma caféothèque — Design handoff.md` + `design/canvas/`.
+- UI copy stays in French, exactly as in the mockup.
+- Colours, sizes, radii, motion: use the variables in `src/styles/tokens.css`, never raw hex in components.
+- Accent (`--accent`) is a background, never small text on paper.
+- Icons: `src/components/icons.tsx` (2 px line icons, `currentColor`, aria-hidden). Never emoji.
+- Screen transitions: `<Shared name>` / `PageSlide` (`src/components/Transitions.tsx`) + `<Link transitionTypes={FORWARD|BACK}>`; names in `src/lib/transitions.ts`, CSS in `src/styles/transitions.css`. Links that morph into a `[id]` page need `prefetch`.
+- CSS Modules hash `view-transition-name` and `@keyframes` names: set view-transition names inline (`style={{ viewTransitionName }}`) and match keyframes by suffix in tests.
+- Pages that read `params` wrap that part in `<Suspense>` (Next 16 instant-navigation rule).
+- Next 16 keeps visited routes mounted but hidden (Activity): effects must clean up (see `components/cup/Cup.tsx`).
+- Layout must hold from 375 × 548 to 430 × 932 (`e2e/layout.spec.ts`). Fixed screens use height tiers with `@container screen (max-height: 779px | 619px)`; big display titles use `fitVar()` from `src/lib/fit.ts`.
+- Run `npm run check` before finishing; `npm run e2e` for UI changes.

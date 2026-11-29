@@ -1,0 +1,39 @@
+/*
+ * Typographic roles from the handoff. Global so every screen speaks the same voice.
+ * Size is set per use; these set family, weight, tracking.
+ */
+
+/* Instrument Serif italic: display, step labels, tickets, notes */
+.t-display {
+  font-family: var(--ff-display);
+  font-style: italic;
+  font-weight: 400;
+}
+
+/* JetBrains Mono caps labels (10–12 px) */
+.t-label {
+  font-family: var(--ff-mono);
+  font-size: 12px;
+  letter-spacing: var(--ls-label);
+  font-weight: 400;
+}
+.t-label-s {
+  font-family: var(--ff-mono);
+  font-size: 11px;
+  letter-spacing: var(--ls-label);
+}
+.t-label-xs {
+  font-family: var(--ff-mono);
+  font-size: 10px;
+  letter-spacing: var(--ls-label-tight);
+}
+
+/* JetBrains Mono figures (13–30 px) */
+.t-figure {
+  font-family: var(--ff-mono);
+  font-weight: 500;
+}
+
+.muted {
+  color: var(--muted);
+}

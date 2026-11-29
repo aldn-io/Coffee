@@ -1,0 +1,230 @@
+# Ma caféothèque — Build plan
+
+Source: `Ma caféothèque — Design handoff.md` + design canvas (7 screens, 390 × 844).
+Folder is empty today: no repo, no code. This plan covers stack, data, routes, phases, and the decisions still open.
+
+---
+
+## 1. Stack (recommended)
+
+| Layer | Choice | Why |
+| --- | --- | --- |
+| App | **Next.js (App Router) + React + TypeScript strict** | Server routes keep the Claude API key secret; server components for data; one deploy. |
+| Styling | **CSS Modules + `tokens.css`** (CSS custom properties) | Handoff asks for tokens as CSS variables; mockup is pixel-precise, utility classes add little. |
+| Fonts | `next/font/google`: Instrument Serif (italic 400), JetBrains Mono (400/500), Inter (400/500/600) | Self-hosted at build, no layout shift. |
+| Backend | **Supabase**: Postgres + Auth (SSO) + Storage + Row Level Security | Shared coffee base + shared recipes + per-user equipment map cleanly onto RLS. |
+| 3D | `three` from npm, plain (no R3F), dynamic import on the brew route only | Port of the procedural cup is direct; keeps three out of other bundles. |
+| Drag & drop | `@dnd-kit/sortable` | Keyboard-accessible reordering on La portée. |
+| Barcode | `barcode-detector` polyfill (native `BarcodeDetector` where present, zxing-wasm fallback) | iOS Safari has no native BarcodeDetector. |
+| Registry | Open Food Facts product API by barcode | Free, open. Coverage of specialty roasters likely thin → photo fallback matters. |
+| AI | `@anthropic-ai/sdk`, server-only, image input + structured outputs (`messages.parse` with a Zod schema). Both calls on **`claude-haiku-5-5`** (see §1b) | Two calls: read a bag label, identify an appliance. |
+| Transitions | View Transitions API (see §4b) | Shared-element morphs between screens, no animation library. |
+| Tests | Vitest (pure logic), Playwright (flows + screenshots at 390 × 844), axe-core | Visual diff against canvas exports. |
+| Hosting | Vercel + Supabase cloud; PWA manifest | Camera needs HTTPS; installable on phone home screen. |
+
+## 1b. Claude model per task
+
+| Task | Model | Why | Rough cost / call* |
+| --- | --- | --- | --- |
+| Read a bag label (PHOTO tab) | `claude-haiku-5-5` ($0.10 / $0.50 per MTok) | OCR + field extraction; frequent (every bag without a barcode match). | ≈ $0.001 |
+| Identify an appliance (Le cartel) | `claude-haiku-5-5` | Harder: must tell close models apart (e.g. Bambino vs Bambino Plus) and know the grinder's graduation. Kept on Haiku by choice; the manual correction covers misses. | ≈ $0.001 |
+
+\* one downscaled photo (long edge ≤ 1568 px, ~2.5K input tokens) + ~1K output tokens.
+
+- Model IDs live in env vars (`CLAUDE_MODEL_BAG`, `CLAUDE_MODEL_EQUIPMENT`) so either can move without a code change.
+- Both schemas carry a `confidence` field and nullable fields; low confidence or a `refusal` stop reason → open the manual form prefilled with what was found. The user always confirms the label before it is saved.
+- Haiku 5.5 has no server-side refusal fallback: handle `stop_reason === "refusal"` in code.
+- Effort `low` for the bag call (extraction), `medium` (default) for the appliance call.
+- Appliance graduation from Haiku is a suggestion only: the cartel's Graduation row is always editable, and the dial uses what the user confirms.
+- Before launch: a small eval (≈ 20 real bag photos, 10 appliance photos) scoring Haiku field by field. If appliance accuracy is too low, point `CLAUDE_MODEL_EQUIPMENT` to `claude-sonnet-5-5` or `claude-opus-5-5`.
+- Verify image input + structured outputs on the chosen Haiku via the Models API `capabilities` at P4 start.
+
+---
+
+## 2. Data model (Postgres)
+
+```
+profiles        id (= auth.users.id), first_name, units ('g'), lang ('fr'), created_at
+equipment       id, user_id, type ('machine'|'grinder'|'scale'|'kettle'|'other'),
+                brand, model, shelf_slot, source ('claude'|'manual'),
+                grind_scale jsonb  -- grinders only: { min, max, step, major_every, label }
+coffees         id, barcode (unique, nullable), region, country, roaster, roast ('claire'|'moyenne'|'foncée'),
+                process, weight_g, photo_path, source ('registry'|'photo'|'manual'), created_by   -- shared
+user_coffees    user_id, coffee_id, num (N° in the user's collection), short_code (2 letters),
+                default_recipe_id, added_at
+recipes         id, coffee_id, author_id, title, machine_label, grinder_label,   -- labels snapshotted, shared
+                grinder_scale jsonb, grind, dose_g, yield_g, time_s, preinfusion_s,
+                published_at, created_at
+recipe_steps    id, recipe_id, position, kind ('step'|'extra'|'note'),
+                at_s (nullable), time_label, label, note, extra_object ('chocolate'|null),
+                cup_override jsonb (nullable)
+```
+
+RLS: `coffees`, `recipes`, `recipe_steps` readable by every signed-in user, writable by author; `equipment`, `user_coffees`, `profiles` owner-only.
+
+## 3. Domain logic (pure TS, unit-tested first)
+
+- `lib/dial.ts` — `degPerUnit(scale)`, `markerAngle(grind, scale)`, `dialRotation(grind, scale)`, `ticks(scale)`. Mockup: 7°/unit on 0–30; real scales need `degPerUnit = min(7, arc / range)` so the full range fits.
+- `lib/cup.ts` — `cupStates(steps)` generalising the handoff table (prep → 0 %, shot start → ~14 %, interpolate to 90 % at the last step; crema follows fill; steam ramps on last steps; `extra_object` adds the chocolate, which melts across extraction). `cup_override` wins when set. Frame-time spring: `stepSpring(state, target, dt)`.
+- `lib/recipe.ts` — ratio `« 1:2,0 »` (fr-FR comma), time labels, extraction-curve SVG path from (preinfusion, extras, yield, time).
+- `lib/format.ts` — fr-FR number/units helpers.
+
+## 4. Routes
+
+| Route | Screen |
+| --- | --- |
+| `/` | Le cadran |
+| `/partition/[id]` | La partition |
+| `/partition/[id]/jouer` | Jouer la partition |
+| `/partition/[id]/ecrire` | Écrire ma partition (new recipe for that coffee, prefilled from `[id]`) |
+| `/ajouter` | L'étiquette (CODE / PHOTO / MANUEL) |
+| `/comptoir` | Le comptoir |
+| `/comptoir/ajouter` | Le cartel |
+| `/connexion` | Sign-in (not in mockup) |
+| `api/identify-equipment`, `api/read-bag` | Claude calls (POST image → JSON) |
+
+## 4b. Screen transitions
+
+Same physical language as the screens: objects carry over from one screen to the next instead of the page swapping. Built on the **View Transitions API** with `view-transition-name` on shared elements; the browser morphs position, size and radius between the two DOMs.
+
+**Implementation**
+- Decided at P0: React 19.3 `<ViewTransition>` + `<Link transitionTypes={['nav-forward' | 'nav-back']}>`, which Next 16 App Router supports with no config. Page-level slide wrappers go in each `page.tsx` (not the layout). Shared elements use `share="morph"` + `default="none"`.
+- One `lib/transitions.ts`: names, durations, easing. Easing everywhere = dial's `cubic-bezier(.2,.8,.2,1)`. Durations 280–450 ms.
+- Direction: `data-nav="forward|back"` on `<html>` set before each navigation; CSS picks slide direction from it, so Back plays the reverse.
+- Unique names only: a name may appear once per page (e.g. `coffee-title-<id>`), else the transition is skipped.
+- iOS swipe-back already animates: skip ours when `PopStateEvent.hasUAVisualTransition` is true (no double animation).
+- `prefers-reduced-motion`: every transition becomes a 150 ms cross-fade.
+- No support → instant navigation, nothing breaks.
+
+**Choreography per link**
+
+| From → To | Shared element(s) | Rest of the screen |
+| --- | --- | --- |
+| Cadran → Partition | Country line + region title (serif 104 → 80) morph in place | Dial sinks below the fold, sheet content rises 24 px + fades in |
+| Partition → Jouer | « Jouer la partition » ink pill grows into the ink slot (radius 28) | Cup fades/scales in at top; steps fade in inside the slot |
+| Jouer → Partition (✕ / Terminer) | Slot shrinks back into the pill | Reverse |
+| Partition → Écrire | Title (serif 80 → input 52) morphs; pencil button → title underline | Fields fade up in sequence (40 ms stagger) |
+| Partition → Partition (ticket) | Tapped ticket grows into the header block | Old content fades out |
+| Cadran → Ajouter (scanner) | Accent scan circle expands into the viewfinder (circular clip-path from button centre) | Tabs fade in |
+| Ajouter → Cadran (« Ranger ») | Label shrinks into the new marker on the dial; dial rotates to it | Stretch goal |
+| Cadran ↔ Comptoir | Nav pill stays fixed; active ink circle slides between items | Content slides horizontally (Cadran left, Comptoir right) |
+| Avatar → Comptoir | Avatar circle morphs into first-name title | Same horizontal slide |
+| Comptoir → Cartel | Dashed empty slot + « + » expand into the viewfinder | Fade |
+| Cartel → Comptoir (« Poser ») | Museum card shrinks onto the shelf, new drawing stands up in the slot | Stretch goal |
+
+---
+
+## 5. Phases
+
+### P0 — Foundations ✅ (2026-11-29)
+Done: Next 16.4.6 / React 19.3 scaffold, git, tokens + fonts, icons, transitions base CSS, Vitest, Playwright (390 × 844, axe), Prettier, GitHub Actions CI, canvas files in `design/canvas/`, specimen at `/dev/tokens`. Deferred to P1: PNG exports of the canvas for screenshot diffs.
+
+- `git init`, scaffold Next.js + TS strict, ESLint/Prettier, Vitest, Playwright.
+- `styles/tokens.css` (all handoff tokens), global reset, fonts.
+- Icon set: 2 px stroke line icons as React components (from canvas SVGs).
+- Save canvas `*.dc.html` files under `design/canvas/` + PNG exports for visual comparison.
+- **Done when:** blank app runs, tokens + fonts visible on a test page, CI runs lint + tests.
+
+### P1 — Static screens on fixtures ✅ (2026-11-29)
+Done: 7 routes on fixtures (`src/data/`, behind async `repo.ts`), shared components, dial / curve / recipe logic with unit tests, canvas renders in `design/screens/` (`scripts/render-canvas.mjs`), visual diff per screen (0.25–1.3 % pixels on mockup-faithful screens; Écrire 2.1 % for the placeholder contrast, Partition 3.4 % for the compact summary), axe clean on every route. Already working ahead of P2: dial selection + rotation, guided-mode mirror scroll and step counter, steppers + live ratio. Left for P2: snap fallback, 3D cup, transitions, drag & insertion rows, label animation.
+- Shared components: `NavPill`, `IconButton`, `PrimaryButton`, `MonoLabel`, `Tag` (EXTRA), `Ticket` (notched), `LeaderRow` (dotted), `Viewfinder`, `Stepper`, `PaperLabel`.
+- All 7 screens built from `fixtures.ts` holding the mockup's exact data.
+- **Done when:** Playwright screenshots at 390 × 844 match canvas exports within tolerance.
+
+### P2 — Interactions ✅ (2026-11-29, real-device check pending)
+Done:
+- **Dial:** markers, ← →, keyboard (←/→/Home/End, focus follows), and turning the dial by hand: drag rotates it, release snaps to the nearest coffee, the readout shows the grind under the pointer.
+- **Guided mode:** scroll-snap with a 140 ms JS fallback, the light copy follows the scroll, step counter is live for screen readers, and the list is keyboard-scrollable.
+- **3D cup:** `three` 0.187 from npm in `src/components/cup/`, loaded on demand (544 KB raw, only on `/jouer`), released when the route is hidden.
+  - Cup states derive from the steps (`lib/cup.ts`).
+  - Spring and easing use frame time; sway, bob and spring are off under reduced motion.
+  - Lights ×π for physical units; `PCFShadowMap`, since PCFSoft was removed in r186.
+  - **Departures from the handoff:** camera raised to ~38° (it was ~20°, which hid the coffee under half full and the chocolate entirely), and the chocolate moved toward the far wall.
+- **Editor:** add step / extra / note, edit inline, remove, and reorder by drag or keyboard (dnd-kit, French announcements); the steppers drive the skeleton rows and the ratio.
+- **Label:** feeds out of the printer slot in jerks (1.1 s); fades under reduced motion.
+- **Transitions (§4b):**
+  - Title morph dial ⇄ sheet ⇄ ticket; play pill ⇄ ink slot; scan button ⇄ viewfinder; empty shelf slot ⇄ cartel viewfinder.
+  - The dial sinks and rises; the nav pill stays put; directional slides; iOS swipe-back guard; reduced-motion cross-fade.
+  - Morph links prefetch, and params pages use `<Suspense>` so navigations stay instant.
+- **Tests:**
+  - Unit: cup, dial, staff.
+  - E2E: dial, drag, scroll and snap, editor, label, reduced motion, title morph.
+  - A WebKit project (iPhone 13) runs in CI.
+
+Not done / open:
+- Stretch transitions (label → dial marker, cartel → shelf); pencil → title morph (forward slide only).
+- Browser back/forward keeps the instant swap: Next restores the hidden route, no transition.
+- WebKit not run locally: system libraries missing (`sudo npx playwright install-deps webkit`).
+- Real iOS Safari / Android Chrome not tried.
+- ~~**Short screens (P5):** at Safari's real iPhone 13 viewport the dial zone overlaps « Lire la partition ».~~ Fixed 2026-11-29, see P5.
+
+Original scope:
+- Dial: rotate on select (600 ms, `cubic-bezier(.2,.8,.2,1)`), markers, ← →, keyboard arrows, MOUTURE readout.
+- Guided brew: scroll-snap, light mirror copy in the slot (translateY −scrollTop, aria-hidden), 140 ms JS snap fallback, step index, « Terminer ».
+- 3D cup: port to TS module, current three lighting units recalibrated, frame-time spring/ease, sway/bob off under `prefers-reduced-motion`, dispose on unmount, `role="img"` label per state, steam SVG.
+- Editor: steppers (44 px), live ratio, insertion rows (+ ÉTAPE / + EXTRA / + note), drag reorder.
+- Label slide-out-of-slot animation (to design: proposal = translateY from −100 % under the slot bar, 700 ms, paper feed easing, reduced-motion → fade).
+- Screen transitions from §4b (core links first: Cadran ↔ Partition ↔ Jouer, scanner, nav pill; stretch goals last).
+- **Done when:** each interaction and transition works on iOS Safari + Android Chrome, no double animation on iOS swipe-back, reduced motion respected.
+
+### P3 — Backend + auth
+- Supabase project, migrations for §2, RLS policies, generated types.
+- SSO sign-in, profile bootstrap (first name from SSO).
+- Replace fixtures with server queries; recipe create/edit/publish (« SIGNÉE <PRÉNOM> »); « Autres partitions » = other users' recipes for the same coffee.
+- **Done when:** two test accounts see each other's published recipes but not each other's equipment.
+
+### P4 — Capture flows
+- CODE: camera → barcode → Open Food Facts → upsert shared `coffees` → label prints → « Ranger dans ma caféothèque ».
+- PHOTO: client downscale → `api/read-bag` (Claude, structured output: region, country, roaster, roast, process, weight) → same label.
+- MANUEL: form (to design).
+- Le cartel: photo → `api/identify-equipment` (type, brand, model, usage, graduation → `grind_scale`) → « Poser sur mon comptoir »; « Corriger à la main » form.
+- **Done when:** a real bag and a real grinder go end to end; failures fall back to manual.
+
+### P5 — Hardening
+**Short screens ✅ (2026-11-29).** Checked at 375 × 548 (iPhone SE Safari), 360 × 640, 390 × 664 (iPhone 13 Safari), 390 × 844, 430 × 932; `e2e/layout.spec.ts` runs those 20 checks.
+- **Fixed screens** (Le cadran, guided mode) are size containers with three height tiers (`@container screen`): ≥ 780 is the mockup, 620–779 medium, 540–619 short.
+  - Le cadran: the info block tightens and the dial shows less of its arc. In the medium tier the dial zone fills what is left (296–340 px), so the selected marker always clears the nav pill.
+  - Guided mode: cup / step height 281 / 261 → 220 / 240 → 168 / 222. The script measures the step, so snapping follows. On short screens the cup sits below the header.
+  - Below 540 px the screen stops shrinking and scrolls.
+- **Capture screens:** the viewfinder takes the leftover room (min 120 / 140 px), its drawing scales, and the main button stays above the fold.
+- **Le comptoir:** the nav pill is now `position: fixed` with a paper fade behind it, the shelf columns scale with the width, and the shelf moves up on short phones.
+- **Titles:** they shrink to fit long names (`lib/fit.ts`, 0.46 em per character): « Yirgacheffe » fits at 360 px.
+- **Safe areas:** `--safe-top` / `--safe-bottom` for installed-app mode; the nav pill clears the home indicator.
+- **Écrire:** stepper values never wrap at 360 px.
+- The WebKit CI project can now use the real iPhone 13 viewport (390 × 664).
+
+Still to do in P5:
+- Empty / loading / error states (no coffee, no grinder, camera denied, no match, Claude unsure).
+- Responsive: fluid 360–430 px wide, short screens (≤ 700 px tall), centred column on desktop.
+- a11y audit (axe + VoiceOver pass), contrast check of every text/ground pair.
+- Rate limit + auth check on Claude routes; image size cap.
+- PWA manifest, perf budget (three only on `/jouer`).
+
+### P6 — Deploy
+- Vercel project, env vars (`ANTHROPIC_API_KEY` server-only, Supabase keys), Supabase prod, domain.
+
+---
+
+## 6. Decisions needed
+
+From the handoff:
+1. ✅ **Recipe sheet vs guided mode** — decided 2026-11-29: the sheet keeps title, curve, MOUTURE/DOSE/SORTIE/TEMPS and a compact summary (« 5 ÉTAPES · 1 EXTRA » + the extras); full steps only in guided mode. One step list in the data.
+2. **Dial scale.** Recommend: per-grinder `grind_scale` filled from Le cartel (Claude) and editable; dial reads it. Real DF54 graduation to confirm on the device.
+3. **Placeholders** — all from data (confirmed by handoff).
+
+New, found while planning:
+4. **Stack** — confirm Next.js + Supabase (or name another).
+5. **SSO providers** — Google, Apple, both?
+6. **Screens missing from the mockup** — sign-in, first-run (no grinder yet), empty dial, « Mes partitions » list, MANUEL form, manual equipment form, error states. Design them first or build plain versions in the same style?
+7. **Several grinders** — one dial per grinder (switcher), or a « grinder actif » setting?
+8. **Coffee N°** — per user (order added) or global?
+9. **Editing shared coffees** — creator only, or anyone can correct?
+
+## 7. Risks
+
+- Open Food Facts likely misses many specialty bags → photo path is the main path; budget Claude calls.
+- Two-tone mirror text: must stay pixel-aligned with the scroller (fonts loaded before measuring; iOS momentum scroll).
+- three lighting units changed since r149 → cup will look different until recalibrated; compare to canvas.
+- Fixed 390 × 844 mockup vs real viewports: dial anchoring and 104 px display type need a responsive rule.
+- View transitions snapshot only the viewport and freeze the three canvas as an image mid-transition; fine for short morphs, check the cup screen entry.
+- Haiku may misread small or stylised bag print, or confuse close appliance models and invent a graduation → confidence threshold + manual confirm + editable graduation; eval before launch.

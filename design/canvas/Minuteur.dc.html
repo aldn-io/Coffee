@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Jouer la partition</title>
+<script src="./support.js"></script>
+<script src="/_blob/9aacebd8311c2209a5e03f911ec66217"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{text-decoration:none;color:inherit}
+.steps::-webkit-scrollbar{display:none}
+@keyframes rise{0%{transform:translateY(10px);opacity:0}40%{opacity:.9}100%{transform:translateY(-16px);opacity:0}}
+.rise{animation:rise 2.4s ease-out infinite}
+.d2{animation-delay:.8s}.d3{animation-delay:1.6s}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#E9E3D8;color:#191512;font-family:Inter,system-ui,sans-serif">
+
+<canvas ref="{{cv}}" role="img" aria-label="{{alt}}" width="780" height="562" style="position:absolute;top:0;left:0;width:390px;height:281px;display:block"></canvas>
+
+<svg aria-hidden="true" width="80" height="44" viewBox="0 0 100 50" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" style="position:absolute;left:155px;top:62px;opacity:{{steam}};transition:opacity 800ms">
+<path class="rise" d="M25 46c-8-9 8-15 0-24s5-12 0-16"/><path class="rise d2" d="M50 42c-8-9 8-15 0-24s5-12 0-16"/><path class="rise d3" d="M75 46c-8-9 8-15 0-24s5-12 0-16"/>
+</svg>
+
+<div style="position:absolute;top:22px;left:12px;right:20px;display:flex;align-items:center;justify-content:space-between">
+<a href="Detail.dc.html" aria-label="Quitter la partition" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#191512" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+<span style="font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:1.5px;color:#6A6057">GUJI · N° 01</span>
+<span style="font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:1px;width:44px;text-align:right">{{pos}}/5</span>
+</div>
+
+<div class="steps" ref="{{scroller}}" onScroll="{{onScroll}}" style="position:absolute;top:291px;left:0;right:0;bottom:0;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;z-index:1">
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="5">
+<div style="height:261px;box-sizing:border-box;padding:0 40px;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:center;color:#191512">
+<div style="display:flex;align-items:center;gap:10px">
+<span style="font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:1.5px;color:#6A6057">{{s.num}} · {{s.big}}</span>
+<sc-if value="{{s.extra}}" hint-placeholder-val="{{ false }}">
+<span style="font-family:'JetBrains Mono',monospace;background:#F2542D;color:#191512;border-radius:4px;padding:2px 6px;font-size:10px;letter-spacing:1px">EXTRA</span>
+</sc-if>
+</div>
+<div style="font-family:'Instrument Serif',serif;font-style:italic;font-size:38px;line-height:1.05;letter-spacing:-0.5px;margin-top:10px">{{s.label}}</div>
+<sc-if value="{{s.hasNote}}" hint-placeholder-val="{{ false }}">
+<div style="margin-top:12px;padding-left:12px;border-left:2px solid #F2542D;font-size:15px;line-height:1.45;color:#4A423B">{{s.note}}</div>
+</sc-if>
+</div>
+</sc-for>
+<div style="height:292px;display:flex;align-items:flex-start;justify-content:center;padding-top:40px;box-sizing:border-box">
+<a href="Detail.dc.html" style="height:52px;padding:0 24px;border-radius:26px;border:1.5px solid #191512;display:flex;align-items:center;font-weight:600;font-size:15px">Terminer la partition</a>
+</div>
+</div>
+
+<div aria-hidden="true" style="position:absolute;top:291px;left:14px;right:14px;height:261px;border-radius:28px;background:#191512;overflow:hidden;pointer-events:none;z-index:2">
+<div ref="{{mirror}}" style="position:absolute;top:0;left:-14px;width:390px;will-change:transform">
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="5">
+<div style="height:261px;box-sizing:border-box;padding:0 40px;display:flex;flex-direction:column;justify-content:center;color:#F6F1E8">
+<div style="display:flex;align-items:center;gap:10px">
+<span style="font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:1.5px;color:#C9BFB2">{{s.num}} · {{s.big}}</span>
+<sc-if value="{{s.extra}}" hint-placeholder-val="{{ false }}">
+<span style="font-family:'JetBrains Mono',monospace;background:#F2542D;color:#191512;border-radius:4px;padding:2px 6px;font-size:10px;letter-spacing:1px">EXTRA</span>
+</sc-if>
+</div>
+<div style="font-family:'Instrument Serif',serif;font-style:italic;font-size:38px;line-height:1.05;letter-spacing:-0.5px;margin-top:10px">{{s.label}}</div>
+<sc-if value="{{s.hasNote}}" hint-placeholder-val="{{ false }}">
+<div style="margin-top:12px;padding-left:12px;border-left:2px solid #F2542D;font-size:15px;line-height:1.45;color:#D9D0C3">{{s.note}}</div>
+</sc-if>
+</div>
+</sc-for>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  initThree(canvas) {
+    const T = window.THREE;
+    if (!T || this.three) return;
+    if (T.ColorManagement) T.ColorManagement.legacyMode = false;
+    const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(390, 281, false);
+    renderer.outputEncoding = T.sRGBEncoding;
+    renderer.toneMapping = T.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.0;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = T.PCFSoftShadowMap;
+
+    const scene = new T.Scene();
+    const camera = new T.PerspectiveCamera(26, 390 / 281, 0.1, 100);
+    camera.position.set(2.8, 3.3, 7.6);
+    camera.lookAt(0.05, 0.42, 0);
+
+    scene.add(new T.HemisphereLight(0xfff4e6, 0x8a7a68, 0.8));
+    const key = new T.DirectionalLight(0xffffff, 1.6);
+    key.position.set(3, 6, 4);
+    key.castShadow = true;
+    key.shadow.mapSize.set(1024, 1024);
+    key.shadow.radius = 6;
+    Object.assign(key.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3 });
+    scene.add(key);
+    const rim = new T.DirectionalLight(0xffd2b8, 0.7);
+    rim.position.set(-4, 2, -3);
+    scene.add(rim);
+    const spec = new T.PointLight(0xffffff, 0.5, 12);
+    spec.position.set(-1.5, 2.5, 3);
+    scene.add(spec);
+
+    const V = (x, y) => new T.Vector2(x, y);
+    const glaze = new T.MeshPhysicalMaterial({ color: 0xe8492a, roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.05, side: T.DoubleSide });
+    const ceramic = new T.MeshPhysicalMaterial({ color: 0xf6f1e8, roughness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.1, side: T.DoubleSide });
+
+    const N = 18, H = Math.PI / 2;
+    const outerPts = [V(0, 0), V(0.34, 0), V(0.38, 0.015)];
+    for (let k = 0; k <= N; k++) { const a = (k / N) * H; outerPts.push(V(0.38 + 0.46 * Math.sin(a), 0.82 * (1 - Math.cos(a)))); }
+    outerPts.push(V(0.845, 0.845), V(0.832, 0.868), V(0.81, 0.872), V(0.792, 0.856));
+    const innerPts = [];
+    for (let k = 0; k <= N; k++) { const a = (k / N) * H; innerPts.push(V(0.33 + 0.46 * Math.sin(a), 0.07 + 0.78 * (1 - Math.cos(a)))); }
+    this.inner = innerPts;
+
+    const cup = new T.Group();
+    const outer = new T.Mesh(new T.LatheGeometry(outerPts, 96), glaze);
+    outer.castShadow = true;
+    cup.add(outer);
+    cup.add(new T.Mesh(new T.LatheGeometry([V(0, 0.07)].concat(innerPts), 96), ceramic));
+    const handle = new T.Mesh(new T.TorusGeometry(0.22, 0.065, 32, 64, Math.PI * 1.2), glaze);
+    handle.rotation.z = -Math.PI * 1.2 / 2;
+    handle.scale.set(1, 1.1, 1);
+    handle.position.set(0.86, 0.5, 0);
+    handle.castShadow = true;
+    cup.add(handle);
+
+    const choc = new T.Mesh(new T.BoxGeometry(0.2, 0.1, 0.2), new T.MeshPhysicalMaterial({ color: 0x3b2314, roughness: 0.45, clearcoat: 0.3 }));
+    choc.position.set(0.03, 0.12, 0.05);
+    choc.rotation.y = 0.5;
+    cup.add(choc);
+
+    this.liquidMat = new T.MeshPhysicalMaterial({ color: 0x3e1e0c, roughness: 0.15, clearcoat: 1, clearcoatRoughness: 0.04 });
+    const liquid = new T.Mesh(new T.CylinderGeometry(0.4, 0.4, 0.01, 96), this.liquidMat);
+    cup.add(liquid);
+
+    const saucer = new T.Mesh(new T.LatheGeometry([V(0, -0.06), V(0.6, -0.06), V(1.05, -0.01), V(1.2, 0.08), V(1.23, 0.11), V(1.18, 0.11), V(1.03, 0.04), V(0.6, 0.0), V(0, 0.0)], 96), new T.MeshPhysicalMaterial({ color: 0xfbf8f2, roughness: 0.35, clearcoat: 0.7, side: T.DoubleSide }));
+    saucer.receiveShadow = true;
+    saucer.castShadow = true;
+
+    const ground = new T.Mesh(new T.PlaneGeometry(10, 10), new T.ShadowMaterial({ opacity: 0.16 }));
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.y = -0.07;
+    ground.receiveShadow = true;
+
+    const all = new T.Group();
+    all.add(cup, saucer);
+    scene.add(all, ground);
+
+    const coffee = new T.Color(0x3e1e0c), crema = new T.Color(0xc98848);
+    const BOT = 0.07, TOP = 0.8;
+    const st = { level: BOT, vel: 0, crema: 0, choc: 0, built: -1 };
+    const innerR = (y) => {
+      const p = this.inner;
+      if (y <= p[0].y) return p[0].x;
+      for (let k = 1; k < p.length; k++) {
+        if (y <= p[k].y) { const a = (y - p[k - 1].y) / (p[k].y - p[k - 1].y); return p[k - 1].x + a * (p[k].x - p[k - 1].x); }
+      }
+      return p[p.length - 1].x;
+    };
+    const t0 = performance.now();
+    const loop = () => {
+      const tg = this.cupTarget || { fill: 0, crema: 0, choc: 0 };
+      const target = BOT + (TOP - BOT) * tg.fill / 100;
+      st.vel = (st.vel + (target - st.level) * 0.06) * 0.84;
+      st.level += st.vel;
+      st.crema += (tg.crema - st.crema) * 0.05;
+      st.choc += (tg.choc - st.choc) * 0.06;
+      const h = st.level - BOT;
+      liquid.visible = h > 0.01;
+      if (liquid.visible && Math.abs(st.level - st.built) > 0.0015) {
+        liquid.geometry.dispose();
+        liquid.geometry = new T.CylinderGeometry(innerR(st.level) - 0.006, innerR(BOT + 0.02), h, 96);
+        liquid.position.y = BOT + h / 2;
+        st.built = st.level;
+      }
+      this.liquidMat.color.copy(coffee).lerp(crema, st.crema);
+      const s = Math.max(0.001, st.choc);
+      choc.scale.set(s, s, s);
+      choc.visible = st.choc > 0.02;
+      const t = (performance.now() - t0) / 1000;
+      all.rotation.y = -0.55 + Math.sin(t * 0.6) * 0.18;
+      cup.position.y = Math.sin(t * 1.3) * 0.02;
+      renderer.render(scene, camera);
+      this.raf = requestAnimationFrame(loop);
+    };
+    this.three = renderer;
+    loop();
+  }
+  componentWillUnmount() {
+    if (this.raf) cancelAnimationFrame(this.raf);
+    if (this.snapTimer) clearTimeout(this.snapTimer);
+    if (this.three) this.three.dispose();
+  }
+  renderVals() {
+    const ROW = 261;
+    const data = [
+      { big: 'MOUDRE 18 G', label: 'Moudre 18 g à la mouture 14', extra: false, note: '', cup: { fill: 0, crema: 0, choc: 0, steam: 0, alt: 'Tasse vide' } },
+      { big: 'DANS LA TASSE', label: 'Un carré de chocolat au fond de la tasse', extra: true, note: 'Il fond pendant l’extraction, pas besoin de remuer tout de suite.', cup: { fill: 0, crema: 0, choc: 1, steam: 0, alt: 'Un carré de chocolat au fond de la tasse' } },
+      { big: '0:00', label: 'Lancer le shot', extra: false, note: 'La Bambino Plus fait la préinfusion toute seule.', cup: { fill: 14, crema: 0, choc: 1, steam: 0, alt: 'Un fond de café dans la tasse' } },
+      { big: '→ 36 G', label: 'La pression monte, le café coule', extra: false, note: 'Garde un œil sur la balance plutôt que sur le chrono.', cup: { fill: 55, crema: 0.45, choc: 0.4, steam: 0.4, alt: 'Tasse à moitié pleine' } },
+      { big: '36 G · ≈ 28 S', label: 'Stop à 36 g dans la tasse', extra: false, note: 'Remue pour mélanger le chocolat, puis goûte.', cup: { fill: 90, crema: 0.9, choc: 0, steam: 1, alt: 'Tasse pleine avec sa crema' } }
+    ];
+    const cur = (this.state && this.state.i != null) ? this.state.i : 0;
+    this.cupTarget = data[cur].cup;
+    return {
+      steps: data.map((d, k) => ({ num: String(k + 1).padStart(2, '0'), big: d.big, label: d.label, extra: d.extra, note: d.note, hasNote: !!d.note })),
+      pos: cur + 1,
+      steam: data[cur].cup.steam,
+      alt: data[cur].cup.alt,
+      cv: (el) => { if (el) this.initThree(el); },
+      mirror: (el) => { this.mirrorEl = el; },
+      scroller: (el) => { this.scrollEl = el; },
+      onScroll: (e) => {
+        const el = e.currentTarget;
+        const top = el.scrollTop;
+        if (this.mirrorEl) this.mirrorEl.style.transform = 'translateY(' + (-top) + 'px)';
+        const i = Math.max(0, Math.min(data.length - 1, Math.round(top / ROW)));
+        if (i !== cur) this.setState({ i });
+        if (this.snapTimer) clearTimeout(this.snapTimer);
+        this.snapTimer = setTimeout(() => {
+          const t = el.scrollTop;
+          const maxSnap = (data.length - 1) * ROW;
+          if (t > maxSnap) return;
+          const target = Math.round(t / ROW) * ROW;
+          if (Math.abs(target - t) > 1) el.scrollTo({ top: target, behavior: 'smooth' });
+        }, 140);
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

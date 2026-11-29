@@ -1,0 +1,117 @@
+.tag {
+  display: inline-block;
+  font-family: var(--ff-mono);
+  font-size: 10px;
+  letter-spacing: var(--ls-label-tight);
+  line-height: 1.4;
+  background: var(--accent);
+  color: var(--on-accent);
+  border-radius: var(--r-tag);
+  padding: 2px 6px;
+}
+
+.chip {
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 10px;
+  border-radius: 14px;
+  font-family: var(--ff-mono);
+  font-size: 11px;
+  letter-spacing: var(--ls-label-tight);
+}
+.chip[data-variant="ink"] {
+  background: var(--ink);
+  color: var(--paper-raised);
+}
+.chip[data-variant="outline"] {
+  border: var(--stroke) solid var(--ink);
+}
+
+/* Leader rows */
+.leaderRow,
+.leaderCompact {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-xs);
+}
+.leaderRow {
+  height: 48px;
+  font-size: 15px;
+}
+.leaderCompact {
+  align-items: baseline;
+  font-size: 14px;
+}
+.leader {
+  flex: 1;
+  border-bottom: 2px dotted var(--faint);
+}
+.leaderRow .leader {
+  margin-top: 8px;
+}
+.leaderValue {
+  font-family: var(--ff-mono);
+}
+.leaderCompact .leaderValue {
+  font-size: 13px;
+}
+
+/* Ticket */
+.ticket {
+  position: relative;
+  flex-shrink: 0;
+  width: 150px;
+  padding: 12px 14px;
+  background: var(--paper-raised);
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--r-ticket);
+  display: flex;
+  flex-direction: column;
+  scroll-snap-align: start;
+}
+.notchL,
+.notchR {
+  position: absolute;
+  top: 34px;
+  width: 14px;
+  height: 14px;
+  border-radius: 7px;
+  background: var(--paper);
+}
+.notchL {
+  left: -8px;
+  border-right: var(--stroke) solid var(--ink);
+}
+.notchR {
+  right: -8px;
+  border-left: var(--stroke) solid var(--ink);
+}
+.ticketTitle {
+  font-size: 21px;
+  line-height: 1.05;
+}
+.ticketMeta {
+  font-family: var(--ff-mono);
+  font-size: 11px;
+  margin-top: 8px;
+}
+.ticketAuthor {
+  font-family: var(--ff-mono);
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+/* Status */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-xs);
+}
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--accent);
+}

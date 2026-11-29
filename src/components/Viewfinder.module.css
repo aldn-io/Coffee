@@ -1,0 +1,29 @@
+.frame {
+  position: relative;
+  margin: 0 var(--gutter);
+  border-radius: var(--r-viewfinder);
+  background: var(--ink-raised);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.status {
+  position: absolute;
+  left: 16px;
+  bottom: 14px;
+  color: var(--on-ink-note);
+}
+
+.frame[data-fill] {
+  flex: 1;
+  min-height: 0;
+}
+
+/* Drawings shrink with the frame instead of being cropped. */
+.frame > svg {
+  max-height: 100%;
+  width: auto;
+  height: auto;
+}

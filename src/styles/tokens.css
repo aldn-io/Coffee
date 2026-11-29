@@ -1,0 +1,87 @@
+/*
+ * Ma caféothèque — design tokens.
+ * Source: "Ma caféothèque — Design handoff.md" + design/canvas/*.dc.html.
+ * Everything else in the app derives from these variables.
+ */
+
+:root {
+  /* ── Colour: ground and ink ─────────────────────────────── */
+  --paper: #e9e3d8; /* screen background */
+  --paper-raised: #f6f1e8; /* tickets, labels, nav pill */
+  --ink: #191512; /* text, dial, slot, dark screens */
+  --ink-raised: #2a2520; /* viewfinder on dark screens */
+
+  /* Text on paper */
+  --muted: #6a6057; /* secondary text, passes 4.5:1 on paper */
+  --ink-soft: #4a423b; /* notes and long secondary copy */
+
+  /* Text on ink */
+  --on-ink-muted: #a99e91; /* labels, inactive tabs */
+  --on-ink-soft: #c9bfb2; /* step meta in the guided slot */
+  --on-ink-note: #d9d0c3; /* notes, secondary links */
+
+  /* Lines */
+  --rule: #cfc7ba; /* step separators */
+  --faint: #a99e91; /* decorative only on paper: dotted leaders, drag handles, screw dots. Never text. */
+
+  /* Accent: a background, never small text on paper */
+  --accent: #f2542d;
+  --on-accent: var(--ink);
+  --danger-text: #b23a17;
+
+  /* Printer slot (L'étiquette) */
+  --slot: #0a0807;
+  --slot-edge: #3a332d;
+
+  /* 3D cup */
+  --coffee: #3e1e0c;
+  --crema: #c98848;
+  --chocolate: #3b2314;
+  --glaze: #e8492a;
+  --saucer: #fbf8f2;
+
+  /* ── Type ───────────────────────────────────────────────── */
+  /* --font-serif / --font-mono / --font-sans are injected by next/font in layout.tsx */
+  --ff-display: var(--font-serif), "Times New Roman", serif; /* always italic */
+  --ff-mono: var(--font-mono), ui-monospace, monospace;
+  --ff-body: var(--font-sans), system-ui, sans-serif;
+
+  --ls-label: 1.5px; /* mono caps labels */
+  --ls-label-tight: 1px;
+
+  /* ── Layout ─────────────────────────────────────────────── */
+  --gutter: 20px;
+  --gap-xs: 8px;
+  --gap-s: 10px;
+  --gap-m: 12px;
+  --gap-l: 16px;
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  --touch: 44px; /* minimum touch target */
+  --button-h: 56px; /* primary buttons, fully rounded */
+
+  /* Radii */
+  --r-slot: 28px;
+  --r-viewfinder: 24px;
+  --r-card-l: 20px;
+  --r-card: 18px;
+  --r-stepper: 14px;
+  --r-ticket: 6px;
+  --r-tag: 4px;
+  --r-pill: 9999px;
+
+  /* Strokes */
+  --stroke: 1.5px; /* outlines on secondary buttons and pills */
+  --icon-stroke: 2px;
+
+  /* ── Motion ─────────────────────────────────────────────── */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1); /* shared by the dial and every screen transition */
+  --dur-dial: 600ms;
+  --dur-morph: 400ms;
+  --dur-exit: 150ms;
+  --dur-enter: 210ms;
+  --dur-move: 400ms;
+  --dur-reduced: 150ms; /* cross-fade used under prefers-reduced-motion */
+}

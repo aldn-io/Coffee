@@ -1,0 +1,31 @@
+.screen {
+  position: relative;
+  width: 100%;
+  max-width: 430px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  color: var(--ink);
+  overflow-x: clip;
+}
+
+.screen[data-tone="ink"] {
+  background: var(--ink);
+  color: var(--paper-raised);
+}
+
+/* One viewport tall. A size container, so the screen's own height picks its layout tier
+ * (@container screen (max-height: …)). Below 540 px it stops shrinking and the page scrolls. */
+.screen[data-fit="fixed"] {
+  height: 100dvh;
+  min-height: 540px;
+  overflow: hidden;
+  container: screen / size;
+}
+
+/* Installed as an app (standalone), content clears the status bar and home indicator. */
+.screen {
+  padding-top: var(--safe-top);
+}

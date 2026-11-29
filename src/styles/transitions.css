@@ -1,0 +1,115 @@
+/*
+ * Screen transitions — base rules shared by every route.
+ * Choreography per link lives in PLAN.md §4b; names and types in src/lib/transitions.ts.
+ * Built on React <ViewTransition> + the browser View Transitions API.
+ */
+
+/* Clicks during a transition reach the live page instead of the overlay. */
+::view-transition {
+  pointer-events: none;
+}
+
+/* Shared-element morphs (share="morph"): a soft blur hides scaling artefacts mid-flight. */
+::view-transition-group(.morph) {
+  animation-duration: var(--dur-morph);
+  animation-timing-function: var(--ease);
+}
+::view-transition-image-pair(.morph) {
+  animation: var(--dur-morph) var(--ease) vt-via-blur;
+}
+@keyframes vt-via-blur {
+  30% {
+    filter: blur(3px);
+  }
+}
+
+/* Le cadran's dial sinks when leaving the home screen and rises back on return. */
+::view-transition-old(dial) {
+  animation: var(--dur-move) var(--ease) both vt-sink;
+}
+::view-transition-new(dial) {
+  animation: var(--dur-move) var(--ease) both vt-sink reverse;
+}
+@keyframes vt-sink {
+  to {
+    translate: 0 160px;
+    opacity: 0;
+  }
+}
+
+/* Directional slides: forward goes deeper, back returns. */
+::view-transition-old(.nav-forward) {
+  --slide-offset: -60px;
+  animation:
+    var(--dur-exit) ease-in both vt-fade reverse,
+    var(--dur-move) var(--ease) both vt-slide reverse;
+}
+::view-transition-new(.nav-forward) {
+  --slide-offset: 60px;
+  animation:
+    var(--dur-enter) ease-out var(--dur-exit) both vt-fade,
+    var(--dur-move) var(--ease) both vt-slide;
+}
+::view-transition-old(.nav-back) {
+  --slide-offset: 60px;
+  animation:
+    var(--dur-exit) ease-in both vt-fade reverse,
+    var(--dur-move) var(--ease) both vt-slide reverse;
+}
+::view-transition-new(.nav-back) {
+  --slide-offset: -60px;
+  animation:
+    var(--dur-enter) ease-out var(--dur-exit) both vt-fade,
+    var(--dur-move) var(--ease) both vt-slide;
+}
+
+/* The nav pill never moves between Cadran and Comptoir. */
+::view-transition-group(nav-pill) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(nav-pill) {
+  display: none;
+}
+::view-transition-new(nav-pill) {
+  animation: none;
+}
+
+@keyframes vt-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes vt-slide {
+  from {
+    translate: var(--slide-offset);
+  }
+  to {
+    translate: 0;
+  }
+}
+
+/* A browser gesture (iOS swipe-back) already animated the page: show the result directly. */
+:root[data-ua-transition]::view-transition-group(*),
+:root[data-ua-transition]::view-transition-old(*),
+:root[data-ua-transition]::view-transition-new(*) {
+  animation: none !important;
+}
+
+/* Reduced motion: no movement, a short cross-fade only. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+  }
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: var(--dur-reduced) ease both vt-fade !important;
+  }
+  ::view-transition-old(*) {
+    animation-direction: reverse !important;
+  }
+}

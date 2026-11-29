@@ -1,0 +1,223 @@
+/*
+ * Thirds: cup on top, the ink slot below it, steps scroll under the slot.
+ * Mockup (844 px tall): cup 281, slot at 291, one step = 261. Shorter screens shrink all three
+ * (height tiers at the end); the script measures the step height, so snapping follows.
+ */
+.cup,
+.steam,
+.steps,
+.slot {
+  --cup-h: 281px;
+  --slot-top: calc(var(--cup-h) + 10px + var(--safe-top));
+  --row: 261px;
+  --label: 38px;
+  --cup-pad: 0px; /* room kept above the cup for the header on short screens */
+}
+
+/* Thirds: cup on top (281), ink slot at 291 (261 tall), steps scroll under it. */
+
+.cup {
+  position: absolute;
+  top: calc(var(--safe-top) + var(--cup-pad));
+  left: 0;
+  width: 100%;
+  height: calc(var(--cup-h) - var(--cup-pad));
+  display: block;
+}
+
+.steps:focus-visible {
+  outline: none;
+}
+
+.steps:focus-visible + .slot {
+  box-shadow:
+    0 0 0 2px var(--paper),
+    0 0 0 4px var(--ink);
+}
+
+.steam {
+  position: absolute;
+  left: 50%;
+  margin-left: -40px;
+  top: calc((var(--cup-h) - var(--cup-pad)) * 0.22 + var(--cup-pad) + var(--safe-top));
+  transition: opacity 800ms;
+}
+
+.rise {
+  animation: rise 2.4s ease-out infinite;
+}
+.d2 {
+  animation-delay: 0.8s;
+}
+.d3 {
+  animation-delay: 1.6s;
+}
+
+@keyframes rise {
+  0% {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+  40% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(-16px);
+    opacity: 0;
+  }
+}
+
+.top {
+  position: absolute;
+  top: calc(22px + var(--safe-top));
+  left: 12px;
+  right: var(--gutter);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 3;
+}
+
+.close {
+  width: var(--touch);
+  height: var(--touch);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pos {
+  width: var(--touch);
+  text-align: right;
+  letter-spacing: var(--ls-label-tight);
+}
+
+.steps {
+  position: absolute;
+  top: var(--slot-top);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  z-index: 1;
+}
+
+.steps::-webkit-scrollbar {
+  display: none;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.step {
+  height: var(--row);
+  padding: 0 40px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  scroll-snap-align: start;
+  color: var(--ink);
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-s);
+}
+
+.metaText {
+  color: var(--muted);
+}
+
+.label {
+  margin-top: 10px;
+  font-size: var(--label);
+  line-height: 1.05;
+  letter-spacing: -0.5px;
+}
+
+.note {
+  margin-top: 12px;
+  padding-left: 12px;
+  border-left: 2px solid var(--accent);
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+/* Lets the last step reach the slot: the scroller's height minus one step. */
+.end {
+  height: max(120px, calc(100cqh - var(--slot-top) - var(--row)));
+  padding-top: 40px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+/* The ink slot and its light copy of the list, clipped by the slot's rounded shape. */
+.slot {
+  position: absolute;
+  top: var(--slot-top);
+  left: 14px;
+  right: 14px;
+  height: var(--row);
+  border-radius: var(--r-slot);
+  background: var(--ink);
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.mirror {
+  position: absolute;
+  top: 0;
+  left: -14px;
+  width: calc(100% + 28px);
+  will-change: transform;
+}
+
+.mirror .step {
+  color: var(--paper-raised);
+}
+.mirror .metaText {
+  color: var(--on-ink-soft);
+}
+.mirror .note {
+  color: var(--on-ink-note);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise {
+    animation: none;
+  }
+}
+
+/* Medium (≈ 620–779 px, iPhone 13 Safari 664) and short (540–619 px, iPhone SE 548). */
+@container screen (max-height: 779px) {
+  .cup,
+  .steam,
+  .steps,
+  .slot {
+    --cup-h: 220px;
+    --row: 240px;
+    --label: 34px;
+    --cup-pad: 24px;
+  }
+}
+
+@container screen (max-height: 619px) {
+  .cup,
+  .steam,
+  .steps,
+  .slot {
+    --cup-h: 168px;
+    --row: 222px;
+    --label: 30px;
+    --cup-pad: 54px;
+  }
+}

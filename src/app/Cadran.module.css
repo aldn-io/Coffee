@@ -1,0 +1,254 @@
+.header {
+  padding: 22px var(--gutter) 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.avatar {
+  width: var(--touch);
+  height: var(--touch);
+  border-radius: var(--r-pill);
+  border: var(--stroke) solid var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+}
+
+.info {
+  margin-top: 18px;
+  padding: 0 var(--gutter);
+}
+
+/* --fit (inline) shrinks long names; --title-max shrinks with the screen's height. */
+.region {
+  --title-max: 104px;
+  margin-top: 4px;
+  font-size: clamp(40px, var(--fit, 104px), var(--title-max));
+  white-space: nowrap;
+  line-height: 0.9;
+  letter-spacing: -2px;
+}
+
+.roaster {
+  margin-top: 10px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.params {
+  margin: 20px 0 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap-xs);
+}
+
+.params > div {
+  display: flex;
+  flex-direction: column;
+}
+
+.params dd {
+  margin: 0;
+  font-size: 28px;
+}
+
+.paramLabel {
+  order: 1;
+  margin-top: 2px;
+  font-family: var(--ff-mono);
+  font-size: 11px;
+  letter-spacing: var(--ls-label-tight);
+  color: var(--muted);
+}
+
+.read {
+  margin-top: 16px;
+  height: var(--touch);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-xs);
+  font-size: 15px;
+  font-weight: 600;
+  border-bottom: 2px solid var(--ink);
+}
+
+/* Bottom-anchored zone: readout, arrows and the dial's upper arc. 408 = 844 − 436. */
+.dialZone {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 408px;
+  --dial-top: 86px;
+  --arrows-top: 16px;
+}
+
+.readout {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.readoutValue {
+  font-size: 30px;
+  line-height: 1.1;
+}
+
+.pointer {
+  margin-top: 4px;
+}
+
+.prev,
+.next {
+  position: absolute;
+  top: var(--arrows-top);
+}
+.prev {
+  left: var(--gutter);
+}
+.next {
+  right: var(--gutter);
+}
+
+.dial {
+  position: absolute;
+  top: var(--dial-top);
+  left: 50%;
+  width: 640px;
+  height: 640px;
+  margin-left: -320px;
+  border-radius: 50%;
+  background: var(--ink);
+  transition: transform var(--dur-dial) var(--ease);
+  touch-action: none;
+  cursor: grab;
+}
+
+.dial[data-dragging="true"] {
+  transition: none;
+  cursor: grabbing;
+}
+
+.tick {
+  position: absolute;
+  left: 319px;
+  top: 0;
+  width: 2px;
+  height: 12px;
+  background: var(--paper);
+  transform-origin: 1px 320px;
+}
+
+.tick[data-major="true"] {
+  height: 22px;
+}
+
+.tickNumber {
+  position: absolute;
+  top: 30px;
+  left: -11px;
+  width: 24px;
+  text-align: center;
+  font-family: var(--ff-mono);
+  font-size: 11px;
+  color: var(--paper);
+}
+
+.marker {
+  position: absolute;
+  left: 298px;
+  top: 62px;
+  width: 44px;
+  height: 44px;
+  transform-origin: 22px 258px;
+}
+
+.markerButton {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 0;
+  padding: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.markerButton[aria-pressed="true"] {
+  background: var(--accent);
+}
+
+.markerButton:focus-visible {
+  outline-color: var(--paper);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dial {
+    transition-duration: 0s;
+  }
+}
+
+/* ── Height tiers ────────────────────────────────────────────────────────────
+ * The mockup is 844 px tall. On shorter phones the info block tightens and the dial
+ * shows less of its arc; the selected marker always stays clear of the nav pill.
+ * Medium: ≈ 620–779 px (iPhone 13 Safari: 664). Short: 540–619 px (iPhone SE Safari: 548).
+ */
+@container screen (max-height: 779px) {
+  .info {
+    margin-top: 12px;
+  }
+  .region {
+    --title-max: 84px;
+  }
+  .roaster {
+    margin-top: 8px;
+  }
+  .params {
+    margin-top: 14px;
+  }
+  .read {
+    margin-top: 10px;
+  }
+  /* Fills what the info block leaves: 340 px at 664, 296 px at 620. */
+  .dialZone {
+    height: clamp(296px, calc(100cqh - 324px), 340px);
+    --dial-top: clamp(68px, calc(100cqh - 584px), 80px);
+    --arrows-top: 12px;
+  }
+}
+
+@container screen (max-height: 619px) {
+  .header {
+    padding-top: 10px;
+  }
+  .info {
+    margin-top: 4px;
+  }
+  .region {
+    --title-max: 58px;
+    margin-top: 2px;
+  }
+  .roaster {
+    margin-top: 4px;
+  }
+  .params {
+    margin-top: 8px;
+  }
+  .params dd {
+    font-size: 24px;
+  }
+  .read {
+    margin-top: 2px;
+  }
+  .dialZone {
+    height: 292px;
+    --dial-top: 68px;
+    --arrows-top: 10px;
+  }
+}
