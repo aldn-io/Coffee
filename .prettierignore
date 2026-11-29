@@ -6,3 +6,5 @@ playwright-report
 test-results
 design/canvas
 *.md
+supabase/config.jsonc
+supabase/.temp

@@ -2,12 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Screen } from "@/components/Screen";
-import { getEquipment, getProfile, getRecipe, getRecipeIds } from "@/data/repo";
+import { getEquipment, getProfile, getRecipe } from "@/data/repo";
+import { requireProfile } from "@/lib/auth";
 import { Editor } from "./Editor";
-
-export async function generateStaticParams() {
-  return (await getRecipeIds()).map((id) => ({ id }));
-}
 
 export const metadata: Metadata = { title: "Écrire ma partition" };
 
@@ -21,6 +18,7 @@ export default function WritePage({ params }: PageProps<"/partition/[id]/ecrire"
 }
 
 async function Write({ params }: { params: PageProps<"/partition/[id]/ecrire">["params"] }) {
+  await requireProfile();
   const [data, equipment, profile] = await Promise.all([
     getRecipe((await params).id),
     getEquipment(),
@@ -34,6 +32,7 @@ async function Write({ params }: { params: PageProps<"/partition/[id]/ecrire">["
 
   return (
     <Editor
+      sourceId={r.id}
       backHref={`/partition/${r.id}`}
       coffeeName={coffee.region.toUpperCase()}
       gear={gear}

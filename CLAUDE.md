@@ -12,4 +12,7 @@
 - Pages that read `params` wrap that part in `<Suspense>` (Next 16 instant-navigation rule).
 - Next 16 keeps visited routes mounted but hidden (Activity): effects must clean up (see `components/cup/Cup.tsx`).
 - Layout must hold from 375 × 548 to 430 × 932 (`e2e/layout.spec.ts`). Fixed screens use height tiers with `@container screen (max-height: 779px | 619px)`; big display titles use `fitVar()` from `src/lib/fit.ts`.
-- Run `npm run check` before finishing; `npm run e2e` for UI changes.
+- Data: read through `src/data/repo.ts` functions marked `"use cache: private"` with `cacheTag(TAGS.*)`; pages read them inside `<Suspense>`. Writes are Server Actions that re-check the session and call `updateTag`. Never trust client-sent identity: RLS and triggers enforce it.
+- Schema changes: add a migration in `supabase/migrations/`, then `npm run db:types` (CI fails on drift). Keep RLS on every table.
+- Supabase calls outside a cache scope that can run during prerender need `await io()` first (token checks use `Date.now()`).
+- Run `npm run check` before finishing; `npm run e2e` for UI changes (needs `npm run db:start` + `npm run db:env`).

@@ -7,6 +7,7 @@ import { CloseIcon } from "@/components/icons";
 import { Screen } from "@/components/Screen";
 import { Shared } from "@/components/Transitions";
 import { Viewfinder } from "@/components/Viewfinder";
+import { Suspense } from "react";
 import { getEquipment, getIdentifiedAppliance } from "@/data/repo";
 import { formatNum } from "@/lib/format";
 import { BACK, shared } from "@/lib/transitions";
@@ -15,7 +16,15 @@ import styles from "./cartel.module.css";
 export const metadata: Metadata = { title: "Ajouter un appareil" };
 
 /** Le cartel: Claude identifies a photographed appliance; the result is a museum label. */
-export default async function AddEquipmentPage() {
+export default function AddEquipmentPage() {
+  return (
+    <Suspense fallback={<Screen tone="ink" />}>
+      <AddEquipment />
+    </Suspense>
+  );
+}
+
+async function AddEquipment() {
   const [appliance, equipment] = await Promise.all([getIdentifiedAppliance(), getEquipment()]);
   const slot = formatNum(equipment.length + 1);
 

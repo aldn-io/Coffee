@@ -1,16 +1,25 @@
-import { getCollection, getEquipment, getLastCoffeeId, getProfile } from "@/data/repo";
+import { Suspense } from "react";
+import { Screen } from "@/components/Screen";
+import { DEFAULT_SCALE, getActiveGrinder, getCollection, getLastCoffeeId } from "@/data/repo";
+import { requireProfile } from "@/lib/auth";
 import { Cadran } from "./Cadran";
 
 /** Le cadran: the home screen, a grinder dial that selects a coffee. */
-export default async function Home() {
-  const [items, lastId, equipment, profile] = await Promise.all([
+export default function Home() {
+  return (
+    <Suspense fallback={<Screen fit="fixed" />}>
+      <Dial />
+    </Suspense>
+  );
+}
+
+async function Dial() {
+  const user = await requireProfile();
+  const [items, lastId, grinder] = await Promise.all([
     getCollection(),
     getLastCoffeeId(),
-    getEquipment(),
-    getProfile(),
+    getActiveGrinder(),
   ]);
-  const grinder = equipment.find((e) => e.type === "grinder");
-  const scale = grinder?.grindScale ?? { min: 0, max: 30, majorEvery: 5 };
 
   return (
     <Cadran
@@ -29,8 +38,8 @@ export default async function Home() {
         timeS: recipe.timeS,
       }))}
       initialId={lastId}
-      scale={scale}
-      initial={profile.firstName.charAt(0)}
+      scale={grinder?.grindScale ?? DEFAULT_SCALE}
+      initial={user.firstName.charAt(0).toUpperCase()}
     />
   );
 }

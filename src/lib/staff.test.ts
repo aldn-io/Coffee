@@ -61,3 +61,59 @@ describe("staff", () => {
     expect(moveRow(s, 0, 9)).toBe(s);
   });
 });
+
+describe("staffToSteps", () => {
+  it("turns the editor rows into recipe steps", async () => {
+    const { staffToSteps } = await import("./staff");
+    let s = addRow(initialStaff(), "extra", "a");
+    s = updateRow(s, "a", {
+      label: "Un carré de chocolat au fond",
+      time: "0:00",
+      note: "Il fond.",
+    });
+    s = addRow(s, "step", "b"); // left empty: dropped
+    expect(staffToSteps(s, p)).toEqual([
+      {
+        meta: "MOUDRE 18 G",
+        label: "Moudre 18 g à la mouture 14",
+        note: null,
+        is_extra: false,
+        extra_object: null,
+        at_s: null,
+      },
+      {
+        meta: "0:00",
+        label: "Lancer le shot",
+        note: null,
+        is_extra: false,
+        extra_object: null,
+        at_s: 0,
+      },
+      {
+        meta: "0:00",
+        label: "Un carré de chocolat au fond",
+        note: "Il fond.",
+        is_extra: true,
+        extra_object: "chocolate",
+        at_s: 0,
+      },
+      {
+        meta: "36 G · ≈ 28 S",
+        label: "Stop à 36 g dans la tasse",
+        note: null,
+        is_extra: false,
+        extra_object: null,
+        at_s: 28,
+      },
+    ]);
+  });
+
+  it("reads step times", async () => {
+    const { parseStepTime } = await import("./staff");
+    expect(parseStepTime("0:30")).toBe(30);
+    expect(parseStepTime("1:05")).toBe(65);
+    expect(parseStepTime("45")).toBe(45);
+    expect(parseStepTime("−1:00")).toBe(-60);
+    expect(parseStepTime("bientôt")).toBeNull();
+  });
+});

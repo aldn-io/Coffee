@@ -35,6 +35,7 @@ test.describe("P0 foundations", () => {
 
   test("the three typefaces load", async ({ page }) => {
     await page.goto("/");
+    await page.locator("h1").first().waitFor(); // streamed in behind <Suspense>
     await page.evaluate(() => document.fonts.ready);
 
     const loaded = await page.evaluate(() =>

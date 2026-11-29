@@ -41,17 +41,50 @@ export interface DialCoffee {
   timeS: number;
 }
 
-export function Cadran({
-  items,
-  initialId,
-  scale,
-  initial,
-}: {
+type CadranProps = {
   items: DialCoffee[];
   initialId: string;
   scale: GrindScale;
   initial: string;
-}) {
+};
+
+export function Cadran(props: CadranProps) {
+  return props.items.length ? <CadranDial {...props} /> : <EmptyCadran initial={props.initial} />;
+}
+
+/** No coffee yet (not in the mockup): the dial waits for a first bag. */
+function EmptyCadran({ initial }: { initial: string }) {
+  return (
+    <Screen fit="fixed">
+      <header className={styles.header}>
+        <span className="t-label">MA CAFÉOTHÈQUE</span>
+        <Link
+          href="/comptoir"
+          transitionTypes={FORWARD}
+          aria-label="Mon comptoir"
+          className={`${styles.avatar} t-display`}
+        >
+          {initial}
+        </Link>
+      </header>
+      <section className={styles.info}>
+        <p className="t-label muted">AUCUN CAFÉ</p>
+        <h1 className={`${styles.region} t-display`} style={fitVar("Vide")}>
+          Vide
+        </h1>
+        <p className={styles.roaster}>
+          Scanne un paquet : il s’ajoute au cadran avec sa première partition.
+        </p>
+      </section>
+      <div className={styles.dialZone} style={{ viewTransitionName: "dial" }}>
+        <div className={styles.dial} data-dragging={false} aria-hidden="true" />
+      </div>
+      <NavPill active="cadran" />
+    </Screen>
+  );
+}
+
+function CadranDial({ items, initialId, scale, initial }: CadranProps) {
   const [index, setIndex] = useState(() =>
     Math.max(
       0,

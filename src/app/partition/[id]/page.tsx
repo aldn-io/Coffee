@@ -7,25 +7,14 @@ import { ExtractionCurve } from "@/components/ExtractionCurve";
 import { ArrowLeftIcon, PencilIcon, TimerIcon } from "@/components/icons";
 import { Screen } from "@/components/Screen";
 import { Shared } from "@/components/Transitions";
-import { getRecipe, getRecipeIds } from "@/data/repo";
+import { getRecipe } from "@/data/repo";
 import { formatDuration, formatNum, formatRatio, formatStepTime } from "@/lib/format";
 import { fitVar } from "@/lib/fit";
 import { FORWARD, shared } from "@/lib/transitions";
 import { extraTimes, extrasOf, recipeName, stepSummary, ticketMeta } from "@/lib/recipe";
 import styles from "./partition.module.css";
 
-export async function generateStaticParams() {
-  return (await getRecipeIds()).map((id) => ({ id }));
-}
-
-export async function generateMetadata({
-  params,
-}: PageProps<"/partition/[id]">): Promise<Metadata> {
-  const data = await getRecipe((await params).id);
-  return {
-    title: data ? `${recipeName(data.recipe, data.coffee.region)} — La partition` : "La partition",
-  };
-}
+export const metadata: Metadata = { title: "La partition" };
 
 /** La partition: the recipe sheet. Compact summary; full steps live in guided mode. */
 export default function PartitionPage({ params }: PageProps<"/partition/[id]">) {
@@ -64,7 +53,7 @@ async function Sheet({ params }: { params: PageProps<"/partition/[id]">["params"
           </h1>
         </Shared>
         <p className={styles.byline}>
-          Écrite par {r.author} · {r.machine} · {r.grinder}
+          {[`Écrite par ${r.author}`, r.machine, r.grinder].filter(Boolean).join(" · ")}
         </p>
       </header>
 

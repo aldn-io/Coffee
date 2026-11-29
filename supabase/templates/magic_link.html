@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="fr">
+  <body
+    style="
+      margin: 0;
+      padding: 32px 20px;
+      background: #e9e3d8;
+      color: #191512;
+      font-family: Inter, system-ui, sans-serif;
+    "
+  >
+    <p
+      style="
+        font-family: &quot;JetBrains Mono&quot;, monospace;
+        font-size: 12px;
+        letter-spacing: 1.5px;
+        margin: 0 0 24px;
+      "
+    >
+      MA CAFÉOTHÈQUE
+    </p>
+    <p style="font-size: 16px; margin: 0 0 20px">Pour entrer dans ta caféothèque :</p>
+    <p style="margin: 0 0 28px">
+      <a
+        href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=email"
+        style="
+          display: inline-block;
+          background: #191512;
+          color: #f6f1e8;
+          text-decoration: none;
+          font-weight: 600;
+          font-size: 16px;
+          padding: 16px 28px;
+          border-radius: 28px;
+        "
+        >Ouvrir ma caféothèque</a
+      >
+    </p>
+    <p style="font-size: 14px; color: #6a6057; margin: 0 0 8px">Ou saisis ce code dans l’app :</p>
+    <p
+      style="
+        font-family: &quot;JetBrains Mono&quot;, monospace;
+        font-size: 28px;
+        font-weight: 500;
+        letter-spacing: 6px;
+        margin: 0 0 28px;
+      "
+    >
+      {{ .Token }}
+    </p>
+    <p style="font-size: 13px; color: #6a6057; margin: 0">
+      Le lien et le code expirent dans une heure. Si tu n’as rien demandé, ignore ce message.
+    </p>
+  </body>
+</html>

@@ -1,4 +1,6 @@
 import { expect, test } from "@playwright/test";
+import { recipeId } from "../scripts/seed-ids";
+import { GUJI, GUJI_PLAY, GUJI_WRITE } from "./routes";
 
 test.describe("Le cadran", () => {
   test("arrows, keyboard and markers change the coffee", async ({ page }) => {
@@ -37,7 +39,7 @@ test.describe("Le cadran", () => {
 
 test.describe("Jouer la partition", () => {
   test("scrolling moves the step, the light copy and the cup", async ({ page }) => {
-    await page.goto("/partition/guji-1/jouer");
+    await page.goto(GUJI_PLAY);
     const list = page
       .getByRole("region", { name: "Étapes de la partition" })
       .or(page.locator('[aria-label="Étapes de la partition"]'));
@@ -56,7 +58,7 @@ test.describe("Jouer la partition", () => {
   });
 
   test("a scroll that stops between two steps settles on one", async ({ page }) => {
-    await page.goto("/partition/guji-1/jouer");
+    await page.goto(GUJI_PLAY);
     const list = page.locator('[aria-label="Étapes de la partition"]');
     // Wait for hydration: the step counter follows the scroll once the handler is attached.
     await expect(async () => {
@@ -75,7 +77,7 @@ test.describe("Jouer la partition", () => {
 
 test.describe("Écrire ma partition", () => {
   test("adds, edits and reorders steps", async ({ page }) => {
-    await page.goto("/partition/guji-1/ecrire");
+    await page.goto(GUJI_WRITE);
     await page.getByRole("button", { name: "+ EXTRA" }).click();
     await page.keyboard.type("Un carré de chocolat");
     await page.getByRole("button", { name: /Ajouter une note/ }).click();
@@ -89,9 +91,15 @@ test.describe("Écrire ma partition", () => {
 
     // Keyboard drag: « Remuer » one row up, above the extra.
     await page.getByRole("button", { name: "Déplacer « Remuer »" }).focus();
+    // Each key waits for dnd-kit's announcement, as a screen-reader user would hear it.
+    const live = page.locator("[id^=DndLiveRegion]");
+    // Rows: grind, shot, the extra, « Remuer » (4th), stop.
     await page.keyboard.press("Space");
+    await expect(live).toContainText("« Remuer » vers la position 4");
     await page.keyboard.press("ArrowUp");
+    await expect(live).toContainText("« Remuer » vers la position 3");
     await page.keyboard.press("Space");
+    await expect(live).toContainText("« Remuer » posée en position 3");
     await expect
       .poll(() =>
         page
@@ -125,7 +133,7 @@ test.describe("motion", () => {
       await page.getByRole("article").evaluate((el) => getComputedStyle(el).animationName),
     ).toMatch(/(^|_)print-fade$/);
 
-    await page.goto("/partition/guji-1/jouer");
+    await page.goto(GUJI_PLAY);
     const steam = page.locator("svg path[class*=rise]").first();
     expect(await steam.evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
   });
@@ -157,8 +165,8 @@ test.describe("screen transitions", () => {
         }),
     );
     await page.getByRole("link", { name: "Lire la partition" }).click();
-    await expect(page).toHaveURL(/\/partition\/guji-1$/);
-    expect(await seen).toContain("::view-transition-group(title-guji-1)");
+    await expect(page).toHaveURL(new RegExp(`${GUJI}$`));
+    expect(await seen).toContain(`::view-transition-group(title-${recipeId("guji-1")})`);
     expect(errors).toEqual([]);
   });
 });
