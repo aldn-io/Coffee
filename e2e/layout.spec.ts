@@ -47,6 +47,7 @@ for (const size of sizes) {
 
     test("Le cadran: info, dial and nav pill do not overlap", async ({ page }) => {
       await page.goto("/");
+      await page.locator("h1").first().waitFor(); // streamed in behind <Suspense>
       await page.evaluate(() => document.fonts.ready);
       const link = await box(page, "a:has-text('Lire la partition')");
       const zone = await box(page, "[role=group][aria-label^='Cadran']");
@@ -79,6 +80,7 @@ for (const size of sizes) {
       ];
       for (const [route, selector] of checks) {
         await page.goto(route);
+        await page.locator("h1").first().waitFor(); // streamed in behind <Suspense>
         await page.evaluate(() => document.fonts.ready);
         const b = await box(page, selector);
         expect(b.bottom, `${route}: ${selector}`).toBeLessThanOrEqual(size.height);
