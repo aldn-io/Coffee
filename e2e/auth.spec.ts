@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { SIGNED_OUT } from "./routes";
 
@@ -31,7 +32,7 @@ test.describe("signing in", () => {
   test("a new person signs in with the e-mailed code, gives a first name, signs out", async ({
     page,
   }) => {
-    const email = `e2e-${Date.now()}@cafeotheque.test`;
+    const email = `e2e-${randomUUID().slice(0, 8)}@cafeotheque.test`;
     await page.goto("/connexion");
     await page.getByLabel("E-MAIL").fill(email);
     await page.getByRole("button", { name: "Recevoir un lien" }).click();

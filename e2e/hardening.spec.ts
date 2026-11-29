@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
+import { admin, newAccount, signInPath } from "./accounts";
 import { uploadPhoto } from "./capture-helpers";
 import { SIGNED_OUT } from "./routes";
 
@@ -37,22 +38,17 @@ test("Mes partitions lists every recipe I wrote and opens them", async ({ page }
 });
 
 test("past 30 Claude calls in an hour, photos are refused and the form opens", async ({ page }) => {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-  const admin = createClient(url, process.env.SUPABASE_SECRET_KEY!, {
-    auth: { persistSession: false },
-  });
-  // A fresh account (the seed deletes e2e-* accounts) so no other test shares its quota.
-  const email = `e2e-limit-${Date.now()}@cafeotheque.test`;
-  const created = await admin.auth.admin.createUser({ email, email_confirm: true });
-  if (created.error) throw created.error;
-  await admin.from("profiles").update({ first_name: "Max" }).eq("id", created.data.user.id);
+  // A fresh account, so no other test shares its quota.
+  const { email } = await newAccount("limit", "Max");
 
   // The ceiling lives in the database: calling the function directly cannot get round it.
-  const { data: link, error } = await admin.auth.admin.generateLink({ type: "magiclink", email });
+  const { data: link, error } = await admin().auth.admin.generateLink({ type: "magiclink", email });
   if (error) throw error;
-  const max = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
-    auth: { persistSession: false },
-  });
+  const max = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    { auth: { persistSession: false } },
+  );
   await max.auth.verifyOtp({ type: "magiclink", token_hash: link.properties.hashed_token });
   for (let i = 0; i < 30; i++) {
     const { data } = await max.rpc("take_capture_call", { p_kind: "bag" });
@@ -63,11 +59,7 @@ test("past 30 Claude calls in an hour, photos are refused and the form opens", a
   expect((await max.from("capture_calls").select("id")).error).not.toBeNull();
 
   // In the app: the photo is refused with a French message, and the form opens.
-  const again = await admin.auth.admin.generateLink({ type: "magiclink", email });
-  if (again.error) throw again.error;
-  await page.goto(
-    `/auth/confirm?token_hash=${again.data.properties.hashed_token}&type=magiclink&next=/comptoir/ajouter`,
-  );
+  await page.goto(await signInPath(email, "/comptoir/ajouter"));
   await expect(page).toHaveURL(/\/comptoir\/ajouter$/);
   await uploadPhoto(page);
   await expect(page.getByText(/Beaucoup de lectures en une heure/)).toBeVisible();

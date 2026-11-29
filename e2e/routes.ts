@@ -11,4 +11,3 @@ export const SIGNED_OUT = { storageState: { cookies: [], origins: [] } };
 
 /** Barcode the fake registry knows (FAKE_KNOWN_BARCODE in src/lib/capture/registry.ts). */
 export const KNOWN_BARCODE = "4006381333931";
-export const AS_LOU = { storageState: "e2e/.auth/lou.json" };

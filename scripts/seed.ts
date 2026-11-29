@@ -62,7 +62,6 @@ async function main() {
   const users = {
     antonin: await ensureUser("antonin"),
     camille: await ensureUser("camille"),
-    lou: await ensureUser("lou"),
   };
 
   // Fresh Claude-call quota for every demo user (take_capture_call: 30 per hour).
@@ -70,16 +69,6 @@ async function main() {
     await db.from("capture_calls").delete().in("user_id", Object.values(users)),
     "reset capture quota",
   );
-
-  // Lou starts empty: what the capture tests added last time goes (coffees cascade to recipes).
-  check(
-    await db.from("profiles").update({ active_grinder_id: null }).eq("id", users.lou),
-    "lou grinder",
-  );
-  check(await db.from("user_coffees").delete().eq("user_id", users.lou), "lou collection");
-  check(await db.from("equipment").delete().eq("user_id", users.lou), "lou equipment");
-  check(await db.from("recipes").delete().eq("author_id", users.lou), "lou recipes");
-  check(await db.from("coffees").delete().eq("created_by", users.lou), "lou coffees");
 
   // Equipment: Antonin's from the mockup; Camille gets her own grinder (private to her).
   const grinderScale = fx.equipment.find((e) => e.type === "grinder")?.grindScale ?? null;
@@ -177,6 +166,8 @@ async function main() {
   );
   const all = check(await db.auth.admin.listUsers({ perPage: 1000 }), "list users");
   for (const u of all.users.filter((u) => /^e2e-.*@cafeotheque\.test$/.test(u.email ?? ""))) {
+    // Their coffees would outlive them in the shared base (created_by is set null): go first.
+    check(await db.from("coffees").delete().eq("created_by", u.id), `coffees of ${u.email}`);
     check(await db.auth.admin.deleteUser(u.id), `delete ${u.email}`);
   }
 

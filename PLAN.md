@@ -216,9 +216,9 @@ Done:
 - **Le comptoir:** the shelf is one row that shrinks, then scrolls sideways.
 - **Tests:**
   - `CAPTURE_FAKE=1` (honoured only with a local Supabase) swaps the registry and Claude for fixed answers.
-  - `e2e/capture.spec.ts`, run as Lou (emptied by the seed every run), covers all three modes, de-duplication, the private starter recipe and both cartel paths.
+  - `e2e/capture.spec.ts` covers all three modes, de-duplication, the private starter recipe and both cartel paths. It runs as « Lou », a brand-new account per browser project and run (`e2e/accounts.ts`), since the projects run side by side.
   - The capture screenshots compare the scanned or photographed end state.
-  - The seed now also removes anything added to Antonin's and Camille's accounts.
+  - The seed now also removes anything added to Antonin's and Camille's accounts, and deletes every `e2e-*` account with the coffees it added.
 - **Found along the way:** a photo picked before hydration was lost (the input is now disabled until then); hidden headings tripped two test waits.
 
 Open:
@@ -258,6 +258,7 @@ Original scope:
 - **Headers** on every response (`next.config.ts`): nosniff, `X-Frame-Options: DENY` + `frame-ancestors 'none'`, strict referrer, `Permissions-Policy` (camera on this origin only), HSTS, no `X-Powered-By`. No script CSP: Next's inline scripts would need nonces, which would make every page dynamic.
 - **a11y:** axe now runs on 17 screens and states, including the printed label, MANUEL, both cartel phases, both sign-in steps, bienvenue, Mes partitions and the 404. It waits for animations to end: mid-print, axe measured light text against the label sliding past.
 - **Already in place:** three.js loads only on `/jouer` (dynamic import); the column stops at 430 px on desktop; empty states (« Vide » dial, CAMÉRA INDISPONIBLE, not in the registry, Claude unsure → form).
+- **Found by the first CI run:** both browser projects shared one capture account, so the second found the first one's coffees (now one fresh account each). It also exposed a race: two people adding the same new barcode at once made the second insert fail on `barcode unique`; `add_coffee` now takes the other's row (`on conflict`).
 - **Tests:** `e2e/hardening.spec.ts` covers the 404s, Mes partitions, the ceiling (31st call refused, log unreadable, then the app's message), the failure paths, headers and the manifest. `capture.spec.ts` checks the draft tag.
 
 Open:

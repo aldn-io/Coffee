@@ -1,16 +1,26 @@
 import { expect, test } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { SEED_USERS } from "../scripts/seed-ids";
+import { newAccount, sessionFor } from "./accounts";
 import { expectLabel, typeBarcode, uploadPhoto } from "./capture-helpers";
-import { AS_LOU, KNOWN_BARCODE } from "./routes";
+import { KNOWN_BARCODE } from "./routes";
 
 /**
- * P4: L'étiquette (CODE / PHOTO / MANUEL) and Le cartel, end to end, as Lou, whom the seed
- * empties on every run. The barcode registry and Claude answer with fixed data (CAPTURE_FAKE).
+ * P4: L'étiquette (CODE / PHOTO / MANUEL) and Le cartel, end to end, as Lou: a brand-new
+ * account for each browser project and run, so projects running side by side never share a
+ * collection. The barcode registry and Claude answer with fixed data (CAPTURE_FAKE).
  * Serial: each step builds on Lou's collection from the one before.
  */
 test.describe.configure({ mode: "serial" });
-test.use(AS_LOU);
+
+// Made once per worker. A failed serial group retries in a new worker, so from a new, empty Lou.
+let lou: ReturnType<typeof sessionFor> | undefined;
+test.use({
+  storageState: async ({ browser, baseURL }, provide) => {
+    lou ??= newAccount("lou", "Lou").then(({ email }) => sessionFor(browser, baseURL!, email));
+    await provide(await lou);
+  },
+});
 
 test("a new account starts with an empty dial", async ({ page }) => {
   await page.goto("/");

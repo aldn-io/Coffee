@@ -51,7 +51,12 @@ begin
       trim(p_region), trim(p_country), coalesce(trim(p_roaster), ''), p_roast,
       nullif(trim(p_process), ''), p_weight_g, nullif(trim(p_barcode), ''), coalesce(p_source, 'manual')
     )
+    -- Someone added the same barcode a moment ago (after our lookup): take theirs.
+    on conflict (barcode) do nothing
     returning id into cid;
+    if cid is null then
+      select c.id into cid from public.coffees c where c.barcode = trim(p_barcode);
+    end if;
   end if;
 
   -- Already in the collection: nothing to add.

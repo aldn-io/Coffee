@@ -1,6 +1,7 @@
+import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { createClient } from "@supabase/supabase-js";
+import { newAccount, signInPath } from "./accounts";
 import { expectLabel, typeBarcode, uploadPhoto } from "./capture-helpers";
 import { GUJI, GUJI_PLAY, GUJI_WRITE, SIGNED_OUT } from "./routes";
 
@@ -18,6 +19,8 @@ const routes = [
 
 async function expectNoViolations(page: Page) {
   await page.evaluate(() => document.fonts.ready);
+  // Metadata streams in: right after an action, WebKit can briefly have no <title>.
+  await expect(page).toHaveTitle(/\S/);
   // Let screen transitions and the label's printing settle: mid-animation, axe measures
   // text against whatever slides past it (the scan line loops forever, so it is skipped).
   await page.evaluate(() =>
@@ -87,25 +90,16 @@ test.describe("no axe violations, signed out", () => {
     await page.locator("h1").waitFor();
     await expectNoViolations(page);
 
-    await page.getByLabel("E-MAIL").fill(`e2e-a11y-${Date.now()}@cafeotheque.test`);
+    await page.getByLabel("E-MAIL").fill(`e2e-a11y-${randomUUID().slice(0, 8)}@cafeotheque.test`);
     await page.getByRole("button", { name: "Recevoir un lien" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ta boîte mail");
     await expectNoViolations(page);
   });
 
   test("La bienvenue: a first sign-in asks for a first name", async ({ page }) => {
-    // A brand-new account (the seed deletes e2e-* accounts), signed in by an admin link.
-    const admin = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SECRET_KEY!,
-      { auth: { persistSession: false } },
-    );
-    const email = `e2e-a11y-${Date.now()}@cafeotheque.test`;
-    const created = await admin.auth.admin.createUser({ email, email_confirm: true });
-    if (created.error) throw created.error;
-    const { data, error } = await admin.auth.admin.generateLink({ type: "magiclink", email });
-    if (error) throw error;
-    await page.goto(`/auth/confirm?token_hash=${data.properties.hashed_token}&type=magiclink`);
+    // A brand-new account, no first name yet.
+    const { email } = await newAccount("a11y");
+    await page.goto(await signInPath(email));
     await expect(page).toHaveURL(/\/bienvenue$/);
     await page.locator("h1").waitFor();
     await expectNoViolations(page);
