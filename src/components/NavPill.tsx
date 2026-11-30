@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { CounterIcon, DialIcon, ScanIcon } from "./icons";
-import { BACK, FORWARD, shared } from "@/lib/transitions";
+import { BACK, FORWARD, LIFT, shared } from "@/lib/transitions";
 import styles from "./NavPill.module.css";
 import { Shared } from "./Transitions";
 
@@ -35,7 +35,8 @@ export function NavPill({
         <Shared name={shared.scanner}>
           <Link
             href="/ajouter"
-            transitionTypes={FORWARD}
+            // From Le cadran the dial lifts away and leaves the black page behind.
+            transitionTypes={active === "cadran" ? LIFT : FORWARD}
             aria-label="Scanner un café"
             className={styles.scan}
           >

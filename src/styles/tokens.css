@@ -83,5 +83,8 @@
   --dur-exit: 150ms;
   --dur-enter: 210ms;
   --dur-move: 400ms;
+  --dur-lift: 700ms; /* the dial lifting off the top of the screen, toward L'étiquette */
+  /* Lifts off and speeds up; played backwards (the return), a soft landing. */
+  --ease-lift: cubic-bezier(0.4, 0, 1, 1);
   --dur-reduced: 150ms; /* cross-fade used under prefers-reduced-motion */
 }

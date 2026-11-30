@@ -105,7 +105,7 @@ Same physical language as the screens: objects carry over from one screen to the
 | Jouer → Partition (✕ / Terminer) | Slot shrinks back into the pill | Reverse |
 | Partition → Écrire | Title (serif 80 → input 52) morphs; pencil button → title underline | Fields fade up in sequence (40 ms stagger) |
 | Partition → Partition (ticket) | Tapped ticket grows into the header block | Old content fades out |
-| Cadran → Ajouter (scanner) | Accent scan circle expands into the viewfinder (circular clip-path from button centre) | Tabs fade in |
+| Cadran → Ajouter (scanner) | Accent scan circle expands into the viewfinder | The dial lifts off the top of the screen and leaves the black page behind it (a wipe line hidden under the disc); ✕ drops it back in and the nav pill fades in as it lands (`dial-lift` / `dial-drop` types) |
 | Ajouter → Cadran (« Ranger ») | Label shrinks into the new marker on the dial; dial rotates to it | Stretch goal |
 | Cadran ↔ Comptoir | Nav pill stays fixed; active ink circle slides between items | Content slides horizontally (Cadran left, Comptoir right) |
 | Avatar → Comptoir | Avatar circle morphs into first-name title | Same horizontal slide |

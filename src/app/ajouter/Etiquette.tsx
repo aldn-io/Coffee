@@ -15,7 +15,7 @@ import { Viewfinder } from "@/components/Viewfinder";
 import { ROASTS, type CoffeeDraft } from "@/lib/capture/schemas";
 import { NO_ANSWER, settle } from "@/lib/capture/settle";
 import { fitVar, SCREEN_WIDTH } from "@/lib/fit";
-import { BACK, shared } from "@/lib/transitions";
+import { DROP, shared } from "@/lib/transitions";
 import { addCoffee, readBagPhoto, scanCode } from "./actions";
 import styles from "./etiquette.module.css";
 
@@ -147,7 +147,7 @@ export function Etiquette({ nextNum }: { nextNum: string }) {
   return (
     <Screen tone="ink">
       <div className={styles.top}>
-        <Link href="/" transitionTypes={BACK} aria-label="Fermer" className={styles.close}>
+        <Link href="/" transitionTypes={DROP} aria-label="Fermer" className={styles.close}>
           <CloseIcon />
         </Link>
         <div className={`${styles.tabs} t-label`} role="group" aria-label="Mode d’ajout">

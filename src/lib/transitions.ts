@@ -11,10 +11,16 @@
 export const NAV = {
   forward: "nav-forward",
   back: "nav-back",
+  /** Added on Cadran → L'étiquette: the dial lifts off the top and leaves the black page. */
+  lift: "dial-lift",
+  /** Added on L'étiquette → Cadran: the dial drops back in from the top. */
+  drop: "dial-drop",
 } as const;
 
 export const FORWARD = [NAV.forward];
 export const BACK = [NAV.back];
+export const LIFT = [NAV.forward, NAV.lift];
+export const DROP = [NAV.back, NAV.drop];
 
 /** Enter/exit maps for a page wrapper: slide by direction, nothing for untyped transitions. */
 export const pageSlide = {

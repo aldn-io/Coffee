@@ -155,6 +155,59 @@ test.describe("motion", () => {
   });
 });
 
+test.describe("the dial lifts away to L'étiquette", () => {
+  test("it rises off the top over the black page, and drops back in on ✕", async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== "chromium", "view-transition pseudo-elements are read via Chromium");
+    await page.goto("/", { waitUntil: "networkidle" });
+
+    // Names of the CSS animations run on view-transition pseudo-elements, as « pseudo: name ».
+    const watch = () =>
+      page.evaluate(
+        () =>
+          new Promise<string[]>((resolve) => {
+            const seen = new Set<string>();
+            const t0 = performance.now();
+            const tick = () => {
+              for (const a of document.getAnimations()) {
+                const pe = (a.effect as KeyframeEffect | null)?.pseudoElement;
+                if (pe?.startsWith("::view-transition") && a instanceof CSSAnimation) {
+                  seen.add(
+                    `${pe.replace(/\(.*\)/, (m) => (m.includes("dial") ? m : "(page)"))}: ${a.animationName}`,
+                  );
+                }
+              }
+              if (performance.now() - t0 < 1200) requestAnimationFrame(tick);
+              else resolve([...seen]);
+            };
+            tick();
+          }),
+      );
+
+    let seen = watch();
+    await page.getByRole("link", { name: "Scanner un café" }).click();
+    await expect(page).toHaveURL(/\/ajouter$/);
+    expect(await seen).toEqual(
+      expect.arrayContaining([
+        "::view-transition-old(dial): vt-lift",
+        "::view-transition-new(page): vt-reveal-below",
+      ]),
+    );
+
+    seen = watch();
+    await page.getByRole("link", { name: "Fermer" }).click();
+    await expect(page).toHaveURL(/\/$/);
+    expect(await seen).toEqual(
+      expect.arrayContaining([
+        "::view-transition-new(dial): vt-lift",
+        "::view-transition-new(page): vt-reveal-above",
+      ]),
+    );
+  });
+});
+
 test.describe("screen transitions", () => {
   test.skip(!process.env.CI, "prefetching, which the morphs rely on, only runs in production");
 
