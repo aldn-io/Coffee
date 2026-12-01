@@ -358,5 +358,24 @@
     "recipeNotPublished": "La partition n’a pas pu être publiée. Réessaie.",
     "grindNotSaved": "La mouture n’a pas pu être enregistrée. Réessaie.",
     "dialOrderNotSaved": "Le classement n’a pas pu être enregistré. Réessaie."
+  },
+  "desktop": {
+    "lead": "{app} garde, pour chaque café, la mouture qui lui va et les partitions pour le préparer. Elle se tient d’une main, au comptoir, à côté du moulin.",
+    "dial": {
+      "name": "LE CADRAN",
+      "text": "Chaque café sur le cadran du moulin, avec sa mouture."
+    },
+    "recipes": {
+      "name": "LES PARTITIONS",
+      "text": "Tes recettes et celles des autres, à jouer pas à pas jusqu’à la tasse."
+    },
+    "label": {
+      "name": "L’ÉTIQUETTE",
+      "text": "Un paquet en photo, et le café s’ajoute tout seul."
+    },
+    "try": "Essaie-la ici",
+    "scan": "Scanne ce code avec ton téléphone.",
+    "address": "OU VA SUR",
+    "qr": "Code QR de {url}"
   }
 }

@@ -1,0 +1,107 @@
+/*
+ * A computer gets the page that sends the app to a phone (DesktopGate.tsx; the query is
+ * DESKTOP_QUERY in lib/desktop.ts). The app is hidden by CSS straight away, so its phone layout
+ * never shows on a wide screen; the page itself appears once the script runs.
+ */
+@media (hover: hover) and (pointer: fine) and (min-width: 640px) {
+  .app {
+    display: none;
+  }
+}
+
+.gate {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 36rem) auto;
+  align-items: center;
+  align-content: center;
+  justify-content: center;
+  gap: 96px;
+  padding: 56px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* What the app is. */
+.title {
+  margin-top: 36px;
+  max-width: 12ch;
+  font-size: clamp(56px, 5.5vw, 88px);
+  line-height: 0.92;
+  letter-spacing: -1.5px;
+}
+
+.lead {
+  margin-top: 22px;
+  max-width: 38ch;
+  font-size: 17px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+.features {
+  margin: 28px 0 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.feature {
+  display: grid;
+  grid-template-columns: 9.5rem minmax(0, 1fr);
+  gap: var(--gap-l);
+  align-items: baseline;
+  padding: 12px 0;
+  border-top: 1px solid var(--rule);
+}
+
+.feature dd {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+
+/* Try it: the code sits on the paper itself, with empty paper all round as its quiet zone. */
+.try {
+  display: flex;
+  flex-direction: column;
+}
+
+.tryTitle {
+  font-size: 44px;
+  line-height: 1;
+  letter-spacing: -0.5px;
+}
+
+.scan {
+  margin-top: 8px;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+
+.qr {
+  display: block;
+  width: 232px;
+  height: auto;
+  margin: 36px 0;
+  color: var(--ink);
+}
+
+.address {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.url {
+  max-width: 232px;
+  overflow-wrap: anywhere;
+}
+
+/* Between a phone and a laptop: one column. */
+@media (max-width: 899px) {
+  .gate {
+    grid-template-columns: minmax(0, 36rem);
+    gap: 56px;
+  }
+}
