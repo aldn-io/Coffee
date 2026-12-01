@@ -287,7 +287,7 @@ Open:
 - Screenshot budgets for Main and Profil carry the reason (`e2e/visual.spec.ts`); e2e covers the short drag (springs back) and the long one (latches, lands on `/add`).
 
 ### P6 — Deploy
-- **Kubernetes (2026-12-01):** a kind cluster. Supabase runs there too, with Helm: the supabase-community operator once, and one `supabase-project` release per app with its own Postgres (this app's: `cafeotheque`), e-mails caught by a shared Mailpit. Once main is green, a self-hosted runner builds the image into a registry next to the cluster; Flux in the cluster installs the Helm releases and rolls the app out; `npm run k8s:db` applies the migrations (`deploy/README.md`). Supabase settings are read at run time (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, no longer `NEXT_PUBLIC_`), so one image runs against any Supabase.
+- **Kubernetes (2026-12-01):** Supabase runs in the cluster too, with Helm: the supabase-community operator once, and one `supabase-project` release per app with its own Postgres (this app's: `cafeotheque`), e-mails sent through an SMTP server (`npm run k8s:smtp`, `npm run k8s:supabase`). Once main is green, a self-hosted runner builds the image, pushes it to GHCR and rolls it out (`npm run k8s:deploy`, with an account limited to the app's namespace); `npm run k8s:db` applies the migrations (`deploy/README.md`). Supabase settings are read at run time (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, no longer `NEXT_PUBLIC_`), so one image runs against any Supabase.
 - Later, if public: a Supabase project of its own, a domain, the same image.
 
 ---

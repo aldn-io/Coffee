@@ -1,9 +1,0 @@
-# Flux's side (Flux 2.10.1). Applied once by `npm run k8s:flux`; Flux then follows main by
-# itself: deploy/supabase (Helm releases), then deploy/k8s (the app), and new images.
-apiVersion: kustomize.config.k8s.io/v1beta1
-kind: Kustomization
-namespace: flux-system
-resources:
-  - source.yaml
-  - app.yaml
-  - image.yaml

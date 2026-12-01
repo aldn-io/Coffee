@@ -1,26 +1,18 @@
-# Supabase on Kubernetes, with Helm (charts from supabase-community/supabase-kubernetes):
+# Supabase on Kubernetes. `npm run k8s:supabase` installs, with the Helm CLI, the charts of
+# supabase-community/supabase-kubernetes:
 # - the Supabase operator, once for every app (namespace supabase-operator);
 # - one Supabase project per app, each with its own Postgres (namespace supabase): this app's is
-#   "cafeotheque"; another app adds a HelmRelease like cafeotheque.yaml with its own values;
-# - Mailpit, shared: every project's e-mails land there (http://localhost:8025).
-# Flux applies this folder from main (deploy/flux/app.yaml), substituting the cluster's settings
-# (APP_URL in the values); npm run k8s:supabase does the same from the working copy.
+#   the release "cafeotheque", with cafeotheque-values.yaml;
+# and applies this folder: the server of this app's e-mail template. E-mails leave through an
+# SMTP server (secret cafeotheque-smtp: npm run k8s:smtp).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - namespace.yaml
-  - repository.yaml
-  - operator.yaml
-  - mailpit.yaml
-  - cafeotheque.yaml
   - cafeotheque-email.yaml
 generatorOptions:
-  disableNameSuffixHash: true # referenced by name from the HelmRelease and the Deployment
+  disableNameSuffixHash: true # referenced by name from the Deployment
 configMapGenerator:
-  - name: cafeotheque-supabase-values
-    namespace: flux-system
-    files:
-      - values.yaml=cafeotheque-values.yaml
   - name: cafeotheque-email
     namespace: supabase
     files:

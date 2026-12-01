@@ -1,5 +1,5 @@
-# http://localhost:8080 on the host (deploy/kind/cluster.yaml maps its
-# port 8080 to this NodePort).
+# Inside the cluster: web.cafeotheque.svc.cluster.local:8080. From a computer with kubectl:
+# kubectl port-forward -n cafeotheque svc/web 8080, then http://localhost:8080.
 apiVersion: v1
 kind: Service
 metadata:
@@ -8,7 +8,6 @@ metadata:
     app.kubernetes.io/name: cafeotheque
     app.kubernetes.io/component: web
 spec:
-  type: NodePort
   selector:
     app.kubernetes.io/name: cafeotheque
     app.kubernetes.io/component: web
@@ -16,4 +15,3 @@ spec:
     - name: http
       port: 8080
       targetPort: http
-      nodePort: 30080

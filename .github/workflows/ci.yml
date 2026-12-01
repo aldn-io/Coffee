@@ -40,19 +40,34 @@ jobs:
           path: playwright-report
           retention-days: 7
 
-  # Once main is green: the image the cluster runs (Dockerfile), built by a self-hosted runner
-  # (label "kind") next to the cluster and pushed to its registry. Flux, in the cluster, picks the newest main-<run>-<sha> tag and rolls
-  # it out (deploy/README.md). Skipped until the repository variable KIND_DEPLOY is "true".
-  image:
+  # Once main is green: the image the cluster runs (Dockerfile), built on a self-hosted runner
+  # (label "cafeotheque") that reaches the cluster, pushed to GHCR, then rolled out
+  # (deploy/README.md). Skipped until the repository variable DEPLOY is "true".
+  deploy:
     needs: check
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.KIND_DEPLOY == 'true'
-    runs-on: [self-hosted, kind]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY == 'true'
+    runs-on: [self-hosted, cafeotheque]
     permissions:
       contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
       - name: Build and push
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          image="localhost:5001/cafeotheque:main-${GITHUB_RUN_NUMBER}-${GITHUB_SHA:0:7}"
+          tag="main-${GITHUB_RUN_NUMBER}-${GITHUB_SHA:0:7}"
+          image="ghcr.io/antoninlaudon/coffee:$tag"
+          echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker build -t "$image" .
           docker push "$image"
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+      # With the runner's KUBECONFIG (npm run k8s:runner): only the app's namespace.
+      - name: Roll out
+        run: node scripts/k8s.mjs deploy "$TAG"
+      - name: Forget the registry login
+        if: always()
+        run: docker logout ghcr.io
