@@ -36,8 +36,12 @@ async function SignIn({ searchParams }: { searchParams: PageProps<"/sign-in">["s
   );
 }
 
-/** Local Supabase sends no real e-mail: they land in its Mailpit inbox (supabase/config.jsonc). */
+/**
+ * Where sign-in e-mails land when none really leaves: MAILBOX_URL when set (Kubernetes on this PC:
+ * deploy/supabase/mailpit.yaml), else the local stack's Mailpit (supabase/config.jsonc).
+ */
 function localMailbox(): string | null {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+  if (process.env.MAILBOX_URL) return process.env.MAILBOX_URL;
+  const url = process.env.SUPABASE_URL ?? "";
   return /^http:\/\/(127\.0\.0\.1|localhost):54321/.test(url) ? "http://127.0.0.1:54324" : null;
 }

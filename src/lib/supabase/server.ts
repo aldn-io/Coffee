@@ -3,13 +3,15 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import type { Database } from "./database.types";
 
+/**
+ * Read when the server runs, not at build time (not NEXT_PUBLIC_: the browser never talks to
+ * Supabase), so one image runs against any Supabase: the local stack, or another one.
+ */
 export function supabaseEnv() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key) {
-    throw new Error(
-      "Missing NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY (see .env.example).",
-    );
+    throw new Error("Missing SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY (see .env.example).");
   }
   return { url, key };
 }

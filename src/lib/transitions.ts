@@ -27,7 +27,9 @@ export const pageSlide = {
  * The dial (`dial`) is named in CSS instead.
  */
 export const shared = {
-  /** Coffee / recipe title: dial header ⇄ sheet title ⇄ ticket title. */
+  /** Coffee name: dial header ⇄ the coffee's recipes page. */
+  coffee: (coffeeId: string) => `coffee-${coffeeId}`,
+  /** Recipe title: sheet title ⇄ ticket title. */
   title: (recipeId: string) => `title-${recipeId}`,
   /** "Play the recipe" pill ⇄ the guided mode's ink slot. */
   play: (recipeId: string) => `play-${recipeId}`,

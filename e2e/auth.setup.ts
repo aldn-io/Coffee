@@ -13,11 +13,9 @@ setup("seed the local database", () => {
 
 for (const key of Object.keys(SEED_USERS) as SeedUser[]) {
   setup(`sign in ${key}`, async ({ page }) => {
-    const admin = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SECRET_KEY!,
-      { auth: { persistSession: false } },
-    );
+    const admin = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {
+      auth: { persistSession: false },
+    });
     const { data, error } = await admin.auth.admin.generateLink({
       type: "magiclink",
       email: SEED_USERS[key].email,

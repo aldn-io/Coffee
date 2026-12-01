@@ -11,6 +11,7 @@
     "notFound": "Not found — My coffee shelf",
     "error": "Error — My coffee shelf",
     "recipes": "My recipes — My coffee shelf",
+    "coffee": "A coffee’s recipes — My coffee shelf",
     "addCoffee": "Add a coffee",
     "addEquipment": "Add equipment",
     "recipe": "The recipe",
@@ -51,18 +52,25 @@
     "openProfile": "My profile",
     "emptyLabel": "NO COFFEE",
     "emptyTitle": "Empty",
-    "emptyHint": "Scan a bag: it joins the dial with its first recipe.",
+    "emptyHint": "Scan a bag: it joins the dial, with its grind setting.",
     "roasterRoast": "{roaster} · {roast} roast",
-    "readRecipe": "Read the recipe",
+    "recipes": "Recipes",
+    "sort": "Sort the dial",
+    "orders": {
+      "name": "NAME",
+      "roaster": "ROASTER"
+    },
     "group": "Grinder dial: left and right arrows to change coffee",
     "previous": "Previous coffee",
     "next": "Next coffee",
+    "finer": "Grind finer",
+    "coarser": "Grind coarser",
     "marker": "{code}, choose {region}",
     "swipeUp": "SWIPE UP TO ADD",
     "release": "RELEASE TO ADD"
   },
   "recipe": {
-    "back": "DIAL",
+    "back": "RECIPES",
     "number": "RECIPE No. {num}",
     "origin": "{country} · {roaster}",
     "byline": "Written by {author}",
@@ -268,7 +276,16 @@
     "count": "{n} RECIPES",
     "kicker": "MY",
     "heading": "Recipes",
-    "empty": "No recipe yet. Add a coffee, then write your own with the pencil on its recipe."
+    "empty": "No recipe yet. On the dial, open a coffee’s recipes to write your own."
+  },
+  "coffee": {
+    "back": "DIAL",
+    "kicker": "RECIPES",
+    "grind": "MY GRIND · {grind}",
+    "mine": "MINE · {n}",
+    "others": "BY OTHERS · {n}",
+    "empty": "Nobody has written a recipe for this coffee yet.",
+    "write": "Write my recipe"
   },
   "signIn": {
     "hello": "Hello",
@@ -338,6 +355,8 @@
     "firstNameNotSaved": "The first name couldn’t be saved. Try again.",
     "recipeIncomplete": "The recipe is incomplete: check the settings and the steps.",
     "coffeeGone": "This coffee no longer exists.",
-    "recipeNotPublished": "The recipe couldn’t be published. Try again."
+    "recipeNotPublished": "The recipe couldn’t be published. Try again.",
+    "grindNotSaved": "The grind setting could not be saved. Try again.",
+    "dialOrderNotSaved": "The order could not be saved. Try again."
   }
 }

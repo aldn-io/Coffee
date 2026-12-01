@@ -1,36 +1,47 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { IconButton } from "@/components/Buttons";
 import {
   ArrowRightIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   ChevronUpIcon,
+  MinusIcon,
+  PlusIcon,
+  SortIcon,
 } from "@/components/icons";
 import { Screen } from "@/components/Screen";
 import { Shared } from "@/components/Transitions";
 import type { Roast } from "@/data/types";
 import {
   detent,
+  DIAL_ORDERS,
   dialOrder,
   dialRotation,
   indexAt,
+  indexKey,
   markerAngle,
   nearPointer,
+  nudgeGrind,
   rimTicks,
   rotationBounds,
+  type DialOrder,
 } from "@/lib/dial";
-import { formatDuration, formatNum, grams } from "@/lib/format";
+import { settle } from "@/lib/capture/settle";
+import { formatGrind, formatNum } from "@/lib/format";
 import { fill, LANGUAGE_TAG, t } from "@/i18n";
 import { fitVar } from "@/lib/fit";
 import { ADD_COFFEE, haptic, useSurfaceDrag, type Turn } from "@/lib/lift";
 import { FORWARD, shared } from "@/lib/transitions";
+import { setDialOrder, setGrind } from "./actions";
 import styles from "./DialScreen.module.css";
 
 /** Degrees of dial rotation per pixel dragged. */
 const DEG_PER_PX = 0.35;
+/** A grind setting is saved once the − / + have been left alone this long. */
+const SAVE_DELAY = 700;
 
 export interface DialCoffee {
   id: string;
@@ -38,17 +49,19 @@ export interface DialCoffee {
   shortCode: string;
   country: string;
   region: string;
+  /** "" when unknown. */
   roaster: string;
   roast: Roast;
-  recipeId: string;
+  /** My grind setting for it: what the dial answers. */
   grind: number;
-  doseG: number;
-  yieldG: number;
-  timeS: number;
 }
 
 export type DialScreenProps = {
   items: DialCoffee[];
+  /** The ends of my grinder's scale, for the − / +. */
+  scale: { min: number; max: number };
+  /** How I line coffees up: by name or by roaster (my profile). */
+  order: DialOrder;
   initialId: string;
   initial: string;
 };
@@ -123,22 +136,27 @@ function LiftHint({
   );
 }
 
-function DialWithCoffees({ items, initialId, initial }: DialScreenProps) {
-  // One stop per coffee, in grind order (lib/dial.ts).
-  const ordered = dialOrder(items);
+function DialWithCoffees({ items, scale, order: savedOrder, initialId, initial }: DialScreenProps) {
+  // One stop per coffee, from A to Z, by name or by roaster (lib/dial.ts).
+  const [order, setOrder] = useState(savedOrder);
+  const ordered = dialOrder(items, order);
   const [index, setIndex] = useState(() =>
     Math.max(
       0,
       ordered.findIndex((c) => c.id === initialId),
     ),
   );
+  /** The order was switched here: the disc is redrawn, its coffees fade in around the pointer. */
+  const [reordered, setReordered] = useState(false);
+  const [orderFailed, setOrderFailed] = useState(false);
   /** Rotation while the user turns the dial by hand; null when at rest. */
   const [dragRotation, setDragRotation] = useState<number | null>(null);
   const markerRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const c = ordered[index];
   const n = ordered.length;
-  const dialTicks = rimTicks(ordered.map((m) => m.grind));
+  const dialTicks = rimTicks(ordered.map((m) => indexKey(m, order)));
+  const { grind, nudge, failed } = useGrind(c, scale);
   const restRotation = dialRotation(index);
   const rotation = dragRotation ?? restRotation;
 
@@ -146,6 +164,20 @@ function DialWithCoffees({ items, initialId, initial }: DialScreenProps) {
     const next = (k + n) % n;
     setIndex(next);
     if (focusMarker) markerRefs.current[next]?.focus();
+  }
+
+  /** The sort switch: the coffee under the pointer stays there, its neighbours change. */
+  function sortBy(next: DialOrder) {
+    if (next === order) return;
+    const k = dialOrder(items, next).findIndex((m) => m.id === c.id);
+    haptic(4);
+    setOrder(next);
+    setIndex(Math.max(0, k));
+    setReordered(true);
+    setOrderFailed(false);
+    void settle(setDialOrder(next), { error: "noAnswer" as const }).then(
+      (r) => r.error && setOrderFailed(true),
+    );
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
@@ -202,37 +234,44 @@ function DialWithCoffees({ items, initialId, initial }: DialScreenProps) {
             num: formatNum(c.num),
           })}
         </p>
-        <Shared name={shared.title(c.recipeId)}>
+        <Shared name={shared.coffee(c.id)}>
           <h1 className={`${styles.region} t-display`} style={fitVar(c.region)}>
             {c.region}
           </h1>
         </Shared>
         <p className={styles.roaster}>
-          {fill(t.dial.roasterRoast, { roaster: c.roaster, roast: t.roast[c.roast] })}
+          {fill(t.dial.roasterRoast, {
+            roaster: c.roaster || t.common.roasterPlaceholder,
+            roast: t.roast[c.roast],
+          })}
         </p>
-        <dl className={styles.params}>
-          <div>
-            <dt className={styles.paramLabel}>{t.common.dose}</dt>
-            <dd className="t-figure">{grams(c.doseG)}</dd>
-          </div>
-          <div>
-            <dt className={styles.paramLabel}>{t.common.yield}</dt>
-            <dd className="t-figure">{grams(c.yieldG)}</dd>
-          </div>
-          <div>
-            <dt className={styles.paramLabel}>{t.common.time}</dt>
-            <dd className="t-figure">{formatDuration(c.timeS)}</dd>
-          </div>
-        </dl>
-        <Link
-          href={`/recipe/${c.recipeId}`}
-          transitionTypes={FORWARD}
-          prefetch
-          className={styles.read}
-        >
-          {t.dial.readRecipe}
-          <ArrowRightIcon />
-        </Link>
+        <div className={styles.links}>
+          <Link href={`/coffee/${c.id}`} transitionTypes={FORWARD} prefetch className={styles.read}>
+            {t.dial.recipes}
+            <ArrowRightIcon />
+          </Link>
+          {n > 1 && (
+            <div className={styles.sort} role="group" aria-label={t.dial.sort}>
+              <SortIcon />
+              {DIAL_ORDERS.map((o) => (
+                <button
+                  key={o}
+                  type="button"
+                  aria-pressed={o === order}
+                  className={`${styles.sortOption} t-label-s`}
+                  onClick={() => sortBy(o)}
+                >
+                  {t.dial.orders[o]}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        {(failed || orderFailed) && (
+          <p className={styles.error} role="alert">
+            {failed ? t.errors.grindNotSaved : t.errors.dialOrderNotSaved}
+          </p>
+        )}
       </section>
 
       <div
@@ -244,10 +283,43 @@ function DialWithCoffees({ items, initialId, initial }: DialScreenProps) {
         onKeyDown={onKeyDown}
         {...zone}
       >
-        <div className={styles.readout} aria-hidden="true">
-          <span className="t-label-s muted">{t.common.grind}</span>
-          <span className={`${styles.readoutValue} t-figure`}>{c.grind}</span>
-          <svg width="18" height="14" viewBox="0 0 18 14" className={styles.pointer}>
+        {/* The answer, at the pointer: my grind for this coffee, set right here. */}
+        <div className={styles.readout}>
+          <span className="t-label-s muted" id="grind-label">
+            {t.common.grind}
+          </span>
+          <div className={styles.grindRow}>
+            <button
+              type="button"
+              className={styles.grindButton}
+              aria-label={t.dial.finer}
+              onClick={() => nudge(-1)}
+            >
+              <MinusIcon />
+            </button>
+            <output
+              className={`${styles.readoutValue} t-figure`}
+              aria-labelledby="grind-label"
+              aria-live="polite"
+            >
+              {formatGrind(grind)}
+            </output>
+            <button
+              type="button"
+              className={styles.grindButton}
+              aria-label={t.dial.coarser}
+              onClick={() => nudge(1)}
+            >
+              <PlusIcon />
+            </button>
+          </div>
+          <svg
+            width="18"
+            height="14"
+            viewBox="0 0 18 14"
+            className={styles.pointer}
+            aria-hidden="true"
+          >
             <path d="M0 0h18L9 14z" fill="var(--accent)" />
           </svg>
         </div>
@@ -264,7 +336,10 @@ function DialWithCoffees({ items, initialId, initial }: DialScreenProps) {
         </div>
 
         <div
+          // A new order redraws the disc at once (no turn): the coffee stays under the pointer.
+          key={order}
           className={styles.dial}
+          data-reordered={reordered || undefined}
           data-dragging={dragRotation !== null}
           style={{ transform: `rotate(${rotation}deg)` }}
         >
@@ -311,4 +386,56 @@ function DialWithCoffees({ items, initialId, initial }: DialScreenProps) {
       </div>
     </Screen>
   );
+}
+
+/**
+ * My grind setting for the coffee on the dial, with the − / +. A change shows at once and is
+ * saved once the buttons are left alone; leaving the dial saves what is pending right away.
+ */
+function useGrind(coffee: DialCoffee, scale: DialScreenProps["scale"]) {
+  /** Settings changed here, until the page's own data catches up. */
+  const [changed, setChanged] = useState<Record<string, number>>({});
+  const [failed, setFailed] = useState(false);
+  const pending = useRef(
+    new Map<string, { grind: number; timer: ReturnType<typeof setTimeout> }>(),
+  );
+
+  async function save(id: string, grind: number) {
+    pending.current.delete(id);
+    const r = await settle(setGrind(id, grind), { error: "noAnswer" as const });
+    if (!r.error) return;
+    setFailed(true);
+    setChanged((g) => {
+      const rest = { ...g };
+      delete rest[id]; // back to what is stored
+      return rest;
+    });
+  }
+
+  // Next keeps the dial mounted but hidden when another page opens: save before that.
+  useEffect(() => {
+    const queue = pending.current;
+    return () => {
+      for (const [id, { grind, timer }] of queue) {
+        clearTimeout(timer);
+        void setGrind(id, grind).catch(() => {});
+      }
+      queue.clear();
+    };
+  }, []);
+
+  const grind = changed[coffee.id] ?? coffee.grind;
+
+  function nudge(direction: -1 | 1) {
+    const next = nudgeGrind(grind, direction, scale);
+    if (next === grind) return;
+    haptic(4);
+    setFailed(false);
+    setChanged((g) => ({ ...g, [coffee.id]: next }));
+    const id = coffee.id;
+    clearTimeout(pending.current.get(id)?.timer);
+    pending.current.set(id, { grind: next, timer: setTimeout(() => save(id, next), SAVE_DELAY) });
+  }
+
+  return { grind, nudge, failed };
 }

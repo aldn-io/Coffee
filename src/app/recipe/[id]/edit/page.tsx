@@ -36,7 +36,7 @@ async function Write({ params }: { params: PageProps<"/recipe/[id]/edit">["param
 
   return (
     <Editor
-      sourceId={r.id}
+      coffeeId={r.coffeeId}
       backHref={`/recipe/${r.id}`}
       coffeeName={coffee.region.toLocaleUpperCase(LANGUAGE_TAG)}
       gear={gear}

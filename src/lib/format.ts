@@ -52,3 +52,10 @@ export function formatGrams(g: number): string {
   const value = new Intl.NumberFormat(LANGUAGE_TAG, { maximumFractionDigits: 1 }).format(g);
   return fill(t.units.gramsNoBreak, { value });
 }
+
+const grindFormat = new Intl.NumberFormat(LANGUAGE_TAG, { maximumFractionDigits: 1 });
+
+/** Grind setting: 14 → "14", 14.5 → "14,5" (in French). */
+export function formatGrind(value: number): string {
+  return grindFormat.format(value);
+}

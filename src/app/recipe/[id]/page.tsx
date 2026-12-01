@@ -35,7 +35,7 @@ async function Sheet({ params }: { params: PageProps<"/recipe/[id]">["params"] }
   return (
     <Screen>
       <div className={styles.top}>
-        <BackLink href="/" icon={<ArrowLeftIcon />}>
+        <BackLink href={`/coffee/${r.coffeeId}`} icon={<ArrowLeftIcon />}>
           {t.recipe.back}
         </BackLink>
         <span className="t-label muted">{fill(t.recipe.number, { num: formatNum(r.num) })}</span>

@@ -33,6 +33,13 @@
   position: relative;
 }
 
+/* Nothing on the dial scrolls: a drag that starts anywhere on it never pans the page (older iOS
+ * ignores overscroll-behavior on the page and would show the ground under the screen). Pinch
+ * zoom still works. */
+.dialView {
+  touch-action: pinch-zoom;
+}
+
 /* On short phones the add-coffee view scrolls inside its half. */
 .addView {
   overflow-y: auto;

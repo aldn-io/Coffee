@@ -159,6 +159,7 @@ export type Database = {
         Row: {
           active_grinder_id: string | null;
           created_at: string;
+          dial_order: string;
           first_name: string | null;
           id: string;
           lang: string;
@@ -168,6 +169,7 @@ export type Database = {
         Insert: {
           active_grinder_id?: string | null;
           created_at?: string;
+          dial_order?: string;
           first_name?: string | null;
           id: string;
           lang?: string;
@@ -176,6 +178,7 @@ export type Database = {
         Update: {
           active_grinder_id?: string | null;
           created_at?: string;
+          dial_order?: string;
           first_name?: string | null;
           id?: string;
           lang?: string;
@@ -322,7 +325,7 @@ export type Database = {
         Row: {
           added_at: string;
           coffee_id: string;
-          default_recipe_id: string | null;
+          grind: number;
           num: number;
           short_code: string;
           user_id: string;
@@ -331,7 +334,7 @@ export type Database = {
         Insert: {
           added_at?: string;
           coffee_id: string;
-          default_recipe_id?: string | null;
+          grind: number;
           num: number;
           short_code: string;
           user_id?: string;
@@ -339,7 +342,7 @@ export type Database = {
         Update: {
           added_at?: string;
           coffee_id?: string;
-          default_recipe_id?: string | null;
+          grind?: number;
           num?: number;
           short_code?: string;
           user_id?: string;
@@ -350,13 +353,6 @@ export type Database = {
             columns: ["coffee_id"];
             isOneToOne: false;
             referencedRelation: "coffees";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "user_coffees_default_recipe_id_fkey";
-            columns: ["default_recipe_id"];
-            isOneToOne: false;
-            referencedRelation: "recipes";
             referencedColumns: ["id"];
           },
           {
@@ -378,21 +374,14 @@ export type Database = {
           p_barcode: string;
           p_coffee_id: string;
           p_country: string;
-          p_dose_g: number;
           p_grind: number;
-          p_grinder: string;
-          p_grinder_scale: Json;
-          p_machine: string;
           p_process: string;
           p_region: string;
           p_roast: Database["public"]["Enums"]["roast"];
           p_roaster: string;
           p_short_code: string;
           p_source: Database["public"]["Enums"]["capture_source"];
-          p_steps: Json;
-          p_time_s: number;
           p_weight_g: number;
-          p_yield_g: number;
         };
         Returns: string;
       };

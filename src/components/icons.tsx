@@ -92,7 +92,21 @@ export const PencilIcon = (p: IconProps) => (
   </Icon>
 );
 
-/** Add to the shelf, add equipment */
+/** Sort the dial (by name or by roaster) */
+export const SortIcon = (p: IconProps) => (
+  <Icon size={16} {...p}>
+    <path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4" />
+  </Icon>
+);
+
+/** Grind finer, on the dial */
+export const MinusIcon = (p: IconProps) => (
+  <Icon size={20} strokeWidth={2.4} {...p}>
+    <path d="M5 12h14" />
+  </Icon>
+);
+
+/** Add to the shelf, add equipment; grind coarser */
 export const PlusIcon = (p: IconProps) => (
   <Icon size={20} strokeWidth={2.4} {...p}>
     <path d="M12 5v14M5 12h14" />
@@ -128,6 +142,8 @@ export const icons = {
   ChevronUpIcon,
   TimerIcon,
   PencilIcon,
+  SortIcon,
+  MinusIcon,
   PlusIcon,
   DragHandleIcon,
 } as const;

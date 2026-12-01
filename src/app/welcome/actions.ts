@@ -1,8 +1,7 @@
 "use server";
 
-import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
-import { TAGS } from "@/lib/auth";
+import { invalidate, TAGS } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import type { ErrorKey } from "@/i18n";
 
@@ -27,7 +26,7 @@ export async function saveFirstName(_prev: WelcomeState, form: FormData): Promis
   const { error } = await supabase.from("profiles").update({ first_name: firstName }).eq("id", id);
   if (error) return { error: "firstNameNotSaved" };
 
-  updateTag(TAGS.profile);
+  invalidate(TAGS.profile);
   // No redirect("/"): the browser's router still holds "/" as the redirect to this page
   // (visited before the name existed), so the form does a full page load instead.
   return { saved: true };

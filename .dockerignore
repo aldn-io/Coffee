@@ -1,0 +1,16 @@
+# Only what the build needs goes into the image's context.
+.git
+node_modules
+.next
+.next-*
+.env*
+!.env.example
+e2e/.auth
+test-results
+playwright-report
+design
+coverage
+*.tsbuildinfo
+tsconfig.e2e.json
+Dockerfile
+.dockerignore

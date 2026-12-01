@@ -1,3 +1,4 @@
+import { readFileSync, writeFileSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
 
 // Supabase URL and keys for the seed + sign-in setup (CI writes this file from `supabase status`).
@@ -10,6 +11,18 @@ try {
 // E2E_PORT=3000 reuses a dev server you already have running.
 const PORT = Number(process.env.E2E_PORT ?? 3100);
 const isCI = !!process.env.CI;
+
+// Locally the dev server for e2e builds into .next-e2e (see webServer below), and Next adds that
+// folder's route types to the tsconfig it uses: give it its own, so tsconfig.json never changes.
+const E2E_DIST = ".next-e2e";
+if (!isCI) {
+  const base = JSON.parse(readFileSync("tsconfig.json", "utf8")) as { include: string[] };
+  const include = [...base.include, `${E2E_DIST}/types/**/*.ts`, `${E2E_DIST}/dev/types/**/*.ts`];
+  writeFileSync(
+    "tsconfig.e2e.json",
+    `${JSON.stringify({ extends: "./tsconfig.json", include }, null, 2)}\n`,
+  );
+}
 
 /**
  * E2E + visual checks at the mockup's size (390 × 844).
@@ -71,7 +84,9 @@ export default defineConfig({
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !isCI,
     // Barcode registry and Claude answer with fixed data (src/lib/capture/vision.ts).
-    env: { CAPTURE_FAKE: "1" },
+    // Locally, in a build folder of its own: Next refuses a second dev server on the same one,
+    // and you may have `npm run dev` running already.
+    env: isCI ? { CAPTURE_FAKE: "1" } : { CAPTURE_FAKE: "1", NEXT_DIST_DIR: E2E_DIST },
     timeout: 120_000,
   },
 });

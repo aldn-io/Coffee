@@ -1,0 +1,12 @@
+# The app in Kubernetes. Flux applies this folder from main (deploy/flux) and moves the image tag
+# below to each new build CI pushes to the registry next to the cluster.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: cafeotheque
+resources:
+  - namespace.yaml
+  - deployment.yaml
+  - service.yaml
+images:
+  - name: localhost:5001/cafeotheque
+    newTag: local # {"$imagepolicy": "flux-system:cafeotheque:tag"}

@@ -61,15 +61,15 @@ function Stepper({
 }
 
 export function Editor({
-  sourceId,
+  coffeeId,
   backHref,
   coffeeName,
   gear,
   signature,
   initial,
 }: {
-  /** Recipe the editor started from: the new one is for the same coffee. */
-  sourceId: string;
+  /** The coffee the new recipe is for. */
+  coffeeId: string;
   backHref: string;
   coffeeName: string;
   gear: string;
@@ -92,7 +92,7 @@ export function Editor({
       </div>
 
       <form className={styles.form} action={publish}>
-        <input type="hidden" name="source" value={sourceId} />
+        <input type="hidden" name="coffee" value={coffeeId} />
         <input type="hidden" name="params" value={JSON.stringify(p)} />
         <input type="hidden" name="steps" value={JSON.stringify(staffToSteps(items, p))} />
         <div className={styles.titleBlock}>

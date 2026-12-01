@@ -4,7 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 
 /** Local Supabase as admin (service key from .env.local). */
 export function admin() {
-  return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {
+  return createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {
     auth: { persistSession: false },
   });
 }

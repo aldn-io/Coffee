@@ -1,12 +1,14 @@
 import type { ReactNode } from "react";
 import styles from "./Screen.module.css";
+import { StillPage } from "./StillPage";
 import { PageSlide } from "./Transitions";
 
 interface ScreenProps {
   children?: ReactNode;
   /** Paper ground (default) or ink ground for the capture screens. */
   tone?: "paper" | "ink";
-  /** `fixed`: exactly one viewport tall, nothing scrolls (the dial screen, guided mode). */
+  /** `fixed`: exactly one viewport tall, nothing scrolls, the page does not bounce (the dial
+   * screen, guided mode). */
   fit?: "flow" | "fixed";
   className?: string;
   /** Fixed view-transition name, for screens that have their own choreography (transitions.css). */
@@ -33,7 +35,10 @@ export function Screen({
   if (bare) return <div {...props}>{children}</div>;
   return (
     <PageSlide name={name}>
-      <main {...props}>{children}</main>
+      <main {...props}>
+        {fit === "fixed" && <StillPage />}
+        {children}
+      </main>
     </PageSlide>
   );
 }

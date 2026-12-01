@@ -35,7 +35,7 @@ const screens: {
     route: "/",
     ref: "Main",
     budget: 0.07,
-    why: "no nav pill but a swipe-up hint (2026-11-30); one stop per coffee on the dial, each setting on the rim (2026-12-01)",
+    why: "no nav pill but a swipe-up hint (2026-11-30); one stop per coffee from A to Z, index letters on the rim, the grind readout bigger with − / +, no DOSE / SORTIE / TEMPS (2026-12-01)",
   },
   {
     route: GUJI,

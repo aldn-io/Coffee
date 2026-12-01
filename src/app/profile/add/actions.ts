@@ -1,9 +1,8 @@
 "use server";
 
-import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import type { ErrorKey } from "@/i18n";
-import { TAGS } from "@/lib/auth";
+import { invalidate, TAGS } from "@/lib/auth";
 import { applianceToDraft } from "@/lib/capture/coffee";
 import { parseImageDataUrl } from "@/lib/capture/image";
 import { takeCaptureCall } from "@/lib/capture/limit";
@@ -75,7 +74,8 @@ export async function addEquipment(raw: unknown): Promise<{ error?: ErrorKey }> 
     await supabase.from("profiles").update({ active_grinder_id: row.id }).eq("id", userId);
   }
 
-  updateTag(TAGS.equipment);
-  updateTag(TAGS.profile);
-  return {};
+  invalidate(TAGS.equipment, TAGS.profile);
+  // Redirect from here: the fresh shelf comes back with this response. A client-side push could
+  // first show the profile Next kept mounted, without the new piece.
+  redirect("/profile");
 }

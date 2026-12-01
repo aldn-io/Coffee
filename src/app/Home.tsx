@@ -8,6 +8,7 @@
  * button drops back, and /add opens straight onto the add-coffee view.
  * The camera only starts once adding is under way, and stops when the view is left.
  */
+import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Screen } from "@/components/Screen";
 import { t } from "@/i18n";
@@ -53,6 +54,17 @@ export function Home({
   /** This page pushed /add onto the history, so leaving goes back rather than forward. */
   const pushed = useRef(false);
   const ignorePop = useRef(false);
+  /** A coffee was just stored: fetch the page again once the URL is back on the dial. */
+  const stale = useRef(false);
+  const router = useRouter();
+
+  // Going back in the history (or replacing the entry) makes Next restore the page data it kept
+  // for that entry, from before the coffee was added: refresh it once the URL has settled.
+  function refreshIfStale() {
+    if (!stale.current) return;
+    stale.current = false;
+    setTimeout(() => router.refresh(), 0);
+  }
 
   const height = () => (stackRef.current?.offsetHeight ?? 0) / 2;
   const restY = (v: View) => (v === "add" ? -height() : 0);
@@ -97,9 +109,12 @@ export function Home({
       if (pushed.current) {
         pushed.current = false;
         ignorePop.current = true;
-        history.back();
-      } else history.replaceState(null, "", DIAL);
-    }
+        history.back(); // refreshed in onPopState, once the browser has gone back
+      } else {
+        history.replaceState(null, "", DIAL);
+        refreshIfStale();
+      }
+    } else refreshIfStale();
   }
 
   /** Mechanical: snap up (or fall down) from `fromY`, overshoot the stop, bounce back, settle. */
@@ -171,6 +186,7 @@ export function Home({
   const onPopState = useEffectEvent(() => {
     if (ignorePop.current) {
       ignorePop.current = false;
+      refreshIfStale();
       return;
     }
     const want: View = location.pathname === ADD_COFFEE ? "add" : "dial";
@@ -193,7 +209,7 @@ export function Home({
       <Screen fit="fixed" className={styles.home}>
         <div ref={stackRef} className={styles.stack} data-at={view}>
           <div
-            className={styles.view}
+            className={`${styles.view} ${styles.dialView}`}
             data-view="dial"
             inert={view !== "dial"}
             aria-hidden={view !== "dial" || undefined}
@@ -210,7 +226,10 @@ export function Home({
               key={addKey}
               nextNum={nextNum}
               camera={camera}
-              onStored={() => surface.go("down", 0)}
+              onStored={() => {
+                stale.current = true;
+                surface.go("down", 0);
+              }}
             />
           </div>
         </div>

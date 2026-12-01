@@ -1,4 +1,6 @@
 .next
+.next-e2e
+tsconfig.e2e.json
 node_modules
 package-lock.json
 next-env.d.ts

@@ -1,10 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { createClient } from "@supabase/supabase-js";
-import { SEED_USERS } from "../scripts/seed-ids";
 import { newAccount, sessionFor } from "./accounts";
 import { expectLabel, typeBarcode, uploadPhoto } from "./capture-helpers";
 import { KNOWN_BARCODE } from "./routes";
-import { fakes, fill, plural, t } from "./text";
+import { fakes, fill, t } from "./text";
 
 /**
  * P4: adding a coffee (code / photo / manual) and equipment, end to end, as Lou: a brand-new
@@ -50,38 +48,13 @@ test("CODE: bad and unknown barcodes say so, a known one prints and goes on the 
   await expect(page.locator("[data-marker]:visible")).toHaveCount(1);
 });
 
-test("the added coffee comes with a private starter recipe", async ({ page }) => {
+test("an added coffee comes without a recipe: its page offers to write one", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: t.dial.readRecipe }).click();
-  await expect(
-    page.getByText(new RegExp(`^${fill(t.recipe.byline, { author: "Lou" })}`)),
-  ).toBeVisible();
-  await expect(page.getByText(plural(t.recipe.steps, 3))).toBeVisible();
-
-  // Nobody else sees a starter recipe: it is a draft until Lou publishes her own.
-  const recipeId = page.url().split("/").pop()!;
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-  const admin = createClient(url, process.env.SUPABASE_SECRET_KEY!, {
-    auth: { persistSession: false },
-  });
-  const { data: link, error } = await admin.auth.admin.generateLink({
-    type: "magiclink",
-    email: SEED_USERS.camille.email,
-  });
-  if (error) throw error;
-  const camille = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
-    auth: { persistSession: false },
-  });
-  await camille.auth.verifyOtp({ type: "magiclink", token_hash: link.properties.hashed_token });
-  const { data } = await camille.from("recipes").select("id").eq("id", recipeId);
-  expect(data).toEqual([]);
-});
-
-test("My recipes shows the starter recipe as a draft", async ({ page }) => {
-  await page.goto("/recipes");
-  await expect(page.getByRole("listitem")).toHaveCount(1);
-  await expect(page.getByRole("listitem")).toContainText(fakes.registry.region);
-  await expect(page.getByRole("listitem")).toContainText(t.common.draft);
+  await page.getByRole("link", { name: t.dial.recipes }).click();
+  await expect(page).toHaveURL(/\/coffee\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(fakes.registry.region);
+  await expect(page.getByText(t.coffee.empty)).toBeVisible();
+  await expect(page.getByRole("link", { name: t.coffee.write })).toBeVisible();
 });
 
 test("scanning a coffee already in the collection does not add it twice", async ({ page }) => {
@@ -128,6 +101,84 @@ test("MANUEL: the label prints once origin and country are filled", async ({ pag
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cerrado Mineiro");
   await expect(page.locator("[data-marker]:visible")).toHaveCount(3);
+});
+
+test("lifted from the dial, a stored coffee is on the dial when it drops back", async ({
+  page,
+}) => {
+  // The URL goes back to / with the history: the dial must not show the data from before.
+  await page.goto("/");
+  await expect(page.locator("[data-marker]:visible")).toHaveCount(3);
+  await page.getByRole("link", { name: t.dial.swipeUp }).click();
+  await expect(page).toHaveURL(/\/add$/);
+  await page.getByRole("button", { name: t.addCoffee.modes.manual, exact: true }).click();
+  await page.getByLabel(t.addCoffee.fields.origin).fill("Yirgacheffe");
+  await page.getByLabel(t.addCoffee.fields.country).fill("Ethiopia");
+  await page.getByRole("button", { name: t.addCoffee.store }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Yirgacheffe");
+  await expect(page.locator("[data-marker]:visible")).toHaveCount(4);
+});
+
+test("− and + set my grind for a coffee; its page writes a recipe at that grind", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Yirgacheffe");
+  const grind = page.getByRole("status", { name: t.common.grind });
+  await expect(grind).toHaveText("14"); // no grinder yet: mid-way on the default scale
+  await page.getByRole("button", { name: t.dial.coarser }).click();
+  await page.getByRole("button", { name: t.dial.coarser }).click();
+  await expect(grind).toHaveText("15");
+
+  // Leaving the dial saves it at once.
+  await page.getByRole("link", { name: t.dial.recipes }).click();
+  await expect(page.getByText(fill(t.coffee.grind, { grind: "15" }))).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(fill(t.coffee.grind, { grind: "15" }))).toBeVisible();
+
+  await page.getByRole("link", { name: t.coffee.write }).click();
+  await page.getByLabel(t.edit.titleLabel).fill("Yirga du matin");
+  await page.getByRole("button", { name: t.edit.publish }).click();
+  await expect(page).toHaveURL(/\/recipe\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Yirga du matin");
+
+  await page.getByRole("link", { name: t.recipe.back }).click();
+  await expect(page).toHaveURL(/\/coffee\/[0-9a-f-]{36}$/);
+  const mine = page.getByRole("region", { name: fill(t.coffee.mine, { n: 1 }) });
+  await expect(mine.getByRole("link")).toContainText("Yirga du matin");
+  await expect(mine.getByRole("link")).toContainText(`${t.common.grind} 15`);
+});
+
+test("the dial can go by roaster instead of name, and keeps that order", async ({ page }) => {
+  // Lou's coffees by name: Cerrado Mineiro, Huila, Sidamo Bensa, Yirgacheffe. Only Sidamo Bensa
+  // has a roaster (the photo's), so by roaster it comes first and the unknown ones follow.
+  await page.goto("/");
+  const title = page.getByRole("heading", { level: 1 });
+  await expect(title).toHaveText("Yirgacheffe");
+  const sort = page.getByRole("group", { name: t.dial.sort });
+  await sort.getByRole("button", { name: t.dial.orders.roaster }).click();
+  await expect(sort.getByRole("button", { name: t.dial.orders.roaster })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(title).toHaveText("Yirgacheffe"); // the coffee under the pointer stays
+  await page.getByRole("button", { name: t.dial.next }).click();
+  await expect(title).toHaveText("Sidamo Bensa");
+
+  // Kept with the profile.
+  await page.reload();
+  await expect(sort.getByRole("button", { name: t.dial.orders.roaster })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(title).toHaveText("Yirgacheffe");
+  await page.getByRole("button", { name: t.dial.previous }).click();
+  await expect(title).toHaveText("Huila"); // by roaster: Huila, then Yirgacheffe
+
+  await sort.getByRole("button", { name: t.dial.orders.name }).click();
+  await page.getByRole("button", { name: t.dial.next }).click();
+  await expect(title).toHaveText("Sidamo Bensa"); // by name: Huila, then Sidamo Bensa
 });
 
 test("The equipment card: Claude names the appliance, a correction goes on the shelf", async ({

@@ -39,3 +39,20 @@ jobs:
           name: playwright-report
           path: playwright-report
           retention-days: 7
+
+  # Once main is green: the image the cluster runs (Dockerfile), built by a self-hosted runner
+  # (label "kind") next to the cluster and pushed to its registry. Flux, in the cluster, picks the newest main-<run>-<sha> tag and rolls
+  # it out (deploy/README.md). Skipped until the repository variable KIND_DEPLOY is "true".
+  image:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.KIND_DEPLOY == 'true'
+    runs-on: [self-hosted, kind]
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and push
+        run: |
+          image="localhost:5001/cafeotheque:main-${GITHUB_RUN_NUMBER}-${GITHUB_SHA:0:7}"
+          docker build -t "$image" .
+          docker push "$image"

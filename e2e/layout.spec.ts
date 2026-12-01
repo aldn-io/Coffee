@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { GUJI, GUJI_PLAY, GUJI_WRITE } from "./routes";
+import { GUJI, GUJI_COFFEE, GUJI_PLAY, GUJI_WRITE } from "./routes";
 import { t } from "./text";
 
 /**
@@ -15,7 +15,7 @@ const sizes = [
   { width: 430, height: 932 },
 ];
 
-const routes = ["/", GUJI, GUJI_PLAY, GUJI_WRITE, "/add", "/profile", "/profile/add"];
+const routes = ["/", GUJI_COFFEE, GUJI, GUJI_PLAY, GUJI_WRITE, "/add", "/profile", "/profile/add"];
 
 async function box(page: Page, selector: string) {
   const el = page.locator(selector).first();
@@ -51,11 +51,22 @@ for (const size of sizes) {
       await page.goto("/");
       await page.locator("h1").first().waitFor(); // streamed in behind <Suspense>
       await page.evaluate(() => document.fonts.ready);
-      const link = await box(page, `a:has-text("${t.dial.readRecipe}")`);
+      const link = await box(page, `a:has-text("${t.dial.recipes}")`);
       const zone = await box(page, `[role=group][aria-label="${t.dial.group}"]`);
       const marker = await box(page, "[aria-pressed=true][data-marker]:visible");
       const hint = await box(page, `a[href="/add"]`);
+      const previous = await box(page, `[aria-label="${t.dial.previous}"]`);
+      const finer = await box(page, `[aria-label="${t.dial.finer}"]`);
+      const coarser = await box(page, `[aria-label="${t.dial.coarser}"]`);
+      const next = await box(page, `[aria-label="${t.dial.next}"]`);
+      const sort = await box(page, `[role=group][aria-label="${t.dial.sort}"]`);
       expect(link.bottom).toBeLessThanOrEqual(zone.top);
+      // « Les partitions » and the sort switch share a line.
+      expect(link.right).toBeLessThanOrEqual(sort.left);
+      expect(sort.right).toBeLessThanOrEqual(size.width);
+      // − value + sits between the arrows that turn the dial.
+      expect(previous.right).toBeLessThanOrEqual(finer.left);
+      expect(coarser.right).toBeLessThanOrEqual(next.left);
       expect(marker.bottom).toBeLessThanOrEqual(hint.top);
       expect(hint.bottom).toBeLessThanOrEqual(size.height);
     });

@@ -4,30 +4,48 @@ import {
   dialOrder,
   dialRotation,
   indexAt,
+  indexKey,
+  indexLetter,
   markerAngle,
   nearPointer,
+  nudgeGrind,
   rimTicks,
   rotationBounds,
   STEP,
 } from "./dial";
 
 const coffees = [
-  { id: "guji", grind: 14, num: 1 },
-  { id: "huila", grind: 11, num: 2 },
-  { id: "cerrado", grind: 9, num: 3 },
-  { id: "nyeri", grind: 18, num: 4 },
-  { id: "sidamo", grind: 14, num: 5 },
+  { id: "guji", region: "Guji", roaster: "Belleville", num: 1 },
+  { id: "huila", region: "Huila", roaster: "", num: 2 },
+  { id: "cerrado", region: "Cerrado", roaster: "Terres de Café", num: 3 },
+  { id: "nyeri", region: "Nyeri", roaster: "belleville", num: 4 },
+  { id: "guji-again", region: "guji", roaster: "", num: 5 },
+  { id: "ethiopia", region: "Éthiopie", roaster: "Coutume", num: 6 },
 ];
 
 describe("dial", () => {
-  it("orders coffees by grind, then by N° on the same setting", () => {
+  it("orders coffees from A to Z, then by N° for the same name", () => {
     expect(dialOrder(coffees).map((c) => c.id)).toEqual([
       "cerrado",
-      "huila",
+      "ethiopia",
       "guji",
-      "sidamo",
+      "guji-again",
+      "huila",
       "nyeri",
     ]);
+  });
+
+  it("can order by roaster instead: unknown roasters last, then by name", () => {
+    expect(dialOrder(coffees, "roaster").map((c) => c.id)).toEqual([
+      "guji",
+      "nyeri",
+      "ethiopia",
+      "cerrado",
+      "guji-again",
+      "huila",
+    ]);
+    expect(indexKey(coffees[0], "roaster")).toBe("Belleville");
+    expect(indexKey(coffees[0], "name")).toBe("Guji");
   });
 
   it("gives every coffee its own stop, even on the same setting", () => {
@@ -55,15 +73,33 @@ describe("dial", () => {
     for (let r = -60; r < 60; r += 0.5) expect(detent(r + 0.5)).toBeGreaterThan(detent(r));
   });
 
-  it("prints each coffee's setting on the rim, with notches between", () => {
-    const ticks = rimTicks([9, 11, 14]);
-    expect(ticks.filter((t) => t.major).map((t) => t.label)).toEqual([9, 11, 14]);
-    expect(ticks.filter((t) => t.major).map((t) => t.deg)).toEqual([0, STEP, 2 * STEP]);
+  it("prints an index letter on the rim where a new letter starts, with notches between", () => {
+    const ticks = rimTicks(["Cerrado", "Éthiopie", "Guji", "guji", "Huila"]);
+    const majors = ticks.filter((t) => t.major);
+    expect(majors.map((t) => t.label)).toEqual(["C", "E", "G", undefined, "H"]);
+    expect(majors.map((t) => t.deg)).toEqual([0, STEP, 2 * STEP, 3 * STEP, 4 * STEP]);
     expect(ticks.some((t) => t.deg === STEP / 4 && !t.major)).toBe(true);
+  });
+
+  it("indexes names by their first letter", () => {
+    expect(indexLetter("  yirgacheffe")).toBe("Y");
+    expect(indexLetter("Ébène")).toBe("E");
+    expect(indexLetter("42 Blend")).toBe("#");
+    expect(indexLetter("")).toBe("?");
   });
 
   it("only draws what is near the pointer", () => {
     expect(nearPointer(2 * STEP, dialRotation(2))).toBe(true);
     expect(nearPointer(10 * STEP, dialRotation(2))).toBe(false);
+  });
+
+  it("nudges the grind by half steps, within the grinder's scale", () => {
+    const scale = { min: 0, max: 30 };
+    expect(nudgeGrind(14, 1, scale)).toBe(14.5);
+    expect(nudgeGrind(14, -1, scale)).toBe(13.5);
+    expect(nudgeGrind(14.3, 1, scale)).toBe(15);
+    expect(nudgeGrind(30, 1, scale)).toBe(30);
+    expect(nudgeGrind(0, -1, scale)).toBe(0);
+    expect(nudgeGrind(45, -1, scale)).toBe(44.5);
   });
 });

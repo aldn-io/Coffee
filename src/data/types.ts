@@ -28,7 +28,7 @@ export interface CollectionEntry {
   coffeeId: string;
   num: number; // N° in the user's collection
   shortCode: string; // 2 letters on the dial marker
-  defaultRecipeId: string;
+  grind: number; // the user's setting for it, on their own grinder: what the dial answers
 }
 
 /** What the 3D cup shows at a step (0–1 except fill, 0–100). */
