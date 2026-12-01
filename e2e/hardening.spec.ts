@@ -45,11 +45,9 @@ test("past 30 Claude calls in an hour, photos are refused and the form opens", a
   // The ceiling lives in the database: calling the function directly cannot get round it.
   const { data: link, error } = await admin().auth.admin.generateLink({ type: "magiclink", email });
   if (error) throw error;
-  const max = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
-    { auth: { persistSession: false } },
-  );
+  const max = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
+    auth: { persistSession: false },
+  });
   await max.auth.verifyOtp({ type: "magiclink", token_hash: link.properties.hashed_token });
   for (let i = 0; i < 30; i++) {
     const { data } = await max.rpc("take_capture_call", { p_kind: "bag" });

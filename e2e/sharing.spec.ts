@@ -64,7 +64,7 @@ test.describe("as Camille", () => {
 
 test.describe("row level security, straight against the API", () => {
   test("Camille cannot read or change what is Antonin's", async () => {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+    const url = process.env.SUPABASE_URL!;
     const admin = createClient(url, process.env.SUPABASE_SECRET_KEY!, {
       auth: { persistSession: false },
     });
@@ -73,7 +73,7 @@ test.describe("row level security, straight against the API", () => {
       email: SEED_USERS.camille.email,
     });
     if (linkError) throw linkError;
-    const camille = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
+    const camille = createClient(url, process.env.SUPABASE_PUBLISHABLE_KEY!, {
       auth: { persistSession: false },
     });
     const { error: signInError } = await camille.auth.verifyOtp({
@@ -112,7 +112,7 @@ test.describe("row level security, straight against the API", () => {
       .eq("id", recipeId("guji-2"));
 
     // Signed-out visitors read nothing at all.
-    const anon = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
+    const anon = createClient(url, process.env.SUPABASE_PUBLISHABLE_KEY!, {
       auth: { persistSession: false },
     });
     const { data: anonCoffees } = await anon.from("coffees").select("id");

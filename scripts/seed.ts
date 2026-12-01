@@ -21,10 +21,10 @@ const fx = {
   recipes: data.recipes as StoredRecipe[],
 };
 
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const url = process.env.SUPABASE_URL;
 const secret = process.env.SUPABASE_SECRET_KEY;
 if (!url || !secret)
-  throw new Error("Run with --env-file=.env.local (NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SECRET_KEY)");
+  throw new Error("Run with --env-file=.env.local (SUPABASE_URL, SUPABASE_SECRET_KEY)");
 if (!/127\.0\.0\.1|localhost/.test(url))
   throw new Error(`Refusing to seed a non-local database: ${url}`);
 
@@ -231,7 +231,7 @@ async function main() {
           coffee_id: coffeeId(e.coffeeId),
           num: e.num,
           short_code: e.shortCode,
-          default_recipe_id: recipeId(e.defaultRecipeId),
+          grind: e.grind,
           // N° 01 (Guji) most recent, so the dial opens on it as in the mockup.
           added_at: new Date(Date.now() - e.num * 60_000).toISOString(),
         })),
@@ -240,7 +240,7 @@ async function main() {
           coffee_id: coffeeId("guji"),
           num: 1,
           short_code: "GU",
-          default_recipe_id: recipeId("guji-2"),
+          grind: 15, // her grinder, Guji as she writes it (guji-2)
           // A bulk upsert sends every column for every row: no default would apply.
           added_at: new Date().toISOString(),
         },

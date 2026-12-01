@@ -1,16 +1,14 @@
 "use server";
 
-import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import type { ErrorKey } from "@/i18n";
-import { TAGS } from "@/lib/auth";
+import { invalidate, TAGS } from "@/lib/auth";
 import { bagToDraft, isValidBarcode, shortCode } from "@/lib/capture/coffee";
 import { parseImageDataUrl } from "@/lib/capture/image";
 import { takeCaptureCall } from "@/lib/capture/limit";
 import { lookupBarcode } from "@/lib/capture/registry";
 import { CoffeeDraft, type CaptureResult } from "@/lib/capture/schemas";
 import { readBag } from "@/lib/capture/vision";
-import { initialStaff, staffToSteps } from "@/lib/staff";
 import { createClient } from "@/lib/supabase/server";
 
 type Found = CaptureResult<{ draft: CoffeeDraft; complete: boolean }>;
@@ -55,33 +53,23 @@ export async function readBagPhoto(dataUrl: string, barcode: string | null): Pro
   };
 }
 
-/** "Add to my coffee shelf": into the collection, with a recipe so it shows on the dial. */
+/** "Add to my coffee shelf": into the collection, on the dial at a starting grind. */
 export async function addCoffee(raw: unknown): Promise<{ error?: ErrorKey; coffeeId?: string }> {
   const parsed = CoffeeDraft.safeParse(raw);
   if (!parsed.success) return { error: "coffeeMissingFields" };
   const d = parsed.data;
 
   const supabase = await requireSession();
-  const [{ data: profile }, { data: equipment }] = await Promise.all([
+  const [{ data: profile }, { data: grinders }] = await Promise.all([
     supabase.from("profiles").select("first_name, active_grinder_id").maybeSingle(),
-    supabase.from("equipment").select("id, type, brand, model, grind_scale").order("shelf_slot"),
+    supabase.from("equipment").select("id, grind_scale").eq("type", "grinder").order("shelf_slot"),
   ]);
   if (!profile?.first_name) redirect("/welcome");
 
-  const label = (e?: { brand: string | null; model: string }) =>
-    e ? [e.brand, e.model].filter(Boolean).join(" ") : "";
-  const machine = equipment?.find((e) => e.type === "machine");
-  const grinders = equipment?.filter((e) => e.type === "grinder") ?? [];
-  const grinder = grinders.find((g) => g.id === profile.active_grinder_id) ?? grinders[0];
+  // Where the grinder starts for it: mid-scale. The dial's − / + set the real one.
+  const grinder = grinders?.find((g) => g.id === profile.active_grinder_id) ?? grinders?.[0];
   const scale = grinder?.grind_scale as { min: number; max: number } | null | undefined;
-
-  // Starter recipe (private until the user writes their own): an espresso, mid-scale grind.
-  const params = {
-    grind: scale ? Math.round((scale.min + scale.max) / 2) : 14,
-    dose: 18,
-    out: 36,
-    time: 28,
-  };
+  const grind = scale ? Math.round((scale.min + scale.max) / 2) : 14;
 
   const { data: coffeeId, error } = await supabase.rpc("add_coffee", {
     p_coffee_id: d.coffeeId as string,
@@ -94,22 +82,13 @@ export async function addCoffee(raw: unknown): Promise<{ error?: ErrorKey; coffe
     p_barcode: d.barcode as string,
     p_source: d.source,
     p_short_code: shortCode(d.region),
-    p_machine: label(machine),
-    p_grinder: label(grinder),
-    p_grinder_scale: scale ?? null,
-    p_grind: params.grind,
-    p_dose_g: params.dose,
-    p_yield_g: params.out,
-    p_time_s: params.time,
-    p_steps: staffToSteps(initialStaff(), params) as unknown as never,
+    p_grind: grind,
   });
   if (error || !coffeeId) {
     console.error("[capture] add_coffee failed:", error?.message);
     return { error: "coffeeNotStored" };
   }
 
-  updateTag(TAGS.collection);
-  updateTag(TAGS.recipes);
-  updateTag(TAGS.profile);
+  invalidate(TAGS.collection, TAGS.recipes, TAGS.profile);
   return { coffeeId };
 }

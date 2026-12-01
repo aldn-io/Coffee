@@ -1,0 +1,81 @@
+.top {
+  padding: 22px var(--gutter) 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.header {
+  padding: 8px var(--gutter) 0;
+}
+
+/* --fit (inline) shrinks long names. */
+.title {
+  margin-top: 2px;
+  font-size: clamp(40px, var(--fit, 80px), 80px);
+  white-space: nowrap;
+  line-height: 0.9;
+  letter-spacing: -1.5px;
+}
+
+.origin {
+  margin-top: 8px;
+  font-family: var(--ff-mono);
+  font-size: 12px;
+  letter-spacing: var(--ls-label-tight);
+  color: var(--muted);
+}
+
+.empty {
+  margin: 24px var(--gutter) 0;
+  max-width: 32ch;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+.section {
+  margin-top: 24px;
+  padding: 0 var(--gutter);
+}
+
+.list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+
+/* Each recipe: a row on the staff, rules between them (as in my recipes, app/recipes). */
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 0;
+  border-top: 1px solid var(--rule);
+}
+
+li:last-child .row {
+  border-bottom: 1px solid var(--rule);
+}
+
+.name {
+  font-size: 30px;
+  line-height: 1.05;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-xs);
+  font-family: var(--ff-mono);
+  font-size: 12px;
+}
+
+.actions {
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+  padding: 16px var(--gutter) calc(24px + var(--safe-bottom));
+  display: flex;
+  background: linear-gradient(to bottom, transparent, var(--paper) 16px);
+}

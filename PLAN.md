@@ -44,14 +44,15 @@ Folder is empty today: no repo, no code. This plan covers stack, data, routes, p
 ## 2. Data model (Postgres)
 
 ```
-profiles        id (= auth.users.id), first_name, units ('g'), lang ('fr'), created_at
+profiles        id (= auth.users.id), first_name, units ('g'), lang ('fr'),
+                dial_order ('name'|'roaster', since 2026-12-01), created_at
 equipment       id, user_id, type ('machine'|'grinder'|'scale'|'kettle'|'other'),
                 brand, model, shelf_slot, source ('claude'|'manual'),
                 grind_scale jsonb  -- grinders only: { min, max, step, major_every, label }
 coffees         id, barcode (unique, nullable), region, country, roaster, roast ('claire'|'moyenne'|'foncée'),
                 process, weight_g, photo_path, source ('registry'|'photo'|'manual'), created_by   -- shared
 user_coffees    user_id, coffee_id, num (N° in the user's collection), short_code (2 letters),
-                default_recipe_id, added_at
+                grind (my setting for it, since 2026-12-01), added_at
 recipes         id, coffee_id, author_id, title, machine_label, grinder_label,   -- labels snapshotted, shared
                 grinder_scale jsonb, grind, dose_g, yield_g, time_s, preinfusion_s,
                 published_at, created_at
@@ -64,7 +65,7 @@ RLS: `coffees`, `recipes`, `recipe_steps` readable by every signed-in user, writ
 
 ## 3. Domain logic (pure TS, unit-tested first)
 
-- `lib/dial.ts` — one stop per coffee (since 2026-12-01): `dialOrder` (by grind, then N°), `markerAngle(k)` / `dialRotation(k)` (26° apart), `indexAt`, `detent` (notchy turning), `rimTicks` (each coffee's setting on the rim, notches between), `nearPointer` (only the visible arc is drawn). The mockup placed markers at their grind (7°/unit), which made coffees on the same setting collide.
+- `lib/dial.ts` — one stop per coffee (since 2026-12-01): `dialOrder` (A to Z, then N°), `indexLetter`, `nudgeGrind` (the − / +), `markerAngle(k)` / `dialRotation(k)` (26° apart), `indexAt`, `detent` (notchy turning), `rimTicks` (the index letter where a new one starts, notches between), `nearPointer` (only the visible arc is drawn). The mockup placed markers at their grind (7°/unit), which made coffees on the same setting collide.
 - `lib/cup.ts` — `cupStates(steps)` generalising the handoff table (prep → 0 %, shot start → ~14 %, interpolate to 90 % at the last step; crema follows fill; steam ramps on last steps; `extra_object` adds the chocolate, which melts across extraction). `cup_override` wins when set. Frame-time spring: `stepSpring(state, target, dt)`.
 - `lib/recipe.ts` — ratio `« 1:2,0 »` (fr-FR comma), time labels, extraction-curve SVG path from (preinfusion, extras, yield, time).
 - `lib/format.ts` — fr-FR number/units helpers.
@@ -74,6 +75,8 @@ RLS: `coffees`, `recipes`, `recipe_steps` readable by every signed-in user, writ
 | Route | Screen |
 | --- | --- |
 | `/` | Le cadran (the dial) |
+| `/coffee/[id]` | A coffee's recipes: mine, then other people's (not in mockup, 2026-12-01) |
+| `/coffee/[id]/write` | Écrire ma partition from scratch, at my grind for that coffee |
 | `/recipe/[id]` | La partition (recipe sheet) |
 | `/recipe/[id]/play` | Jouer la partition (guided mode) |
 | `/recipe/[id]/edit` | Écrire ma partition (new recipe for that coffee, prefilled from `[id]`) |
@@ -278,12 +281,14 @@ Open:
 - **No nav pill.** The avatar on the dial opens the profile (`/profile`, was `/counter`; the screen keeps the mockup's « LE COMPTOIR DE » heading) and a « ← CADRAN » link on its label line goes back.
 - **Adding a coffee is a gesture:** « GLISSE VERS LE HAUT POUR AJOUTER » under the dial, and dragging the dial up lifts it to L'étiquette; dragging L'étiquette down drops it back (see the transitions table).
 - **One page (2026-12-01):** the dial and L'étiquette are one route-level page, so lifting no longer waits for a page to render (120–160 ms before, measured on a production build) and moves the live screens. The camera only starts once adding is under way (it asks for permission then, never on the dial) and stops when L'étiquette is left. The hint is also a link, for a tap, the keyboard and screen readers. Sideways drags still turn the dial (one recogniser, axis-locked: `lib/lift.ts`).
-- **One stop per coffee (2026-12-01):** the dial spaces coffees evenly in grind order instead of placing them at their setting; turning clicks from one to the next (notchy drag, a haptic tick per coffee, the info follows live) and settles with a small overshoot. Each coffee's setting is on the rim above it and in the readout.
+- **One stop per coffee (2026-12-01):** the dial spaces coffees evenly in grind order instead of placing them at their setting; turning clicks from one to the next (notchy drag, a haptic tick per coffee, the info follows live) and settles with a small overshoot. Each coffee's setting was on the rim above it (since then: A to Z with index letters, see « Grind per coffee »).
+- **Grind per coffee (2026-12-01, user request):** the dial is for remembering which grind goes with which coffee; recipes are extra content. The setting moved from the recipe to `user_coffees.grind` (migration `20261201100000_grind_per_coffee.sql` kept what the dial showed). Coffees go from A to Z (finding one by name), the rim prints index letters, and the readout is the answer, with − / + to change it (saved 0.7 s after the last tap, or when the dial is left). Adding a coffee no longer makes a hidden starter recipe: it lands mid-scale on the grinder. « Les partitions » opens `/coffee/[id]` (mine, others', « Écrire ma partition » → `/coffee/[id]/write`); the recipe sheet's back link returns there. A sort switch on that line orders the dial by name or by roaster (`profiles.dial_order`, so it follows the user across devices).
 - **Mechanical motion** tokens: `--ease-snap`, `--ease-fall`, `--overshoot`, `--bounce`, `--dur-spring` / `--ease-spring`; haptic ticks on latch, lift and landing (Android; iOS Safari has no vibration API).
 - Screenshot budgets for Main and Profil carry the reason (`e2e/visual.spec.ts`); e2e covers the short drag (springs back) and the long one (latches, lands on `/add`).
 
 ### P6 — Deploy
-- Vercel project, env vars (`ANTHROPIC_API_KEY` server-only, Supabase keys), Supabase prod, domain.
+- **Kubernetes on the owner's PC (2026-12-01):** Docker Desktop's Kubernetes. Supabase runs there too, with Helm: the supabase-community operator once, and one `supabase-project` release per app with its own Postgres (this app's: `cafeotheque`), e-mails caught by a shared Mailpit. CI pushes an image to GHCR once main is green; Flux in the cluster installs the Helm releases and rolls the app out; `npm run k8s:db` applies the migrations (`deploy/README.md`). Supabase settings are read at run time (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, no longer `NEXT_PUBLIC_`), so one image runs against any Supabase.
+- Later, if public: a Supabase project of its own, a domain, the same image.
 
 ---
 
@@ -291,7 +296,7 @@ Open:
 
 From the handoff:
 1. ✅ **Recipe sheet vs guided mode** — decided 2026-11-29: the sheet keeps title, curve, MOUTURE/DOSE/SORTIE/TEMPS and a compact summary (« 5 ÉTAPES · 1 EXTRA » + the extras); full steps only in guided mode. One step list in the data.
-2. ✅ **Dial scale** — decided 2026-12-01: the dial no longer maps grind to angle. Coffees sit one stop apart in grind order and each setting is printed on the rim, so coffees on the same setting never collide and any number fits. Grinders keep their `grind_scale` (Le cartel, the editor).
+2. ✅ **Dial scale** — decided 2026-12-01: the dial no longer maps grind to angle. Coffees sit one stop apart (from A to Z since « Grind per coffee »), so coffees on the same setting never collide and any number fits. Grinders keep their `grind_scale` (Le cartel, the editor).
 3. **Placeholders** — all from data (confirmed by handoff).
 
 New, found while planning:

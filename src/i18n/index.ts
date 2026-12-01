@@ -4,7 +4,7 @@
  * (the mockup's copy); every other catalogue has exactly the same keys (i18n.test.ts).
  *
  *   import { t, fill, plural } from "@/i18n";
- *   t.dial.readRecipe                          → "Lire la partition"
+ *   t.dial.recipes                             → "Les partitions"
  *   fill(t.common.number, { num: "01" })       → "N° 01"
  *   plural(t.recipe.steps, 5)                  → "5 ÉTAPES" (in French)
  */

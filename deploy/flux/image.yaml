@@ -1,0 +1,51 @@
+# New images: CI pushes ghcr.io/antoninlaudon/coffee:main-<run>-<sha> once main is green
+# (.github/workflows/ci.yml). Flux picks the highest run and writes it into
+# deploy/k8s/kustomization.yaml on main, in a "[skip ci]" commit; the sync above rolls it out.
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: cafeotheque
+spec:
+  image: ghcr.io/antoninlaudon/coffee
+  interval: 1m
+  secretRef:
+    name: ghcr
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: cafeotheque
+spec:
+  imageRepositoryRef:
+    name: cafeotheque
+  filterTags:
+    pattern: "^main-(?P<run>[0-9]+)-[0-9a-f]{7}$"
+    extract: "$run"
+  policy:
+    numerical:
+      order: asc
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageUpdateAutomation
+metadata:
+  name: cafeotheque
+spec:
+  interval: 1m
+  sourceRef:
+    kind: GitRepository
+    name: cafeotheque
+  git:
+    checkout:
+      ref:
+        branch: main
+    commit:
+      author:
+        name: fluxcdbot
+        email: fluxcdbot@users.noreply.github.com
+      messageTemplate: |
+        deploy: web image {{ range .Changed.Changes }}{{ .NewValue }}{{ end }} [skip ci]
+    push:
+      branch: main
+  update:
+    path: ./deploy/k8s
+    strategy: Setters

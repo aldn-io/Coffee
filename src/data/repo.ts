@@ -3,7 +3,7 @@
  *
  * Each read is a `use cache: private` function: it reads the session cookie, keeps its result
  * per browser session, and lets Next prefetch authenticated screens (needed for the
- * view-transition morphs). Callers sit behind <Suspense>. Server Actions refresh with updateTag().
+ * view-transition morphs). Callers sit behind <Suspense>. Server Actions refresh with invalidate().
  *
  */
 import "server-only";
@@ -27,7 +27,6 @@ import type {
 export interface CollectionItem {
   coffee: Coffee;
   entry: CollectionEntry;
-  recipe: Recipe;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -136,52 +135,29 @@ function toEquipment(r: Tables<"equipment">): Equipment {
 
 // ── Reads ─────────────────────────────────────────────────────────────────────
 
-/** The user's coffees with the recipe that places them on the dial, in grind order. */
+/** The user's coffees, each with their grind setting (the dial orders them: lib/dial.ts). */
 export async function getCollection(): Promise<CollectionItem[]> {
   "use cache: private";
-  cacheTag(TAGS.collection, TAGS.recipes);
+  cacheTag(TAGS.collection);
   cacheLife({ stale: 300 });
 
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("user_coffees")
-    .select(
-      `num, short_code, default_recipe_id, coffee:coffees(${COFFEE_COLUMNS}), recipe:recipes!user_coffees_default_recipe_id_fkey(${RECIPE_COLUMNS})`,
-    );
+    .select(`num, short_code, grind, coffee:coffees(${COFFEE_COLUMNS})`);
   if (error) throw error;
 
-  // Coffees without a chosen recipe use their first published one.
-  const missing = data.filter((d) => !d.recipe).map((d) => d.coffee!.id);
-  const fallback = new Map<string, RecipeRow>();
-  if (missing.length) {
-    const { data: rows, error: e2 } = await supabase
-      .from("recipes")
-      .select(RECIPE_COLUMNS)
-      .in("coffee_id", missing)
-      .not("published_at", "is", null)
-      .order("num");
-    if (e2) throw e2;
-    for (const r of rows) if (!fallback.has(r.coffee_id)) fallback.set(r.coffee_id, r);
-  }
-
   return data
-    .map((d) => {
-      const coffee = d.coffee!;
-      const recipe = d.recipe ?? fallback.get(coffee.id);
-      if (!recipe) return null; // no recipe yet: nothing to place on the dial
-      return {
-        coffee: toCoffee(coffee),
-        entry: {
-          coffeeId: coffee.id,
-          num: d.num,
-          shortCode: d.short_code,
-          defaultRecipeId: recipe.id,
-        },
-        recipe: toRecipe(recipe),
-      };
-    })
-    .filter((x): x is CollectionItem => x !== null)
-    .sort((a, b) => a.recipe.grind - b.recipe.grind);
+    .filter((d) => d.coffee)
+    .map((d) => ({
+      coffee: toCoffee(d.coffee!),
+      entry: {
+        coffeeId: d.coffee!.id,
+        num: d.num,
+        shortCode: d.short_code,
+        grind: Number(d.grind),
+      },
+    }));
 }
 
 /** Coffee shown first on the dial: the most recently added for now. */
@@ -272,6 +248,21 @@ export async function getEquipment(): Promise<Equipment[]> {
 }
 
 /** The dial's scale: the active grinder's, else the first grinder's, else the mockup's 0–30. */
+export async function getGrindScale(): Promise<GrindScale> {
+  "use cache: private";
+  cacheTag(TAGS.equipment, TAGS.profile);
+  cacheLife({ stale: 300 });
+
+  const supabase = await createClient();
+  const [{ data: profile }, { data: grinders }] = await Promise.all([
+    supabase.from("profiles").select("active_grinder_id").maybeSingle(),
+    supabase.from("equipment").select("id, grind_scale").eq("type", "grinder").order("shelf_slot"),
+  ]);
+  const grinder =
+    grinders?.find((g) => g.id === profile?.active_grinder_id) ?? grinders?.[0] ?? null;
+  return toScale(grinder?.grind_scale) ?? { min: 0, max: 30, majorEvery: 5 };
+}
+
 /** Next N° for a coffee added to the collection. */
 export async function getNextCoffeeNum(): Promise<number> {
   "use cache: private";
@@ -316,4 +307,61 @@ export async function getMyRecipes(): Promise<MyRecipe[]> {
       coffee: toCoffee(r.coffee!),
       published: Boolean(r.published_at),
     }));
+}
+
+export interface CoffeeRecipes {
+  coffee: Coffee;
+  /** The coffee in my collection (N°, my grind), if it is there. */
+  entry: CollectionEntry | null;
+  /** Recipes I wrote for it, published or not, newest first. */
+  mine: { recipe: Recipe; published: boolean }[];
+  /** Recipes others published for it, in their order. */
+  others: Recipe[];
+}
+
+/** A coffee's recipes page: mine, then everyone else's. */
+export async function getCoffeeRecipes(coffeeId: string): Promise<CoffeeRecipes | null> {
+  "use cache: private";
+  cacheTag(TAGS.collection, TAGS.recipes, `coffee:${coffeeId}`);
+  cacheLife({ stale: 300 });
+
+  if (!UUID.test(coffeeId)) return null;
+  const supabase = await createClient();
+  const { data: claims } = await supabase.auth.getClaims();
+  const userId = claims?.claims?.sub ?? "";
+  const [coffee, entry, recipes] = await Promise.all([
+    supabase.from("coffees").select(COFFEE_COLUMNS).eq("id", coffeeId).maybeSingle(),
+    supabase
+      .from("user_coffees")
+      .select("num, short_code, grind")
+      .eq("coffee_id", coffeeId)
+      .maybeSingle(),
+    // RLS: published recipes, and my own drafts.
+    supabase
+      .from("recipes")
+      .select(`${RECIPE_COLUMNS}, author_id, published_at, created_at`)
+      .eq("coffee_id", coffeeId)
+      .order("num"),
+  ]);
+  if (coffee.error) throw coffee.error;
+  if (recipes.error) throw recipes.error;
+  if (!coffee.data) return null;
+
+  const rows = recipes.data;
+  return {
+    coffee: toCoffee(coffee.data),
+    entry: entry.data
+      ? {
+          coffeeId,
+          num: entry.data.num,
+          shortCode: entry.data.short_code,
+          grind: Number(entry.data.grind),
+        }
+      : null,
+    mine: rows
+      .filter((r) => r.author_id === userId)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .map((r) => ({ recipe: toRecipe(r), published: Boolean(r.published_at) })),
+    others: rows.filter((r) => r.author_id !== userId).map((r) => toRecipe(r)),
+  };
 }

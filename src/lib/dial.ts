@@ -1,10 +1,12 @@
 /**
- * The dial screen: geometry of the dial. One stop per coffee: coffees sit evenly spaced around
- * the disc in grind order, so neighbours are similar coffees and two on the same setting never
- * collide. Turning clicks from one coffee to the next (a detent), each coffee's setting is printed
- * on the rim above it, and short notches sit between them. Only the part of the disc near the
- * pointer is drawn, so any number of coffees fits.
+ * The dial screen: geometry of the dial. It answers "which grind for this coffee?": coffees sit
+ * evenly spaced around the disc from A to Z, by name or by roaster (the user's choice), so
+ * finding one is like an index, and its grind setting is read at the pointer. Turning clicks from
+ * one coffee to the next (a detent); the rim prints the letter where a new one starts, with short
+ * notches between coffees. Only the part of the disc near the pointer is drawn, so any number of
+ * coffees fits.
  */
+import { LANGUAGE_TAG } from "@/i18n";
 
 /** Degrees between two coffees on the disc. */
 export const STEP = 26;
@@ -13,9 +15,48 @@ export const NOTCHES = 3;
 /** How far from the pointer something is still drawn (the disc shows about ±50°). */
 export const VISIBLE = 80;
 
-/** Dial order: by grind, then by N° for coffees on the same setting. */
-export function dialOrder<T extends { grind: number; num: number }>(items: T[]): T[] {
-  return [...items].sort((a, b) => a.grind - b.grind || a.num - b.num);
+const collator = new Intl.Collator(LANGUAGE_TAG, { sensitivity: "base", numeric: true });
+
+/** How the dial lines coffees up (stored as profiles.dial_order). */
+export const DIAL_ORDERS = ["name", "roaster"] as const;
+export type DialOrder = (typeof DIAL_ORDERS)[number];
+
+export function isDialOrder(v: unknown): v is DialOrder {
+  return DIAL_ORDERS.includes(v as DialOrder);
+}
+
+/** What a coffee is filed under: its name, or its roaster ("" when unknown). */
+export function indexKey(c: { region: string; roaster: string }, order: DialOrder): string {
+  return order === "roaster" ? c.roaster : c.region;
+}
+
+/**
+ * Dial order, from A to Z: by name, or by roaster (unknown roasters last), then by name; then by
+ * N° for two coffees filed the same.
+ */
+export function dialOrder<T extends { region: string; roaster: string; num: number }>(
+  items: T[],
+  order: DialOrder = "name",
+): T[] {
+  const unknownLast = (a: T, b: T) =>
+    order === "roaster" ? Number(!a.roaster) - Number(!b.roaster) : 0;
+  return [...items].sort(
+    (a, b) =>
+      unknownLast(a, b) ||
+      collator.compare(indexKey(a, order), indexKey(b, order)) ||
+      collator.compare(a.region, b.region) ||
+      a.num - b.num,
+  );
+}
+
+/**
+ * The index letter of a name: "Éthiopie" → "E"; "#" when it starts with no letter, "?" when there
+ * is none (a coffee whose roaster is unknown).
+ */
+export function indexLetter(name: string): string {
+  if (!name.trim()) return "?";
+  const first = name.trim().normalize("NFD").replace(/\p{M}/gu, "").charAt(0);
+  return /\p{L}/u.test(first) ? first.toLocaleUpperCase(LANGUAGE_TAG) : "#";
 }
 
 /** Angle of the k-th coffee on the disc, clockwise from the top, in degrees. */
@@ -56,21 +97,47 @@ export function nearPointer(deg: number, rotation: number): boolean {
 export interface Tick {
   deg: number;
   major: boolean;
-  /** The setting of the coffee at a major tick. */
-  label?: number;
+  /** At a major tick, the letter where a new one starts. */
+  label?: string;
 }
 
-/** A long tick and the setting at each coffee, short notches between, and a few past both ends. */
-export function rimTicks(grinds: number[]): Tick[] {
+/**
+ * A long tick at each coffee, with its name's letter where a new letter starts (an index, A to Z,
+ * for names in dial order); short notches between, and a few past both ends.
+ */
+export function rimTicks(names: string[]): Tick[] {
   const out: Tick[] = [];
-  for (let k = -2; k <= grinds.length + 1; k++) {
-    const coffee = k >= 0 && k < grinds.length;
-    out.push({ deg: markerAngle(k), major: coffee, label: coffee ? grinds[k] : undefined });
-    if (k <= grinds.length) {
+  const letters = names.map(indexLetter);
+  for (let k = -2; k <= names.length + 1; k++) {
+    const coffee = k >= 0 && k < names.length;
+    const label = coffee && (k === 0 || letters[k] !== letters[k - 1]) ? letters[k] : undefined;
+    out.push({ deg: markerAngle(k), major: coffee, label });
+    if (k <= names.length) {
       for (let j = 1; j <= NOTCHES; j++) {
         out.push({ deg: markerAngle(k) + (j * STEP) / (NOTCHES + 1), major: false });
       }
     }
   }
   return out;
+}
+
+/** The − / + under the pointer move the grind setting by this much. */
+export const GRIND_STEP = 0.5;
+/** The highest setting stored (supabase/migrations: user_coffees.grind). */
+export const GRIND_MAX = 200;
+
+/**
+ * One step finer (−1) or coarser (+1), on a half step. It stops at the ends of the grinder's
+ * scale (a setting already past an end can still come back).
+ */
+export function nudgeGrind(
+  grind: number,
+  direction: -1 | 1,
+  scale: { min: number; max: number },
+): number {
+  const next = Math.round((grind + direction * GRIND_STEP) / GRIND_STEP) * GRIND_STEP;
+  const low = Math.max(0, scale.min);
+  const high = Math.min(GRIND_MAX, scale.max);
+  if ((direction > 0 && next > high) || (direction < 0 && next < low)) return grind;
+  return next;
 }

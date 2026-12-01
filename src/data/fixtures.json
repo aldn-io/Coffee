@@ -61,25 +61,25 @@
       "coffeeId": "cerrado",
       "num": 3,
       "shortCode": "CE",
-      "defaultRecipeId": "cerrado-1"
+      "grind": 9
     },
     {
       "coffeeId": "huila",
       "num": 2,
       "shortCode": "HU",
-      "defaultRecipeId": "huila-1"
+      "grind": 11
     },
     {
       "coffeeId": "guji",
       "num": 1,
       "shortCode": "GU",
-      "defaultRecipeId": "guji-1"
+      "grind": 14
     },
     {
       "coffeeId": "nyeri",
       "num": 4,
       "shortCode": "NY",
-      "defaultRecipeId": "nyeri-1"
+      "grind": 18
     }
   ],
   "lastCoffeeId": "guji",

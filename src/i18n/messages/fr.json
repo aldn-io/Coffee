@@ -11,6 +11,7 @@
     "notFound": "Introuvable — Ma caféothèque",
     "error": "Erreur — Ma caféothèque",
     "recipes": "Mes partitions — Ma caféothèque",
+    "coffee": "Les partitions d’un café — Ma caféothèque",
     "addCoffee": "Ajouter un café",
     "addEquipment": "Ajouter un appareil",
     "recipe": "La partition",
@@ -51,18 +52,25 @@
     "openProfile": "Mon profil",
     "emptyLabel": "AUCUN CAFÉ",
     "emptyTitle": "Vide",
-    "emptyHint": "Scanne un paquet : il s’ajoute au cadran avec sa première partition.",
+    "emptyHint": "Scanne un paquet : il s’ajoute au cadran, avec sa mouture.",
     "roasterRoast": "{roaster} · torréfaction {roast}",
-    "readRecipe": "Lire la partition",
+    "recipes": "Les partitions",
+    "sort": "Classer le cadran",
+    "orders": {
+      "name": "NOM",
+      "roaster": "TORRÉFACTEUR"
+    },
     "group": "Cadran du moulin : flèches gauche et droite pour changer de café",
     "previous": "Café précédent",
     "next": "Café suivant",
+    "finer": "Moudre plus fin",
+    "coarser": "Moudre plus gros",
     "marker": "{code}, choisir {region}",
     "swipeUp": "GLISSE VERS LE HAUT POUR AJOUTER",
     "release": "LÂCHE POUR AJOUTER"
   },
   "recipe": {
-    "back": "CADRAN",
+    "back": "PARTITIONS",
     "number": "PARTITION N° {num}",
     "origin": "{country} · {roaster}",
     "byline": "Écrite par {author}",
@@ -268,7 +276,16 @@
     "count": "{n} PARTITIONS",
     "kicker": "MES",
     "heading": "Partitions",
-    "empty": "Aucune partition pour l’instant. Ajoute un café, puis écris la tienne avec le crayon de sa partition."
+    "empty": "Aucune partition pour l’instant. Sur le cadran, ouvre les partitions d’un café pour écrire la tienne."
+  },
+  "coffee": {
+    "back": "CADRAN",
+    "kicker": "LES PARTITIONS",
+    "grind": "MA MOUTURE · {grind}",
+    "mine": "LES MIENNES · {n}",
+    "others": "CELLES DES AUTRES · {n}",
+    "empty": "Personne n’a encore écrit de partition pour ce café.",
+    "write": "Écrire ma partition"
   },
   "signIn": {
     "hello": "Bonjour",
@@ -338,6 +355,8 @@
     "firstNameNotSaved": "Le prénom n’a pas pu être enregistré. Réessaie.",
     "recipeIncomplete": "La partition est incomplète : vérifie les réglages et les étapes.",
     "coffeeGone": "Ce café n’existe plus.",
-    "recipeNotPublished": "La partition n’a pas pu être publiée. Réessaie."
+    "recipeNotPublished": "La partition n’a pas pu être publiée. Réessaie.",
+    "grindNotSaved": "La mouture n’a pas pu être enregistrée. Réessaie.",
+    "dialOrderNotSaved": "Le classement n’a pas pu être enregistré. Réessaie."
   }
 }

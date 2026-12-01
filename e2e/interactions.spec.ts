@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { recipeId } from "../scripts/seed-ids";
+import { coffeeId } from "../scripts/seed-ids";
 import { typeBarcode } from "./capture-helpers";
-import { GUJI, GUJI_PLAY, GUJI_WRITE } from "./routes";
+import { GUJI_COFFEE, GUJI_PLAY, GUJI_WRITE } from "./routes";
 import { formatRatio } from "../src/lib/format";
 import { fill, matching, t } from "./text";
 
@@ -11,11 +11,12 @@ test.describe("The dial", () => {
     const title = page.getByRole("heading", { level: 1 });
     await expect(title).toHaveText("Guji");
 
+    // From A to Z: Cerrado, Guji, Huila, Nyeri.
     await page.getByRole("button", { name: t.dial.next }).click();
-    await expect(title).toHaveText("Nyeri");
+    await expect(title).toHaveText("Huila");
 
     await page
-      .getByRole("button", { name: fill(t.dial.marker, { code: "NY", region: "Nyeri" }) })
+      .getByRole("button", { name: fill(t.dial.marker, { code: "HU", region: "Huila" }) })
       .focus();
     await page.keyboard.press("ArrowLeft");
     await expect(title).toHaveText("Guji");
@@ -24,27 +25,27 @@ test.describe("The dial", () => {
     ).toBeFocused();
 
     await page
-      .getByRole("button", { name: fill(t.dial.marker, { code: "HU", region: "Huila" }) })
+      .getByRole("button", { name: fill(t.dial.marker, { code: "NY", region: "Nyeri" }) })
       .click();
-    await expect(title).toHaveText("Huila");
+    await expect(title).toHaveText("Nyeri");
   });
 
-  test("turning the dial clicks from coffee to coffee, in grind order", async ({ page }) => {
+  test("turning the dial clicks from coffee to coffee, from A to Z", async ({ page }) => {
     await page.goto("/");
     const title = page.getByRole("heading", { level: 1 });
-    // One stop per coffee, by grind: Cerrado 9, Huila 11, Guji 14, Nyeri 18.
+    // One stop per coffee, by name: Cerrado, Guji, Huila, Nyeri.
     await expect(title).toHaveText("Guji");
 
-    // Drag right by 150 px (≈ +52°, two stops of 26°): the coffee follows while turning.
+    // Drag left by 150 px (≈ −52°, two stops of 26°): the coffee follows while turning.
     const box = (await page.locator("[data-dragging]").boundingBox())!;
     const y = box.y + 120;
-    await page.mouse.move(195, y);
+    await page.mouse.move(345, y);
     await page.mouse.down();
-    for (let x = 195; x <= 345; x += 10) await page.mouse.move(x, y);
+    for (let x = 345; x >= 195; x -= 10) await page.mouse.move(x, y);
     await expect(page.locator("[data-dragging='true']")).toHaveCount(1);
-    await expect(title).toHaveText("Cerrado");
+    await expect(title).toHaveText("Nyeri");
     await page.mouse.up();
-    await expect(title).toHaveText("Cerrado");
+    await expect(title).toHaveText("Nyeri");
   });
 });
 
@@ -97,6 +98,15 @@ test.describe("Lifting the dial", () => {
 });
 
 test.describe("Guided mode", () => {
+  /**
+   * Scrolls the step list, and says so again: a scroll that lands before hydration leaves the
+   * list there, and scrolling to the same place on the next try fires no event.
+   */
+  const scrollAndTell = (el: Element, top: number) => {
+    el.scrollTo({ top });
+    el.dispatchEvent(new Event("scroll"));
+  };
+
   test("scrolling moves the step, the light copy and the cup", async ({ page }) => {
     await page.goto(GUJI_PLAY);
     const list = page
@@ -105,7 +115,7 @@ test.describe("Guided mode", () => {
     await expect(page.getByText(fill(t.play.position, { current: 1, total: 5 }))).toBeVisible();
 
     await expect(async () => {
-      await list.evaluate((el) => el.scrollTo({ top: 522 }));
+      await list.evaluate(scrollAndTell, 522);
       await expect(page.getByText(fill(t.play.position, { current: 3, total: 5 }))).toBeVisible({
         timeout: 300,
       });
@@ -123,7 +133,7 @@ test.describe("Guided mode", () => {
     const list = page.locator(`[aria-label="${t.play.list}"]`);
     // Wait for hydration: the step counter follows the scroll once the handler is attached.
     await expect(async () => {
-      await list.evaluate((el) => el.scrollTo({ top: 261 }));
+      await list.evaluate(scrollAndTell, 261);
       await expect(page.getByText(fill(t.play.position, { current: 2, total: 5 }))).toBeVisible({
         timeout: 300,
       });
@@ -262,7 +272,8 @@ test.describe("The dial and the add-coffee view are one page", () => {
     expect(duration).toBeGreaterThan(300);
     await expect(page).toHaveURL(/\/add$/);
     await expect(page.getByRole("button", { name: t.addCoffee.store })).toBeVisible();
-    await expect.poll(asked).toBe(1);
+    // Asked once adding is under way (twice in dev mode, where React runs effects twice).
+    await expect.poll(asked).toBeGreaterThan(0);
 
     await page.goBack();
     await expect(page).toHaveURL(/\/$/);
@@ -276,7 +287,7 @@ test.describe("The dial and the add-coffee view are one page", () => {
 test.describe("screen transitions", () => {
   test.skip(!process.env.CI, "prefetching, which the morphs rely on, only runs in production");
 
-  test("the title morphs from the dial to the sheet", async ({ page, browserName }) => {
+  test("the title morphs from the dial to the coffee's recipes", async ({ page, browserName }) => {
     test.skip(browserName !== "chromium", "view-transition pseudo-elements are read via Chromium");
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
@@ -298,9 +309,9 @@ test.describe("screen transitions", () => {
           tick();
         }),
     );
-    await page.getByRole("link", { name: t.dial.readRecipe }).click();
-    await expect(page).toHaveURL(new RegExp(`${GUJI}$`));
-    expect(await seen).toContain(`::view-transition-group(title-${recipeId("guji-1")})`);
+    await page.getByRole("link", { name: t.dial.recipes }).click();
+    await expect(page).toHaveURL(new RegExp(`${GUJI_COFFEE}$`));
+    expect(await seen).toContain(`::view-transition-group(coffee-${coffeeId("guji")})`);
     expect(errors).toEqual([]);
   });
 });

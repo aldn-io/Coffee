@@ -1,27 +1,31 @@
 import "server-only";
-import { getCollection, getLastCoffeeId } from "@/data/repo";
+import { getCollection, getGrindScale, getLastCoffeeId } from "@/data/repo";
+import { t } from "@/i18n";
 import { requireProfile } from "@/lib/auth";
 import type { DialScreenProps } from "./DialScreen";
 
 /** What the dial shows, for the home page (app/HomeLoader.tsx). */
 export async function getDialProps(): Promise<DialScreenProps> {
   const user = await requireProfile();
-  const [items, lastId] = await Promise.all([getCollection(), getLastCoffeeId()]);
+  const [items, lastId, scale] = await Promise.all([
+    getCollection(),
+    getLastCoffeeId(),
+    getGrindScale(),
+  ]);
   return {
-    items: items.map(({ coffee, entry, recipe }) => ({
+    items: items.map(({ coffee, entry }) => ({
       id: coffee.id,
       num: entry.num,
       shortCode: entry.shortCode,
       country: coffee.country,
       region: coffee.region,
-      roaster: coffee.roaster,
+      // The placeholder is no roaster: sorted last when the dial goes by roaster.
+      roaster: coffee.roaster === t.common.roasterPlaceholder ? "" : coffee.roaster,
       roast: coffee.roast,
-      recipeId: recipe.id,
-      grind: recipe.grind,
-      doseG: recipe.doseG,
-      yieldG: recipe.yieldG,
-      timeS: recipe.timeS,
+      grind: entry.grind,
     })),
+    scale: { min: scale.min, max: scale.max },
+    order: user.dialOrder,
     initialId: lastId,
     initial: user.firstName.charAt(0).toUpperCase(),
   };

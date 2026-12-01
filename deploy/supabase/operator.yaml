@@ -1,0 +1,23 @@
+# The operator and its CRDs (core.supabase.io): one for the whole cluster.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: supabase-operator
+  namespace: flux-system
+spec:
+  interval: 1h
+  releaseName: supabase-operator
+  targetNamespace: supabase-operator
+  storageNamespace: supabase-operator
+  install:
+    createNamespace: true
+    crds: CreateReplace
+  upgrade:
+    crds: CreateReplace
+  chart:
+    spec:
+      chart: supabase-operator
+      version: 0.8.6 # the project chart must match
+      sourceRef:
+        kind: HelmRepository
+        name: supabase

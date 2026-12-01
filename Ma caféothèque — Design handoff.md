@@ -72,6 +72,8 @@ The home screen is a giant black grinder dial; turning it selects a coffee.
 - **Selecting:** tap a marker or the ← → buttons. The dial rotates by −grind × 7° so the coffee lands under the accent pointer, in 600 ms, cubic-bezier(.2,.8,.2,1). A « MOUTURE 14 » readout sits above the pointer.
 - **Nav pill:** 230 × 64, 24 px from the bottom: Cadran, Scanner (56 px accent circle), Comptoir. The active item is an ink circle.
 
+> **Changed since the mockup (2026-12-01, owner's request).** The dial answers one question: which grind for which coffee. Coffees sit one stop apart from A to Z, the rim prints the index letter where a new one starts, and the readout above the pointer is the answer: « MOUTURE » and the setting (mono 60), with − and + on either side to change it (half steps, within the grinder's scale). DOSE / SORTIE / TEMPS leave the dial; « Lire la partition » becomes « Les partitions », which opens the coffee's recipes page (mine, then other people's, and « Écrire ma partition »). On the same line, right-aligned, a sort switch (sort icon, « NOM », « TORRÉFACTEUR »; mono labels, an accent line under the one in use, like L'étiquette's tabs) lines the coffees up by name or by roaster (unknown roasters last, « ? » on the rim); the coffee under the pointer stays, its neighbours fade in. See PLAN.md, « Grind per coffee ».
+
 ### La partition (recipe sheet)
 
 A recipe reads like a score, with others' recipes as tear-off tickets.

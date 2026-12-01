@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { LeaderRow, StatusDot } from "@/components/Bits";
 import { PillButton } from "@/components/Buttons";
@@ -36,7 +35,6 @@ type Phase = "idle" | "busy" | "found" | "manual";
 
 /** The equipment card: photo → Claude names the appliance → a museum label → onto the shelf. */
 export function AddEquipment({ slot }: { slot: string }) {
-  const router = useRouter();
   const [phase, setPhase] = useState<Phase>("idle");
   const [draft, setDraft] = useState<ApplianceDraft>(EMPTY);
   const [photo, setPhoto] = useState<string | null>(null);
@@ -65,9 +63,9 @@ export function AddEquipment({ slot }: { slot: string }) {
 
   function place() {
     startSaving(async () => {
+      // On success the action redirects to the profile (settle lets the redirect through).
       const r = await settle(addEquipment(draft), { error: "noAnswer" as const });
-      if (r.error) return setError(t.errors[r.error]);
-      router.push("/profile");
+      if (r.error) setError(t.errors[r.error]);
     });
   }
 

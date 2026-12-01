@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  labels:
+    app.kubernetes.io/name: cafeotheque
+    app.kubernetes.io/component: web
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: cafeotheque
+      app.kubernetes.io/component: web
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: cafeotheque
+        app.kubernetes.io/component: web
+    spec:
+      # GHCR is private: a read-only token (deploy/README.md). Until CI has published an image,
+      # the tag "local" is one built on this PC, which Docker Desktop shares with the cluster.
+      imagePullSecrets:
+        - name: ghcr
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000 # "node" in the image
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: web
+          image: ghcr.io/antoninlaudon/coffee
+          ports:
+            - name: http
+              containerPort: 3000
+          # SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, ANTHROPIC_API_KEY (optional):
+          # npm run k8s:env (scripts/k8s-env.mjs).
+          envFrom:
+            - secretRef:
+                name: web-env
+          readinessProbe:
+            httpGet:
+              path: /sign-in
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /sign-in
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 768Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]

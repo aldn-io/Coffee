@@ -1,19 +1,22 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { DEV_REVISION_HEADER, devRevision, devRevisionEnabled } from "@/lib/dev-revision";
 
 /** Pages reachable without a session. */
 const PUBLIC_PATHS = ["/sign-in", "/auth"];
 
 /**
  * Runs before every page and prefetch: refreshes the Supabase session cookies, sends
- * signed-out visitors to /sign-in, and signed-in ones away from it.
+ * signed-out visitors to /sign-in, and signed-in ones away from it. In development it also
+ * stamps the cache revision (lib/dev-revision.ts).
  */
 export async function proxy(request: NextRequest) {
+  if (devRevisionEnabled) request.headers.set(DEV_REVISION_HEADER, String(devRevision()));
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    process.env.SUPABASE_URL!,
+    process.env.SUPABASE_PUBLISHABLE_KEY!,
     {
       cookies: {
         getAll: () => request.cookies.getAll(),

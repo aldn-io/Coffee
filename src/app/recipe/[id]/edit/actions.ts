@@ -1,9 +1,8 @@
 "use server";
 
-import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import type { ErrorKey } from "@/i18n";
-import { TAGS } from "@/lib/auth";
+import { invalidate, TAGS } from "@/lib/auth";
 import type { StaffParams, StepInput } from "@/lib/staff";
 import { createClient } from "@/lib/supabase/server";
 
@@ -52,9 +51,9 @@ function parseSteps(raw: unknown): StepInput[] | null {
   return out;
 }
 
-/** "Publish for everyone": a new recipe for the coffee of `source`, signed by the user. */
+/** "Publish for everyone": a new recipe for `coffee`, signed by the user. */
 export async function publishRecipe(_prev: PublishState, form: FormData): Promise<PublishState> {
-  const source = String(form.get("source") ?? "");
+  const coffeeId = String(form.get("coffee") ?? "");
   const title = String(form.get("title") ?? "")
     .trim()
     .slice(0, 60);
@@ -66,7 +65,7 @@ export async function publishRecipe(_prev: PublishState, form: FormData): Promis
   } catch {
     // malformed JSON: handled below
   }
-  if (!UUID.test(source) || !params || !steps) {
+  if (!UUID.test(coffeeId) || !params || !steps) {
     return { error: "recipeIncomplete" };
   }
 
@@ -74,12 +73,12 @@ export async function publishRecipe(_prev: PublishState, form: FormData): Promis
   const { data: claims } = await supabase.auth.getClaims();
   if (!claims?.claims?.sub) redirect("/sign-in");
 
-  const [{ data: recipe }, { data: profile }, { data: equipment }] = await Promise.all([
-    supabase.from("recipes").select("coffee_id").eq("id", source).maybeSingle(),
+  const [{ data: coffee }, { data: profile }, { data: equipment }] = await Promise.all([
+    supabase.from("coffees").select("id").eq("id", coffeeId).maybeSingle(),
     supabase.from("profiles").select("first_name, active_grinder_id").maybeSingle(),
     supabase.from("equipment").select("id, type, brand, model, grind_scale").order("shelf_slot"),
   ]);
-  if (!recipe) return { error: "coffeeGone" };
+  if (!coffee) return { error: "coffeeGone" };
   if (!profile?.first_name) redirect("/welcome");
 
   // Equipment is snapshotted: the recipe keeps saying what it was written for.
@@ -90,7 +89,7 @@ export async function publishRecipe(_prev: PublishState, form: FormData): Promis
   const grinder = grinders.find((g) => g.id === profile.active_grinder_id) ?? grinders[0];
 
   const { data: id, error } = await supabase.rpc("publish_recipe", {
-    p_coffee_id: recipe.coffee_id,
+    p_coffee_id: coffee.id,
     p_title: title,
     p_machine: label(machine),
     p_grinder: label(grinder),
@@ -104,6 +103,6 @@ export async function publishRecipe(_prev: PublishState, form: FormData): Promis
   });
   if (error || !id) return { error: "recipeNotPublished" };
 
-  updateTag(TAGS.recipes);
+  invalidate(TAGS.recipes);
   redirect(`/recipe/${id}`);
 }

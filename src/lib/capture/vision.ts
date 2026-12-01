@@ -37,7 +37,7 @@ type Image = { mediaType: "image/jpeg" | "image/png" | "image/webp"; data: strin
 
 /** In e2e (and locally on demand) the external services are replaced by fixed answers. */
 export function fakeExternals(): boolean {
-  const local = /127\.0\.0\.1|localhost/.test(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "");
+  const local = /127\.0\.0\.1|localhost/.test(process.env.SUPABASE_URL ?? "");
   return process.env.CAPTURE_FAKE === "1" && local;
 }
 

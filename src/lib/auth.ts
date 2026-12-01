@@ -1,21 +1,36 @@
 import "server-only";
-import { cacheLife, cacheTag, io } from "next/cache";
+import { cacheLife, cacheTag, io, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
+import { bumpDevRevision, devRevisionEnabled } from "./dev-revision";
+import { isDialOrder, type DialOrder } from "./dial";
 import { createClient } from "./supabase/server";
 
 export interface CurrentUser {
   id: string;
   email: string;
   firstName: string | null;
+  /** How the dial lines coffees up. */
+  dialOrder: DialOrder;
 }
 
-/** Cache tags for session-derived data; Server Actions refresh them with updateTag(). */
+/** Cache tags for session-derived data; Server Actions expire them with invalidate(). */
 export const TAGS = {
   profile: "profile",
   collection: "collection",
   equipment: "equipment",
   recipes: "recipes",
 } as const;
+
+export type Tag = (typeof TAGS)[keyof typeof TAGS];
+
+/**
+ * After a write, in a Server Action: expire these tags, so this response and every later read
+ * see the write. (Development also works around a `next dev` cache bug: lib/dev-revision.ts.)
+ */
+export function invalidate(...tags: Tag[]) {
+  for (const tag of tags) updateTag(tag);
+  if (devRevisionEnabled) bumpDevRevision();
+}
 
 /**
  * The signed-in user. Reads the session cookie, so callers sit behind <Suspense>.
@@ -34,7 +49,7 @@ export async function getCurrentUser(): Promise<CurrentUser> {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("first_name")
+    .select("first_name, dial_order")
     .eq("id", claims.sub)
     .maybeSingle();
 
@@ -42,6 +57,7 @@ export async function getCurrentUser(): Promise<CurrentUser> {
     id: claims.sub,
     email: typeof claims.email === "string" ? claims.email : "",
     firstName: profile?.first_name ?? null,
+    dialOrder: isDialOrder(profile?.dial_order) ? profile.dial_order : "name",
   };
 }
 

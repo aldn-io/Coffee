@@ -1,0 +1,75 @@
+# Values for this app's Supabase project (chart supabase-project 0.8.6).
+# Lists replace the chart's own: every Auth setting is here.
+fullnameOverride: cafeotheque # services: cafeotheque-envoy, cafeotheque-postgres…
+
+project:
+  # Studio and the APIs, through `kubectl port-forward -n supabase svc/cafeotheque-envoy 8000`.
+  # The app itself talks to Supabase inside the cluster only.
+  publicUrl: http://localhost:8000
+
+singleDatabase:
+  storage:
+    accessModes: [ReadWriteOnce]
+    resources:
+      requests:
+        storage: 5Gi
+
+auth:
+  config:
+    # The app (deploy/k8s/service.yaml); sign-in links come back to its /auth/confirm.
+    - name: GOTRUE_SITE_URL
+      value: http://localhost:8080
+    - name: GOTRUE_URI_ALLOW_LIST
+      value: http://localhost:8080/**,http://127.0.0.1:8080/**
+    - name: GOTRUE_DISABLE_SIGNUP
+      value: "false"
+    - name: GOTRUE_EXTERNAL_EMAIL_ENABLED
+      value: "true"
+    - name: GOTRUE_MAILER_AUTOCONFIRM # as the local stack: no separate confirmation step
+      value: "true"
+    - name: GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED
+      value: "false"
+    - name: GOTRUE_EXTERNAL_PHONE_ENABLED
+      value: "false"
+    # A link and a 6-digit code (src/app/sign-in), as in supabase/config.jsonc.
+    - name: GOTRUE_MAILER_OTP_LENGTH
+      value: "6"
+    - name: GOTRUE_MAILER_OTP_EXP
+      value: "3600"
+    - name: GOTRUE_SMTP_MAX_FREQUENCY
+      value: 1s
+    - name: GOTRUE_MAILER_TEMPLATES_MAGIC_LINK
+      value: http://cafeotheque-email.supabase.svc.cluster.local:8080/magic_link.html
+    - name: GOTRUE_MAILER_TEMPLATES_CONFIRMATION
+      value: http://cafeotheque-email.supabase.svc.cluster.local:8080/magic_link.html
+    - name: GOTRUE_MAILER_SUBJECTS_MAGIC_LINK
+      value: Ton lien Ma caféothèque
+    - name: GOTRUE_MAILER_SUBJECTS_CONFIRMATION
+      value: Bienvenue dans Ma caféothèque
+    - name: GOTRUE_MAILER_URLPATHS_INVITE
+      value: /auth/v1/verify
+    - name: GOTRUE_MAILER_URLPATHS_CONFIRMATION
+      value: /auth/v1/verify
+    - name: GOTRUE_MAILER_URLPATHS_RECOVERY
+      value: /auth/v1/verify
+    - name: GOTRUE_MAILER_URLPATHS_EMAIL_CHANGE
+      value: /auth/v1/verify
+    # E-mails go to the shared Mailpit (mailpit.yaml).
+    - name: GOTRUE_SMTP_HOST
+      value: mailpit.supabase.svc.cluster.local
+    - name: GOTRUE_SMTP_PORT
+      value: "1025"
+    - name: GOTRUE_SMTP_ADMIN_EMAIL
+      value: noreply@cafeotheque.local
+    - name: GOTRUE_SMTP_SENDER_NAME
+      value: Ma caféothèque
+
+# What the app does not use stays off.
+realtime:
+  enable: false
+storage:
+  enable: false
+edgeRuntime:
+  enable: false
+supavisor:
+  enable: false

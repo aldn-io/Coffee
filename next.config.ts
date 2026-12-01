@@ -31,6 +31,12 @@ const DEV_TUNNELS = ["*.trycloudflare.com"];
 export default function config(phase: string): NextConfig {
   const dev = phase === PHASE_DEVELOPMENT_SERVER;
   return {
+    // Local e2e runs its own dev server next to yours: Next allows one per build folder, and
+    // that server records its route types in its own tsconfig (playwright.config.ts writes it).
+    distDir: process.env.NEXT_DIST_DIR || ".next",
+    ...(process.env.NEXT_DIST_DIR && { typescript: { tsconfigPath: "tsconfig.e2e.json" } }),
+    // The container image (Dockerfile) ships the standalone server only.
+    ...(process.env.NEXT_OUTPUT === "standalone" && { output: "standalone" as const }),
     cacheComponents: true,
     partialPrefetching: true,
     poweredByHeader: false,

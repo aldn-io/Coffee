@@ -14,7 +14,7 @@ try {
   // reported below
 }
 
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const url = process.env.SUPABASE_URL;
 const secret = process.env.SUPABASE_SECRET_KEY;
 if (!url || !secret) {
   console.error("Missing .env.local: run `npm run db:start && npm run db:env` first.");

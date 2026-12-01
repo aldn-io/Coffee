@@ -37,34 +37,17 @@
   color: var(--muted);
 }
 
-.params {
-  margin: 20px 0 0;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+/* The way to this coffee's recipes: extra content, on a page of its own. */
+/* The way to this coffee's recipes, and the sort switch on the same line. */
+.links {
+  margin-top: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: var(--gap-xs);
 }
 
-.params > div {
-  display: flex;
-  flex-direction: column;
-}
-
-.params dd {
-  margin: 0;
-  font-size: 28px;
-}
-
-.paramLabel {
-  order: 1;
-  margin-top: 2px;
-  font-family: var(--ff-mono);
-  font-size: 11px;
-  letter-spacing: var(--ls-label-tight);
-  color: var(--muted);
-}
-
 .read {
-  margin-top: 16px;
   height: var(--touch);
   display: inline-flex;
   align-items: center;
@@ -74,15 +57,49 @@
   border-bottom: 2px solid var(--ink);
 }
 
-/* Bottom-anchored zone: readout, arrows and the dial's upper arc. 408 = 844 − 436. */
+/* By name or by roaster: like the tabs of L'étiquette, an accent line under the one in use. */
+.sort {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+}
+
+.sort svg {
+  flex: none;
+}
+
+.sortOption {
+  height: var(--touch);
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--muted);
+}
+
+.sortOption[aria-pressed="true"] {
+  color: var(--ink);
+  border-bottom-color: var(--accent);
+}
+
+.error {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+/* Bottom-anchored zone: the grind readout, arrows and the dial's upper arc. The disc sits where
+ * the mockup has it (322 px of it showing); the readout above it is bigger: it is the answer. */
 .dialZone {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  height: 408px;
-  --dial-top: 86px;
-  --arrows-top: 16px;
+  height: 436px;
+  --dial-top: 114px;
+  --arrows-top: 30px;
+  --grind-size: 60px;
   /* Sideways drags turn the dial, upward ones lift it: no browser panning, no text selection. */
   touch-action: none;
   user-select: none;
@@ -146,9 +163,47 @@
   align-items: center;
 }
 
+/* − value +: the buttons sit on either side of the value, out of the column's height, so the
+ * pointer stays where it was. */
+.grindRow {
+  position: relative;
+  padding: 0 calc(var(--touch) + 2px);
+}
+
 .readoutValue {
-  font-size: 30px;
+  display: block;
+  min-width: 2.4ch;
+  text-align: center;
+  font-size: var(--grind-size);
   line-height: 1.1;
+}
+
+.grindButton {
+  position: absolute;
+  top: 50%;
+  width: var(--touch);
+  height: var(--touch);
+  margin-top: calc(var(--touch) / -2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--r-pill);
+  padding: 0;
+  background: none;
+  color: var(--ink);
+}
+
+.grindButton:first-child {
+  left: 0;
+}
+
+.grindButton:last-child {
+  right: 0;
+}
+
+.grindButton:active {
+  background: var(--rule);
 }
 
 .pointer {
@@ -179,6 +234,18 @@
   /* Settles on a coffee like a detent clicking in: a short, firm overshoot. */
   transition: transform var(--dur-dial) var(--ease-detent);
   cursor: grab;
+}
+
+/* Switched to another order: the coffees around the pointer fade in on the redrawn disc. */
+.dial[data-reordered] .tick,
+.dial[data-reordered] .marker {
+  animation: reorder-in var(--dur-move) var(--ease-settle) both;
+}
+
+@keyframes reorder-in {
+  from {
+    opacity: 0;
+  }
 }
 
 .dial[data-dragging="true"] {
@@ -243,6 +310,10 @@
   .dial {
     transition-duration: 0s;
   }
+  .dial[data-reordered] .tick,
+  .dial[data-reordered] .marker {
+    animation-duration: var(--dur-reduced);
+  }
   .hint svg {
     animation: none;
   }
@@ -263,17 +334,15 @@
   .roaster {
     margin-top: 8px;
   }
-  .params {
+  .links {
     margin-top: 14px;
   }
-  .read {
-    margin-top: 10px;
-  }
-  /* Fills what the info block leaves: 340 px at 664, 296 px at 620. */
+  /* Fills what the info block leaves: as much disc as before (260 px at 664, 228 px at 620). */
   .dialZone {
-    height: clamp(296px, calc(100cqh - 324px), 340px);
-    --dial-top: clamp(68px, calc(100cqh - 584px), 80px);
-    --arrows-top: 12px;
+    height: clamp(320px, calc(100cqh - 312px), 352px);
+    --dial-top: 92px;
+    --arrows-top: 22px;
+    --grind-size: 48px;
   }
 }
 
@@ -291,18 +360,13 @@
   .roaster {
     margin-top: 4px;
   }
-  .params {
-    margin-top: 8px;
-  }
-  .params dd {
-    font-size: 24px;
-  }
-  .read {
-    margin-top: 2px;
+  .links {
+    margin-top: 6px;
   }
   .dialZone {
-    height: 292px;
-    --dial-top: 68px;
-    --arrows-top: 10px;
+    height: 302px;
+    --dial-top: 78px;
+    --arrows-top: 14px;
+    --grind-size: 40px;
   }
 }

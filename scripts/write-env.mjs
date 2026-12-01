@@ -19,8 +19,8 @@ if (!s.API_URL || !s.PUBLISHABLE_KEY || !s.SECRET_KEY) {
 writeFileSync(
   ".env.local",
   `# Local Supabase (npm run db:start). Local-only development keys.
-NEXT_PUBLIC_SUPABASE_URL=${s.API_URL}
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${s.PUBLISHABLE_KEY}
+SUPABASE_URL=${s.API_URL}
+SUPABASE_PUBLISHABLE_KEY=${s.PUBLISHABLE_KEY}
 # Server-only: seeding and e2e sign-in. Never expose to the browser.
 SUPABASE_SECRET_KEY=${s.SECRET_KEY}
 `,

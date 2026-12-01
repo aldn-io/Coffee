@@ -9,7 +9,7 @@ export async function settle<T>(call: Promise<T>, failed: T): Promise<T> {
     return await call;
   } catch (e) {
     unstable_rethrow(e);
-    console.error("[capture] action failed:", e);
+    console.error("[action] failed:", e);
     return failed;
   }
 }
