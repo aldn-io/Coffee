@@ -18,7 +18,7 @@ const prepare = {
     await typeBarcode(page);
     await page.getByRole("article").waitFor(); // the printed label
   },
-  cartel: async (page: Page) => {
+  addEquipment: async (page: Page) => {
     await uploadPhoto(page);
     await page.getByRole("article").waitFor(); // the museum card
   },
@@ -31,7 +31,12 @@ const screens: {
   why?: string;
   prepare?: (page: Page) => Promise<void>;
 }[] = [
-  { route: "/", ref: "Main", budget: 0.01 },
+  {
+    route: "/",
+    ref: "Main",
+    budget: 0.07,
+    why: "no nav pill but a swipe-up hint (2026-11-30); one stop per coffee on the dial, each setting on the rim (2026-12-01)",
+  },
   {
     route: GUJI,
     ref: "Detail",
@@ -46,17 +51,22 @@ const screens: {
     why: "placeholder uses --muted for contrast",
   },
   {
-    route: "/ajouter",
+    route: "/add",
     ref: "Ajouter",
     budget: 0.027,
     prepare: prepare.label,
   },
-  { route: "/comptoir", ref: "Profil", budget: 0.027 },
   {
-    route: "/comptoir/ajouter",
+    route: "/profile",
+    ref: "Profil",
+    budget: 0.027,
+    why: "no nav pill: a back link on the label's line instead",
+  },
+  {
+    route: "/profile/add",
     ref: "Equipement",
     budget: 0.01,
-    prepare: prepare.cartel,
+    prepare: prepare.addEquipment,
   },
 ];
 

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import styles from "./capture.module.css";
 
 /**
- * « CODE »: the back camera, scanning for EAN / UPC barcodes. Uses the browser's BarcodeDetector
+ * CODE mode: the back camera, scanning for EAN / UPC barcodes. Uses the browser's BarcodeDetector
  * when present, else the zxing-wasm ponyfill (served from /zxing, loaded only here).
  * The camera stops when the screen is left (Next keeps hidden routes mounted: effects clean up).
  */

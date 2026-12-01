@@ -1,70 +1,76 @@
 /**
- * Le cadran: geometry of the grinder dial.
- * The mockup uses 7° per grind unit on a 0–30 scale. Real grinders have wider ranges,
- * so the angle per unit shrinks to keep the whole range within MAX_ARC degrees.
+ * The dial screen: geometry of the dial. One stop per coffee: coffees sit evenly spaced around
+ * the disc in grind order, so neighbours are similar coffees and two on the same setting never
+ * collide. Turning clicks from one coffee to the next (a detent), each coffee's setting is printed
+ * on the rim above it, and short notches sit between them. Only the part of the disc near the
+ * pointer is drawn, so any number of coffees fits.
  */
-import type { GrindScale } from "@/data/types";
 
-export const MAX_DEG_PER_UNIT = 7;
-export const MAX_ARC = 300;
+/** Degrees between two coffees on the disc. */
+export const STEP = 26;
+/** Short notches between two coffees. */
+export const NOTCHES = 3;
+/** How far from the pointer something is still drawn (the disc shows about ±50°). */
+export const VISIBLE = 80;
 
-export function degPerUnit(scale: GrindScale): number {
-  const range = scale.max - scale.min;
-  if (range <= 0) return MAX_DEG_PER_UNIT;
-  return Math.min(MAX_DEG_PER_UNIT, MAX_ARC / range);
+/** Dial order: by grind, then by N° for coffees on the same setting. */
+export function dialOrder<T extends { grind: number; num: number }>(items: T[]): T[] {
+  return [...items].sort((a, b) => a.grind - b.grind || a.num - b.num);
 }
 
-/** Angle of a grind value on the dial, clockwise from the top, in degrees. */
-export function markerAngle(grind: number, scale: GrindScale): number {
-  return (grind - scale.min) * degPerUnit(scale);
+/** Angle of the k-th coffee on the disc, clockwise from the top, in degrees. */
+export function markerAngle(k: number): number {
+  return k * STEP;
 }
 
-/** Dial rotation that brings `grind` under the pointer at the top. */
-export function dialRotation(grind: number, scale: GrindScale): number {
-  return -markerAngle(grind, scale);
+/** Dial rotation that brings the k-th coffee under the pointer. */
+export function dialRotation(k: number): number {
+  return -markerAngle(k);
 }
 
-/** Grind value under the pointer for a given dial rotation (while dragging). */
-export function grindAt(rotation: number, scale: GrindScale): number {
-  const v = scale.min - rotation / degPerUnit(scale);
-  return Math.max(scale.min, Math.min(scale.max, Math.round(v)));
+/** The coffee under the pointer for a dial rotation (while turning, and to snap on release). */
+export function indexAt(rotation: number, count: number): number {
+  return Math.max(0, Math.min(count - 1, Math.round(-rotation / STEP)));
 }
 
-/** Index of the coffee whose marker is closest to the pointer at this rotation. */
-export function nearestIndex(rotation: number, grinds: number[], scale: GrindScale): number {
-  let best = 0;
-  let bestGap = Infinity;
-  grinds.forEach((g, i) => {
-    const gap = Math.abs(dialRotation(g, scale) - rotation);
-    if (gap < bestGap) {
-      best = i;
-      bestGap = gap;
-    }
-  });
-  return best;
+/** How far a drag can turn: a little past the first and the last coffee. */
+export function rotationBounds(count: number, overshoot = STEP / 3) {
+  return { min: dialRotation(count - 1) - overshoot, max: overshoot };
 }
 
-/** Dial rotation range while dragging: a little past the first and last coffee. */
-export function rotationBounds(grinds: number[], scale: GrindScale, overshoot = 20) {
-  const rots = grinds.map((g) => dialRotation(g, scale));
-  return { min: Math.min(...rots) - overshoot, max: Math.max(...rots) + overshoot };
+/**
+ * Notchy turning: the dial lingers at each coffee and hurries between two, like a detent.
+ * Coffees stay exactly where they are; the curve's slope is lowest there (1 − strength) and
+ * highest halfway (1 + strength).
+ */
+export function detent(rotation: number, strength = 0.75): number {
+  const x = rotation / STEP;
+  return (x - (strength / (2 * Math.PI)) * Math.sin(2 * Math.PI * x)) * STEP;
+}
+
+/** Whether something at `deg` on the disc is near the pointer at this rotation. */
+export function nearPointer(deg: number, rotation: number): boolean {
+  return Math.abs(deg + rotation) <= VISIBLE;
 }
 
 export interface Tick {
-  value: number;
   deg: number;
   major: boolean;
+  /** The setting of the coffee at a major tick. */
+  label?: number;
 }
 
-/** One tick per unit; a long tick and a number every `majorEvery`. */
-export function ticks(scale: GrindScale): Tick[] {
+/** A long tick and the setting at each coffee, short notches between, and a few past both ends. */
+export function rimTicks(grinds: number[]): Tick[] {
   const out: Tick[] = [];
-  for (let v = scale.min; v <= scale.max; v++) {
-    out.push({
-      value: v,
-      deg: markerAngle(v, scale),
-      major: (v - scale.min) % scale.majorEvery === 0,
-    });
+  for (let k = -2; k <= grinds.length + 1; k++) {
+    const coffee = k >= 0 && k < grinds.length;
+    out.push({ deg: markerAngle(k), major: coffee, label: coffee ? grinds[k] : undefined });
+    if (k <= grinds.length) {
+      for (let j = 1; j <= NOTCHES; j++) {
+        out.push({ deg: markerAngle(k) + (j * STEP) / (NOTCHES + 1), major: false });
+      }
+    }
   }
   return out;
 }

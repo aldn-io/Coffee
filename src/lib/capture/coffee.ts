@@ -3,8 +3,9 @@
  * Open Food Facts records, image sizes.
  */
 import type { ApplianceDraft, ApplianceReading, BagReading, CoffeeDraft } from "./schemas";
+import { t } from "@/i18n";
 
-/** Two letters for the dial marker: « Guji » → « GU », « Él Paraíso » → « EL ». */
+/** Two letters for the dial marker: "Guji" → "GU", "Él Paraíso" → "EL". */
 export function shortCode(region: string): string {
   const letters = region
     .normalize("NFD")
@@ -38,7 +39,7 @@ export function applianceToDraft(r: ApplianceReading): ApplianceDraft {
   return {
     type: r.type,
     brand: r.brand?.trim() || null,
-    model: r.model?.trim() || "Appareil",
+    model: r.model?.trim() || t.addEquipment.defaultModel,
     kind: r.kind?.trim() || null,
     usage: r.usage?.trim() || null,
     grindScale:
@@ -49,7 +50,7 @@ export function applianceToDraft(r: ApplianceReading): ApplianceDraft {
   };
 }
 
-/** « 250 g », « 1 kg », « 340g » → grams; anything else → null. */
+/** "250 g", "1 kg", "340g" → grams; anything else → null. */
 export function parseQuantity(q: string | undefined | null): number | null {
   if (!q) return null;
   const m = /(\d+(?:[.,]\d+)?)\s*(kg|g)\b/i.exec(q);

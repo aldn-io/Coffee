@@ -30,8 +30,19 @@ Photo reading (bag, appliance) needs `ANTHROPIC_API_KEY` in `.env.local`; withou
 screens fall back to the manual forms. `CAPTURE_FAKE=1` makes the barcode registry and Claude answer
 with fixed data, locally only (what the e2e tests use). Each person gets 30 Claude calls an hour;
 `npm run db:seed` clears the count.
+On a phone: run `npm run dev`, then `npx cloudflared tunnel --url http://localhost:3000` and open
+the `*.trycloudflare.com` address it prints (HTTPS, so the camera works). `next.config.ts` allows
+those hosts in development; for another tunnel or proxy, add its host there. Sign in with the
+six-digit code from the test inbox.
 The demo accounts `antonin@cafeotheque.test` and `camille@cafeotheque.test` have the mockup's
 coffees and recipes. Database admin: http://127.0.0.1:54323 (Supabase Studio, when started).
+
+## Language
+
+All UI text lives in `src/i18n/messages/<locale>.json` (`fr` is the mockup's copy, `en` the
+English version); code never spells out copy. Build in English with `NEXT_PUBLIC_LOCALE=en`.
+To add a language, copy `fr.json`, translate it and register it in `src/i18n/index.ts`
+(`npm run test` checks that every catalogue has the same keys and placeholders).
 
 ## Commands
 
@@ -50,15 +61,16 @@ node scripts/render-canvas.mjs           # re-render design/screens from design/
 ## Layout
 
 ```
-src/app/            routes (App Router): /, /partition/[id], …/jouer, …/ecrire, /ajouter, /comptoir, /comptoir/ajouter,
-                    /partitions, /connexion, /bienvenue · error + 404 screens · manifest + icons
+src/app/            routes (App Router): /, /recipe/[id], …/play, …/edit, /add, /profile, /profile/add,
+                    /recipes, /sign-in, /welcome · error + 404 screens · manifest + icons
 src/styles/         tokens.css, type.css, transitions.css
-src/components/     shared UI (buttons, nav pill, tickets, curve, drawings, icons, transitions, cup/ = three.js cup)
+src/components/     shared UI (buttons, tickets, curve, drawings, icons, transitions, cup/ = three.js cup)
 src/data/           types, repo.ts (Supabase reads), fixtures (seed source, P4 stand-ins)
 src/lib/supabase/   server client, generated types · src/lib/auth.ts: session helpers
 src/proxy.ts        session refresh + sign-in gate
 supabase/           config, migrations, e-mail template
 scripts/            seed, env writer, canvas renderer
+src/i18n/           message catalogues (fr, en) and t / fill / plural
 src/lib/            pure logic: dial, curve, cup, staff, recipe, format, transitions (+ *.test.ts) · capture/: Claude, registry, limits
 e2e/                Playwright: foundations, a11y (axe), visual (vs design/screens), interactions, layout (5 phone sizes),
                     auth, sharing, capture, hardening

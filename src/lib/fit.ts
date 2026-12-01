@@ -1,8 +1,8 @@
 import type { CSSProperties } from "react";
 
 /**
- * Display titles (Instrument Serif italic) are huge in the mockup: 104 px for « Guji ».
- * Real names are longer (« Yirgacheffe », « Jean-Baptiste »), so the size shrinks to fit.
+ * Display titles (Instrument Serif italic) are huge in the mockup: 104 px for "Guji".
+ * Real names are longer ("Yirgacheffe", "Jean-Baptiste"), so the size shrinks to fit.
  * Measured: 0.32–0.46 em per character; 0.46 keeps every name on its line.
  */
 export const GLYPH_EM = 0.46;

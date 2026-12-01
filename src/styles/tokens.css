@@ -1,6 +1,6 @@
 /*
- * Ma caféothèque — design tokens.
- * Source: "Ma caféothèque — Design handoff.md" + design/canvas/*.dc.html.
+ * Design tokens.
+ * Source: the design handoff (repository root) + design/canvas/*.dc.html.
  * Everything else in the app derives from these variables.
  */
 
@@ -29,7 +29,7 @@
   --on-accent: var(--ink);
   --danger-text: #b23a17;
 
-  /* Printer slot (L'étiquette) */
+  /* Printer slot (add-coffee screen) */
   --slot: #0a0807;
   --slot-edge: #3a332d;
 
@@ -78,13 +78,26 @@
 
   /* ── Motion ─────────────────────────────────────────────── */
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1); /* shared by the dial and every screen transition */
-  --dur-dial: 600ms;
+  --dur-dial: 420ms;
+  --ease-detent: cubic-bezier(0.3, 1.45, 0.55, 1); /* the dial settling on a coffee */
   --dur-morph: 400ms;
   --dur-exit: 150ms;
   --dur-enter: 210ms;
   --dur-move: 400ms;
-  --dur-lift: 700ms; /* the dial lifting off the top of the screen, toward L'étiquette */
-  /* Lifts off and speeds up; played backwards (the return), a soft landing. */
-  --ease-lift: cubic-bezier(0.4, 0, 1, 1);
+  /* Dial ⇄ add-coffee view, one page (app/Home.tsx, lib/lift.ts): mechanical, not floaty. */
+  --dur-lift: 620ms;
+  --ease-snap: cubic-bezier(
+    0.25,
+    0.7,
+    0.3,
+    1
+  ); /* released spring: off the mark fast, into the stop */
+  --ease-fall: cubic-bezier(0.55, 0, 0.85, 0.45); /* dropped: gravity, faster into the stop */
+  --ease-settle: cubic-bezier(0.45, 0, 0.55, 1);
+  --overshoot: 10px; /* past the stop on a lift… */
+  --bounce: 14px; /* …and on a drop */
+  --settle: 3px;
+  --dur-spring: 420ms; /* a drag that did not latch springs back */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --dur-reduced: 150ms; /* cross-fade used under prefers-reduced-motion */
 }

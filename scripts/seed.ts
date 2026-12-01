@@ -3,13 +3,23 @@
  *   npm run db:seed        (needs `npx supabase start` and .env.local)
  *
  * - Antonin: the mockup's collection (4 coffees), machine + grinder, 4 recipes.
- * - Camille: Guji in her collection, her own grinder, the 3 « autres partitions » of Guji.
+ * - Camille: Guji in her collection, her own grinder, the 3 other recipes of Guji.
  * Idempotent: rows have fixed ids and are upserted; only the two seed users are touched.
  */
 import { createClient } from "@supabase/supabase-js";
-import * as fx from "../src/data/fixtures.ts";
+import data from "../src/data/fixtures.json" with { type: "json" };
+import type { StoredRecipe } from "../src/data/fixtures.ts";
+import type { CollectionEntry, Coffee, Equipment } from "../src/data/types.ts";
 import type { Database, Json } from "../src/lib/supabase/database.types.ts";
 import { coffeeId, recipeId, SEED_USERS, seedId, type SeedUser } from "./seed-ids.ts";
+
+/** Demo content (src/data/fixtures.json), as stored: generated steps by kind only. */
+const fx = {
+  equipment: data.equipment as Equipment[],
+  coffees: data.coffees as Coffee[],
+  collection: data.collection as CollectionEntry[],
+  recipes: data.recipes as StoredRecipe[],
+};
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const secret = process.env.SUPABASE_SECRET_KEY;
@@ -47,7 +57,7 @@ async function ensureUser(key: SeedUser): Promise<string> {
   return id;
 }
 
-/** Fixture recipes and who wrote them. The « autres partitions » of Guji are Camille's. */
+/** Fixture recipes and who wrote them. The other recipes of Guji are Camille's. */
 const AUTHORS: Record<string, SeedUser> = {
   "guji-1": "antonin",
   "cerrado-1": "antonin",
@@ -199,8 +209,9 @@ async function main() {
         r.steps.map((s, position) => ({
           recipe_id: id,
           position,
-          meta: s.meta,
-          label: s.label,
+          kind: s.kind,
+          meta: s.meta ?? "",
+          label: s.label ?? null,
           note: s.note ?? null,
           is_extra: Boolean(s.extra),
           extra_object: s.extra?.object ?? null,

@@ -81,7 +81,7 @@ export function IconButton({
   );
 }
 
-/** Mono caps text link with a leading arrow: « ← CADRAN ». */
+/** Mono caps text link with a leading arrow: "← DIAL". */
 export function BackLink({
   href,
   children,

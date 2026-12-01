@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { fill, t } from "@/i18n";
 import {
   addNote,
   addRow,
@@ -12,14 +13,15 @@ import {
 } from "./staff";
 
 const p = { grind: 14, dose: 18, out: 36, time: 28 };
+const generated = { meta: "", label: null, note: null, is_extra: false, extra_object: null };
 
 describe("staff", () => {
   it("starts with the mockup's skeleton, following the steppers", () => {
     const s = initialStaff();
     expect(s.map((i) => rowLabel(i, p))).toEqual([
-      "Moudre à la mouture 14",
-      "Lancer le shot",
-      "Stop à 36 g",
+      fill(t.edit.rows.grind, { grind: 14 }),
+      t.edit.rows.shot,
+      fill(t.edit.rows.stop, { out: 36 }),
     ]);
     expect(s.map((i) => rowTime(i, p))).toEqual(["−1:00", "0:00", "0:28"]);
   });
@@ -31,7 +33,7 @@ describe("staff", () => {
     expect(s[2].kind).toBe("extra");
   });
 
-  it("puts « + note » on the row above the insertion row", () => {
+  it('puts "+ note" on the row above the insertion row', () => {
     const s = addRow(initialStaff(), "step", "a");
     expect(noteTarget(s)).toBe("a");
     const withNote = addNote(s, "a");
@@ -44,9 +46,9 @@ describe("staff", () => {
     s = updateRow(s, "a", { label: "Remuer", time: "0:30" });
     expect(rowLabel(s[2], p)).toBe("Remuer");
     expect(rowTime(s[2], p)).toBe("0:30");
-    s = updateRow(s, "shot", { label: "ignored", note: "Préinfusion auto" });
+    s = updateRow(s, "shot", { label: "ignored", note: "Auto pre-infusion" });
     expect(rowLabel(s[1], p)).toBe("Lancer le shot");
-    expect(s[1].note).toBe("Préinfusion auto");
+    expect(s[1].note).toBe("Auto pre-infusion");
   });
 
   it("removes added rows but keeps the skeleton", () => {
@@ -67,44 +69,25 @@ describe("staffToSteps", () => {
     const { staffToSteps } = await import("./staff");
     let s = addRow(initialStaff(), "extra", "a");
     s = updateRow(s, "a", {
-      label: "Un carré de chocolat au fond",
+      label: "A square of chocolate at the bottom",
       time: "0:00",
-      note: "Il fond.",
+      note: "It melts.",
     });
     s = addRow(s, "step", "b"); // left empty: dropped
     expect(staffToSteps(s, p)).toEqual([
+      // Generated steps are saved by kind only; lib/steps.ts words them when shown.
+      { kind: "grind", ...generated, at_s: null },
+      { kind: "shot", ...generated, at_s: 0 },
       {
-        meta: "MOUDRE 18 G",
-        label: "Moudre 18 g à la mouture 14",
-        note: null,
-        is_extra: false,
-        extra_object: null,
-        at_s: null,
-      },
-      {
+        kind: "step",
         meta: "0:00",
-        label: "Lancer le shot",
-        note: null,
-        is_extra: false,
-        extra_object: null,
-        at_s: 0,
-      },
-      {
-        meta: "0:00",
-        label: "Un carré de chocolat au fond",
-        note: "Il fond.",
+        label: "A square of chocolate at the bottom",
+        note: "It melts.",
         is_extra: true,
         extra_object: "chocolate",
         at_s: 0,
       },
-      {
-        meta: "36 G · ≈ 28 S",
-        label: "Stop à 36 g dans la tasse",
-        note: null,
-        is_extra: false,
-        extra_object: null,
-        at_s: 28,
-      },
+      { kind: "stop", ...generated, at_s: 28 },
     ]);
   });
 
@@ -114,6 +97,6 @@ describe("staffToSteps", () => {
     expect(parseStepTime("1:05")).toBe(65);
     expect(parseStepTime("45")).toBe(45);
     expect(parseStepTime("−1:00")).toBe(-60);
-    expect(parseStepTime("bientôt")).toBeNull();
+    expect(parseStepTime("soon")).toBeNull();
   });
 });

@@ -2,6 +2,7 @@
 
 import { useId, useSyncExternalStore, type ReactNode } from "react";
 import { photoToDataUrl } from "@/lib/capture/photo";
+import { t } from "@/i18n";
 import styles from "./capture.module.css";
 
 /**
@@ -46,7 +47,7 @@ export function PhotoButton({
           try {
             dataUrl = await photoToDataUrl(file);
           } catch {
-            return onError("Cette photo n’a pas pu être lue. Essaie une autre photo.");
+            return onError(t.errors.photoUnreadable);
           }
           onPhoto(dataUrl);
         }}

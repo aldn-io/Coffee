@@ -1,8 +1,8 @@
 -- P4 — capture flows: add a coffee to your collection in one transaction.
 --
--- A coffee only shows on Le cadran with a recipe (its grind places the marker). So adding one
+-- A coffee only shows on the dial screen with a recipe (its grind places the marker). So adding one
 -- also picks its default recipe: the first published recipe when the coffee is already known
--- (« TROUVÉ DANS LE REGISTRE »), else a private starter recipe from the editor's skeleton that
+-- (found in the registry), else a private starter recipe from the editor's skeleton that
 -- the user can rewrite.
 
 create function public.add_coffee(

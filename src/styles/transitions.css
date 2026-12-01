@@ -16,7 +16,7 @@
 }
 ::view-transition-image-pair(.morph) {
   /* `both`: the old and new images inherit it, so the cross-fade holds its end state when the
-   * whole transition runs longer than the morph (the dial's lift). */
+   * whole transition runs longer than the morph. */
   animation: var(--dur-morph) var(--ease) both vt-via-blur;
 }
 @keyframes vt-via-blur {
@@ -25,7 +25,7 @@
   }
 }
 
-/* Le cadran's dial sinks when leaving the home screen and rises back on return. */
+/* The dial screen's dial sinks when leaving the home screen and rises back on return. */
 ::view-transition-old(dial) {
   animation: var(--dur-move) var(--ease) both vt-sink;
 }
@@ -36,71 +36,6 @@
   to {
     translate: 0 160px;
     opacity: 0;
-  }
-}
-
-/*
- * Le cadran → L'étiquette: the dial lifts off the top of the screen and leaves the black page
- * behind it; ✕ plays the same thing backwards, the dial dropping back in. The pages do not
- * slide: a horizontal line through the dial wipes one into the other and moves with it,
- * hidden under the disc. 100dvh − 2px is the disc's centre on the 844 px layout; on shorter
- * tiers the line sits 180–400 px into the 640 px disc, where it is still wider than the
- * 430 px column. The dial travels 100dvh + 440px: far enough to clear the top on every tier.
- * Types: lib/transitions.ts.
- */
-:root:active-view-transition-type(dial-lift)::view-transition-old(dial) {
-  animation: var(--dur-lift) var(--ease-lift) both vt-lift;
-}
-:root:active-view-transition-type(dial-lift)::view-transition-old(.nav-forward) {
-  animation: none;
-}
-:root:active-view-transition-type(dial-lift)::view-transition-new(.nav-forward) {
-  animation: var(--dur-lift) var(--ease-lift) both vt-reveal-below;
-}
-:root:active-view-transition-type(dial-drop)::view-transition-new(dial) {
-  animation: var(--dur-lift) var(--ease-lift) both reverse vt-lift;
-}
-:root:active-view-transition-type(dial-drop)::view-transition-old(.nav-back) {
-  animation: none;
-}
-:root:active-view-transition-type(dial-drop)::view-transition-new(.nav-back) {
-  animation: var(--dur-lift) var(--ease-lift) both reverse vt-reveal-above;
-}
-/* Back on Le cadran, the nav pill fades in as the dial lands rather than waiting on black. */
-:root:active-view-transition-type(dial-drop)::view-transition-new(nav-pill) {
-  animation: var(--dur-enter) ease-out calc(var(--dur-lift) - var(--dur-enter)) both vt-fade;
-}
-/* The incoming page is drawn last: keep the dial, and the scan button's morph, above it. */
-:root:active-view-transition-type(dial-lift)::view-transition-group(dial),
-:root:active-view-transition-type(dial-drop)::view-transition-group(dial) {
-  z-index: 50;
-}
-:root:active-view-transition-type(dial-lift)::view-transition-group(scanner),
-:root:active-view-transition-type(dial-drop)::view-transition-group(scanner) {
-  z-index: 60;
-}
-
-@keyframes vt-lift {
-  to {
-    translate: 0 calc(-100dvh - 440px);
-  }
-}
-/* The line's path, from the dial's resting place to off the top: page shown below it… */
-@keyframes vt-reveal-below {
-  from {
-    clip-path: polygon(0 calc(100dvh - 2px), 100% calc(100dvh - 2px), 100% 100%, 0 100%);
-  }
-  to {
-    clip-path: polygon(0 -442px, 100% -442px, 100% 100%, 0 100%);
-  }
-}
-/* …or above it (played in reverse, like the dial, so both keep the same pace). */
-@keyframes vt-reveal-above {
-  from {
-    clip-path: polygon(0 0, 100% 0, 100% calc(100dvh - 2px), 0 calc(100dvh - 2px));
-  }
-  to {
-    clip-path: polygon(0 0, 100% 0, 100% -442px, 0 -442px);
   }
 }
 
@@ -128,18 +63,6 @@
   animation:
     var(--dur-enter) ease-out var(--dur-exit) both vt-fade,
     var(--dur-move) var(--ease) both vt-slide;
-}
-
-/* The nav pill never moves between Cadran and Comptoir. */
-::view-transition-group(nav-pill) {
-  animation: none;
-  z-index: 100;
-}
-::view-transition-old(nav-pill) {
-  display: none;
-}
-::view-transition-new(nav-pill) {
-  animation: none;
 }
 
 @keyframes vt-fade {

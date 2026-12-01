@@ -3,8 +3,9 @@
  * manual entry). Zod schemas double as the Claude structured-output format and as validation.
  */
 import { z } from "zod";
+import type { ErrorKey } from "@/i18n";
 
-export const ROASTS = ["claire", "moyenne", "foncée"] as const;
+export const ROASTS = ["light", "medium", "dark"] as const;
 export const CONFIDENCE = ["high", "medium", "low"] as const;
 
 /** A coffee bag, as printed on it. Unreadable fields are null: never guessed. */
@@ -13,19 +14,17 @@ export const BagReading = z.object({
   region: z
     .string()
     .nullable()
-    .describe(
-      "Origin region, farm or lot name as printed (« Guji », « Huila », « Finca El Paraíso »).",
-    ),
+    .describe("Origin region, farm or lot name as printed (Guji, Huila, Finca El Paraíso)."),
   country: z
     .string()
     .nullable()
-    .describe("Origin country, in French (« Éthiopie », « Colombie »)."),
+    .describe("Origin country, in the language the instructions ask for."),
   roaster: z.string().nullable().describe("Roaster or brand name as printed."),
   roast: z.enum(ROASTS).nullable().describe("Roast level, only when printed or shown on a scale."),
   process: z
     .string()
     .nullable()
-    .describe("Process in French when printed (« lavé », « nature », « honey »)."),
+    .describe("Process when printed (washed, natural, honey), in the language asked for."),
   weight_g: z.number().int().nullable().describe("Net weight in grams (250, 1000)."),
   confidence: z
     .enum(CONFIDENCE)
@@ -43,9 +42,12 @@ export const ApplianceReading = z.object({
     .string()
     .nullable()
     .describe(
-      "In French, short: burr type for a grinder (« meules plates 54 mm »), boiler for a machine.",
+      "Short, in the language asked for: burr type for a grinder (54 mm flat burrs), boiler for a machine.",
     ),
-  usage: z.string().nullable().describe("In French, short: « espresso · filtre », « espresso »."),
+  usage: z
+    .string()
+    .nullable()
+    .describe("Short, in the language asked for: espresso · filter, espresso."),
   grind_scale: z
     .object({
       min: z.number(),
@@ -93,4 +95,4 @@ export type ApplianceDraft = z.infer<typeof ApplianceDraft>;
 /** Result of a capture step, as returned to the client. */
 export type CaptureResult<T> =
   | { ok: true; value: T; confidence?: (typeof CONFIDENCE)[number] }
-  | { ok: false; error: string; fallback?: "photo" | "manual" };
+  | { ok: false; error: ErrorKey; fallback?: "photo" | "manual" };

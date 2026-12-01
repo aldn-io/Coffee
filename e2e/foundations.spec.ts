@@ -1,10 +1,11 @@
 import { expect, test } from "@playwright/test";
+import { t } from "./text";
 
 test.describe("P0 foundations", () => {
   test("home page is French and on paper", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator("html")).toHaveAttribute("lang", "fr");
-    await expect(page).toHaveTitle("Ma caféothèque");
+    await expect(page).toHaveTitle(t.meta.appName);
 
     const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     expect(bg).toBe("rgb(233, 227, 216)"); // --paper #E9E3D8

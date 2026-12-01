@@ -4,14 +4,17 @@ import { bagToDraft, parseQuantity } from "./coffee";
 import { takeCaptureCall } from "./limit";
 import type { CaptureResult, CoffeeDraft } from "./schemas";
 import { normaliseRegistryRecord, fakeExternals } from "./vision";
+import { LOCALE } from "@/i18n";
+import fakes from "./fakes.json";
 
 /** Barcode that the fake registry knows (e2e). Valid EAN-13. */
-export const FAKE_KNOWN_BARCODE = "4006381333931";
+export const FAKE_KNOWN_BARCODE = fakes.knownBarcode;
 
-const OFF_FIELDS = "product_name,product_name_fr,brands,quantity,origins,countries,categories_tags";
+/** Open Food Facts fields; product names come per language (product_name_fr, _en…). */
+const OFF_FIELDS = `product_name,product_name_${LOCALE},brands,quantity,origins,countries,categories_tags`;
 
 /**
- * « CODE »: a scanned barcode → a coffee. Our shared base first (another user may have added it),
+ * CODE mode: a scanned barcode → a coffee. Our shared base first (another user may have added it),
  * then Open Food Facts. Only the barcode leaves the server.
  */
 export async function lookupBarcode(
@@ -45,10 +48,7 @@ export async function lookupBarcode(
 
   let product: Record<string, unknown> | null = null;
   if (fakeExternals()) {
-    product =
-      code === FAKE_KNOWN_BARCODE
-        ? { product_name: "Café en grains Sidamo", categories_tags: ["en:coffees"] }
-        : null;
+    product = code === FAKE_KNOWN_BARCODE ? fakes.registryProduct : null;
   } else {
     try {
       const res = await fetch(
@@ -58,31 +58,28 @@ export async function lookupBarcode(
       const body = (await res.json()) as { status?: number; product?: Record<string, unknown> };
       product = body.status === 1 && body.product ? body.product : null;
     } catch {
-      return {
-        ok: false,
-        error: "Le registre ne répond pas. Réessaie ou prends le paquet en photo.",
-        fallback: "photo",
-      };
+      return { ok: false, error: "registryDown", fallback: "photo" };
     }
   }
 
   if (!product) {
-    return { ok: false, error: "Ce code n’est pas dans le registre.", fallback: "photo" };
+    return { ok: false, error: "notInRegistry", fallback: "photo" };
   }
   const categories = (product.categories_tags as string[] | undefined) ?? [];
+  // Category tags are language-prefixed identifiers: "en:coffees", "fr:cafes-en-grains"…
   if (!categories.some((c) => /coffee|caf[eé]/i.test(c))) {
-    return { ok: false, error: "Ce produit n’est pas un café.", fallback: "photo" };
+    return { ok: false, error: "notACoffee", fallback: "photo" };
   }
 
   const reading = (await takeCaptureCall("registry"))
     ? await normaliseRegistryRecord(product)
-    : ({ ok: false, error: "limit" } as const);
+    : ({ ok: false, error: "captureLimit" } as const);
   if (reading.ok) {
     return { ok: true, value: bagToDraft(reading.value, { barcode: code, source: "registry" }) };
   }
 
   // No Claude: map the record's fields as they are; the manual form fills the gaps.
-  const name = String(product.product_name_fr ?? product.product_name ?? "").trim();
+  const name = String(product[`product_name_${LOCALE}`] ?? product.product_name ?? "").trim();
   return {
     ok: true,
     value: bagToDraft(

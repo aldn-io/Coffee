@@ -1,23 +1,24 @@
 import type { Metadata } from "next";
+import { t } from "@/i18n";
 import { PillButton } from "@/components/Buttons";
 import { MessageScreen } from "@/components/MessageScreen";
 import { BACK } from "@/lib/transitions";
 
-export const metadata: Metadata = { title: "Introuvable — Ma caféothèque" };
+export const metadata: Metadata = { title: t.titles.notFound };
 
 /** A bad link, or a recipe that is gone (or someone's private draft). */
 export default function NotFound() {
   return (
     <MessageScreen
-      label="ERREUR 404"
-      title="Introuvable"
+      label={t.screens.notFoundLabel}
+      title={t.screens.notFoundHeading}
       actions={
         <PillButton variant="ink" href="/" transitionTypes={BACK}>
-          Retour au cadran
+          {t.screens.backToDial}
         </PillButton>
       }
     >
-      Cette page n’existe pas, ou cette partition n’est plus sur la portée.
+      {t.screens.notFoundBody}
     </MessageScreen>
   );
 }

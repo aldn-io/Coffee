@@ -11,7 +11,7 @@ describe("fitVar", () => {
   });
 
   it("only needs the longest word to fit when the title may wrap", () => {
-    expect(fit("Allongé vanille", { wrap: true })).toBe("calc((min(100vw, 430px) - 40px) / 3.22)");
+    expect(fit("Vanilla cortado", { wrap: true })).toBe("calc((min(100vw, 430px) - 40px) / 3.22)");
   });
 
   it("takes a custom width", () => {

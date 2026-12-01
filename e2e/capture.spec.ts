@@ -4,9 +4,10 @@ import { SEED_USERS } from "../scripts/seed-ids";
 import { newAccount, sessionFor } from "./accounts";
 import { expectLabel, typeBarcode, uploadPhoto } from "./capture-helpers";
 import { KNOWN_BARCODE } from "./routes";
+import { fakes, fill, plural, t } from "./text";
 
 /**
- * P4: L'étiquette (CODE / PHOTO / MANUEL) and Le cartel, end to end, as Lou: a brand-new
+ * P4: adding a coffee (code / photo / manual) and equipment, end to end, as Lou: a brand-new
  * account for each browser project and run, so projects running side by side never share a
  * collection. The barcode registry and Claude answer with fixed data (CAPTURE_FAKE).
  * Serial: each step builds on Lou's collection from the one before.
@@ -24,7 +25,7 @@ test.use({
 
 test("a new account starts with an empty dial", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Vide");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.dial.emptyTitle);
 });
 
 test("CODE: bad and unknown barcodes say so, a known one prints and goes on the dial", async ({
@@ -32,28 +33,30 @@ test("CODE: bad and unknown barcodes say so, a known one prints and goes on the 
 }) => {
   await typeBarcode(page, "4006381333932"); // wrong check digit
   await expect(page.getByRole("alert").filter({ hasText: "code-barres" })).toHaveText(
-    "Ce code-barres n’est pas valide.",
+    t.errors.barcodeInvalid,
   );
 
   await typeBarcode(page, "036000291452"); // valid UPC-A, not in the fake registry
-  await expect(page.getByText("Ce code n’est pas dans le registre.")).toBeVisible();
+  await expect(page.getByText(t.errors.notInRegistry)).toBeVisible();
 
   await typeBarcode(page, KNOWN_BARCODE);
-  await expectLabel(page, "TROUVÉ DANS LE REGISTRE");
-  await expectLabel(page, "Huila");
-  await expectLabel(page, "N° 01");
+  await expectLabel(page, t.addCoffee.source.registry);
+  await expectLabel(page, fakes.registry.region);
+  await expectLabel(page, fill(t.common.number, { num: "01" }));
 
-  await page.getByRole("button", { name: "Ranger dans ma caféothèque" }).click();
+  await page.getByRole("button", { name: t.addCoffee.store }).click();
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Huila");
-  await expect(page.locator("[data-marker]")).toHaveCount(1);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(fakes.registry.region);
+  await expect(page.locator("[data-marker]:visible")).toHaveCount(1);
 });
 
 test("the added coffee comes with a private starter recipe", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Lire la partition" }).click();
-  await expect(page.getByText(/^Écrite par Lou/)).toBeVisible();
-  await expect(page.getByText("3 ÉTAPES")).toBeVisible();
+  await page.getByRole("link", { name: t.dial.readRecipe }).click();
+  await expect(
+    page.getByText(new RegExp(`^${fill(t.recipe.byline, { author: "Lou" })}`)),
+  ).toBeVisible();
+  await expect(page.getByText(plural(t.recipe.steps, 3))).toBeVisible();
 
   // Nobody else sees a starter recipe: it is a draft until Lou publishes her own.
   const recipeId = page.url().split("/").pop()!;
@@ -74,87 +77,95 @@ test("the added coffee comes with a private starter recipe", async ({ page }) =>
   expect(data).toEqual([]);
 });
 
-test("Mes partitions shows the starter recipe as a draft", async ({ page }) => {
-  await page.goto("/partitions");
+test("My recipes shows the starter recipe as a draft", async ({ page }) => {
+  await page.goto("/recipes");
   await expect(page.getByRole("listitem")).toHaveCount(1);
-  await expect(page.getByRole("listitem")).toContainText("Huila");
-  await expect(page.getByRole("listitem")).toContainText("BROUILLON");
+  await expect(page.getByRole("listitem")).toContainText(fakes.registry.region);
+  await expect(page.getByRole("listitem")).toContainText(t.common.draft);
 });
 
 test("scanning a coffee already in the collection does not add it twice", async ({ page }) => {
   await typeBarcode(page, KNOWN_BARCODE);
-  await expectLabel(page, "Huila");
-  await page.getByRole("button", { name: "Ranger dans ma caféothèque" }).click();
+  await expectLabel(page, fakes.registry.region);
+  await page.getByRole("button", { name: t.addCoffee.store }).click();
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.locator("[data-marker]")).toHaveCount(1);
+  await expect(page.locator("[data-marker]:visible")).toHaveCount(1);
 });
 
 test("PHOTO: Claude reads the bag, the reading can be corrected by hand", async ({ page }) => {
-  await page.goto("/ajouter");
-  await page.getByRole("button", { name: "PHOTO", exact: true }).click();
+  await page.goto("/add");
+  await page.getByRole("button", { name: t.addCoffee.modes.photo, exact: true }).click();
   await uploadPhoto(page);
-  await expectLabel(page, "LU SUR LE PAQUET");
-  await expectLabel(page, "Sidamo");
+  await expectLabel(page, t.addCoffee.source.photo);
+  await expectLabel(page, fakes.bag.region);
 
-  await page.getByRole("button", { name: "Ce n’est pas ça ? Corriger à la main" }).click();
-  await expect(page.getByLabel("ORIGINE")).toHaveValue("Sidamo");
-  await page.getByLabel("ORIGINE").fill("Sidamo Bensa");
-  await expectLabel(page, "SAISI À LA MAIN");
+  await page.getByRole("button", { name: t.addCoffee.correct }).click();
+  await expect(page.getByLabel(t.addCoffee.fields.origin)).toHaveValue(fakes.bag.region);
+  await page.getByLabel(t.addCoffee.fields.origin).fill("Sidamo Bensa");
+  await expectLabel(page, t.addCoffee.source.manual);
   await expectLabel(page, "Sidamo Bensa");
 
-  await page.getByRole("button", { name: "Ranger dans ma caféothèque" }).click();
+  await page.getByRole("button", { name: t.addCoffee.store }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sidamo Bensa");
-  await expect(page.locator("[data-marker]")).toHaveCount(2);
+  await expect(page.locator("[data-marker]:visible")).toHaveCount(2);
 });
 
 test("MANUEL: the label prints once origin and country are filled", async ({ page }) => {
-  await page.goto("/ajouter");
-  await page.getByRole("button", { name: "MANUEL", exact: true }).click();
-  const store = page.getByRole("button", { name: "Ranger dans ma caféothèque" });
+  await page.goto("/add");
+  await page.getByRole("button", { name: t.addCoffee.modes.manual, exact: true }).click();
+  const store = page.getByRole("button", { name: t.addCoffee.store });
   await expect(store).toBeDisabled();
 
-  await page.getByLabel("ORIGINE").fill("Cerrado Mineiro");
+  await page.getByLabel(t.addCoffee.fields.origin).fill("Cerrado Mineiro");
   await expect(page.getByRole("article")).toHaveCount(0);
-  await page.getByLabel("PAYS").fill("Brésil");
-  await page.getByLabel("TORRÉFACTION").selectOption("foncée");
-  await expectLabel(page, "Brésil · torréfacteur inconnu");
+  await page.getByLabel(t.addCoffee.fields.country).fill("Brazil");
+  await page.getByLabel(t.addCoffee.fields.roast).selectOption("dark");
+  await expectLabel(page, `Brazil · ${t.addCoffee.unknownRoaster}`);
   await expect(store).toBeEnabled();
 
   await store.click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cerrado Mineiro");
-  await expect(page.locator("[data-marker]")).toHaveCount(3);
+  await expect(page.locator("[data-marker]:visible")).toHaveCount(3);
 });
 
-test("Le cartel: Claude names the appliance, a correction goes on the shelf", async ({ page }) => {
-  await page.goto("/comptoir/ajouter");
+test("The equipment card: Claude names the appliance, a correction goes on the shelf", async ({
+  page,
+}) => {
+  await page.goto("/profile/add");
   await uploadPhoto(page);
   const card = page.getByRole("article");
-  await expect(card).toContainText("01 — MOULIN");
-  await expect(card).toContainText("0–50, repères tous les 10");
+  await expect(card).toContainText(
+    fill(t.addEquipment.caption, { slot: "01", type: t.equipment.types.grinder }),
+  );
+  await expect(card).toContainText(fill(t.equipment.scale, { min: 0, max: 50, every: 10 }));
 
-  await page.getByRole("button", { name: "Ce n’est pas ça ? Corriger à la main" }).click();
-  await page.getByLabel("Marque").fill("Comandante");
-  await page.getByLabel("Modèle").fill("C40");
-  await page.getByRole("button", { name: "Poser sur mon comptoir" }).click();
+  await page.getByRole("button", { name: t.addCoffee.correct }).click();
+  await page.getByLabel(t.addEquipment.brand).fill("Comandante");
+  await page.getByLabel(t.addEquipment.model).fill("C40");
+  await page.getByRole("button", { name: t.addEquipment.place }).click();
 
-  await expect(page).toHaveURL(/\/comptoir$/);
-  const shelf = page.getByRole("list", { name: "Mon matériel" });
-  await expect(shelf).toContainText("01 — MOULIN");
+  await expect(page).toHaveURL(/\/profile$/);
+  const shelf = page.getByRole("list", { name: t.profile.shelf });
+  await expect(shelf).toContainText(
+    fill(t.addEquipment.caption, { slot: "01", type: t.equipment.types.grinder }),
+  );
   await expect(shelf).toContainText("Comandante C40");
-  await expect(shelf).toContainText("02 — LIBRE");
+  await expect(shelf).toContainText(fill(t.profile.free, { slot: "02" }));
 });
 
-test("Le cartel without a photo: typed by hand", async ({ page }) => {
-  await page.goto("/comptoir/ajouter");
-  await page.getByRole("button", { name: "Pas de photo ? Saisir à la main" }).click();
-  await page.getByLabel("Type").selectOption("machine");
-  await expect(page.getByText("Graduation du cadran")).toHaveCount(0);
-  const place = page.getByRole("button", { name: "Poser sur mon comptoir" });
+test("The equipment card without a photo: typed by hand", async ({ page }) => {
+  await page.goto("/profile/add");
+  await page.getByRole("button", { name: t.addEquipment.noPhoto }).click();
+  await page.getByLabel(t.addEquipment.type).selectOption("machine");
+  await expect(page.getByText(t.addEquipment.scaleLegend)).toHaveCount(0);
+  const place = page.getByRole("button", { name: t.addEquipment.place });
   await expect(place).toBeDisabled();
-  await page.getByLabel("Modèle").fill("Bambino");
+  await page.getByLabel(t.addEquipment.model).fill("Bambino");
   await place.click();
-  await expect(page).toHaveURL(/\/comptoir$/);
-  await expect(page.getByRole("list", { name: "Mon matériel" })).toContainText("02 — MACHINE");
+  await expect(page).toHaveURL(/\/profile$/);
+  await expect(page.getByRole("list", { name: t.profile.shelf })).toContainText(
+    fill(t.addEquipment.caption, { slot: "02", type: t.equipment.types.machine }),
+  );
 });

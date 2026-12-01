@@ -1,16 +1,11 @@
 import type { EquipmentType, GrindScale } from "@/data/types";
+import { fill, t } from "@/i18n";
 
-/** Caption words on Le comptoir and Le cartel (« 02 — MOULIN »). */
-export const TYPE_LABEL: Record<EquipmentType, string> = {
-  machine: "MACHINE",
-  grinder: "MOULIN",
-  scale: "BALANCE",
-  kettle: "BOUILLOIRE",
-  other: "APPAREIL",
-};
+/** Caption word for an appliance type, on the counter and the equipment card ("02 — GRINDER"). */
+export const TYPE_LABEL: Record<EquipmentType, string> = t.equipment.types;
 
-/** Graduation row: « 0–50, repères tous les 10 ». */
+/** Graduation row: "0–50, marks every 10". */
 export function formatScale(s: GrindScale | null | undefined): string {
-  if (!s) return "à régler";
-  return `${s.min}–${s.max}, repères tous les ${s.majorEvery}`;
+  if (!s) return t.equipment.scaleUnset;
+  return fill(t.equipment.scale, { min: s.min, max: s.max, every: s.majorEvery });
 }

@@ -3,38 +3,39 @@ import { createClient } from "@supabase/supabase-js";
 import { admin, newAccount, signInPath } from "./accounts";
 import { uploadPhoto } from "./capture-helpers";
 import { SIGNED_OUT } from "./routes";
+import { fill, t } from "./text";
 
-/** P5: error screens, « Mes partitions », the Claude call ceiling, headers and the manifest. */
+/** P5: error screens, my recipes, the Claude call ceiling, headers and the manifest. */
 
-test("a bad link shows Introuvable, with a way back to the dial", async ({ page }) => {
+test("a bad link shows the not-found screen, with a way back to the dial", async ({ page }) => {
   const res = await page.goto("/cette-page-n-existe-pas");
   expect(res?.status()).toBe(404);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Introuvable");
-  await page.getByRole("link", { name: "Retour au cadran" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.screens.notFoundHeading);
+  await page.getByRole("link", { name: t.screens.backToDial }).click();
   await expect(page).toHaveURL(/\/$/);
 });
 
-test("a recipe that does not exist is Introuvable too", async ({ page }) => {
-  await page.goto("/partition/00000000-0000-4000-8000-000000000000");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Introuvable");
+test("a recipe that does not exist is not found either", async ({ page }) => {
+  await page.goto("/recipe/00000000-0000-4000-8000-000000000000");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.screens.notFoundHeading);
 });
 
-test("Mes partitions lists every recipe I wrote and opens them", async ({ page }) => {
-  await page.goto("/comptoir");
-  const row = page.getByRole("link", { name: /Mes partitions/ });
+test("My recipes lists every recipe I wrote and opens them", async ({ page }) => {
+  await page.goto("/profile");
+  const row = page.getByRole("link", { name: new RegExp(t.profile.myRecipes) });
   const count = Number(/(\d+)/.exec((await row.textContent()) ?? "")?.[1]);
   expect(count).toBeGreaterThan(0);
   await row.click();
 
-  await expect(page).toHaveURL(/\/partitions$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Partitions");
-  await expect(page.getByText(`${count} PARTITIONS`, { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/recipes$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.recipes.heading);
+  await expect(page.getByText(fill(t.recipes.count, { n: count }), { exact: true })).toBeVisible();
   const recipes = page.getByRole("listitem").getByRole("link");
   await expect(recipes).toHaveCount(count);
 
   await recipes.first().click();
-  await expect(page).toHaveURL(/\/partition\/[0-9a-f-]{36}$/);
-  await expect(page.getByRole("link", { name: "Jouer la partition" })).toBeVisible();
+  await expect(page).toHaveURL(/\/recipe\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole("link", { name: t.recipe.play })).toBeVisible();
 });
 
 test("past 30 Claude calls in an hour, photos are refused and the form opens", async ({ page }) => {
@@ -59,17 +60,17 @@ test("past 30 Claude calls in an hour, photos are refused and the form opens", a
   expect((await max.from("capture_calls").select("id")).error).not.toBeNull();
 
   // In the app: the photo is refused with a French message, and the form opens.
-  await page.goto(await signInPath(email, "/comptoir/ajouter"));
-  await expect(page).toHaveURL(/\/comptoir\/ajouter$/);
+  await page.goto(await signInPath(email, "/profile/add"));
+  await expect(page).toHaveURL(/\/profile\/add$/);
   await uploadPhoto(page);
-  await expect(page.getByText(/Beaucoup de lectures en une heure/)).toBeVisible();
-  await expect(page.getByLabel("Modèle")).toBeVisible();
+  await expect(page.getByText(t.errors.captureLimit)).toBeVisible();
+  await expect(page.getByLabel(t.addEquipment.model)).toBeVisible();
 });
 
 test("a photo the browser cannot read, or a server that never answers, says so", async ({
   page,
 }) => {
-  await page.goto("/comptoir/ajouter");
+  await page.goto("/profile/add");
   const input = page.locator("input[type=file]");
   await expect(input).toBeEnabled();
   await input.setInputFiles({
@@ -78,22 +79,22 @@ test("a photo the browser cannot read, or a server that never answers, says so",
     buffer: Buffer.from("not an image"),
   });
   const alert = page.getByRole("alert").filter({ hasText: /\S/ });
-  await expect(alert).toHaveText("Cette photo n’a pas pu être lue. Essaie une autre photo.");
+  await expect(alert).toHaveText(t.errors.photoUnreadable);
 
   // Server Actions post to the page itself: drop them, as a lost connection would.
-  await page.route("**/comptoir/ajouter", (route) =>
+  await page.route("**/profile/add", (route) =>
     route.request().method() === "POST" ? route.abort() : route.continue(),
   );
   await uploadPhoto(page);
-  await expect(alert).toHaveText("Pas de réponse du serveur. Vérifie la connexion, puis réessaie.");
-  await expect(page.getByText("Prendre l’appareil en photo")).toBeVisible();
+  await expect(alert).toHaveText(t.errors.noAnswer);
+  await expect(page.getByText(t.addEquipment.takePhoto)).toBeVisible();
 });
 
 test.describe("signed out", () => {
   test.use(SIGNED_OUT);
 
   test("security headers are on every response", async ({ request }) => {
-    const res = await request.get("/connexion");
+    const res = await request.get("/sign-in");
     const h = res.headers();
     expect(h["x-content-type-options"]).toBe("nosniff");
     expect(h["x-frame-options"]).toBe("DENY");
@@ -109,7 +110,11 @@ test.describe("signed out", () => {
     const res = await request.get("/manifest.webmanifest");
     expect(res.ok()).toBe(true);
     const manifest = await res.json();
-    expect(manifest).toMatchObject({ name: "Ma caféothèque", display: "standalone", lang: "fr" });
+    expect(manifest).toMatchObject({
+      name: t.meta.appName,
+      display: "standalone",
+      lang: t.meta.languageTag,
+    });
     for (const icon of manifest.icons as { src: string }[]) {
       const img = await request.get(icon.src);
       expect(img.headers()["content-type"], icon.src).toBe("image/png");

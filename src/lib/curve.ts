@@ -1,8 +1,9 @@
 /**
- * La partition: extraction curve (cup weight against time), drawn as an SVG.
+ * Recipe sheet: extraction curve (cup weight against time), drawn as an SVG.
  * Illustrative, not measured: a flat pre-infusion, then an ease-in rise to the yield.
  * Proportions are taken from the mockup so that 8 s / 28 s / 36 g reproduce it exactly.
  */
+import { fill, t } from "@/i18n";
 
 export interface CurveInput {
   preinfusionS: number;
@@ -68,14 +69,16 @@ export function extractionCurve({
       : `M0 ${startY}C${c1.x} ${c1.y} ${c2.x} ${c2.y} ${endX} ${TOP_Y}`;
 
   const gridX: number[] = [];
-  const tickLabels: CurveGeometry["tickLabels"] = [{ x: 0, text: "0 s", anchor: "start" }];
+  const tickLabels: CurveGeometry["tickLabels"] = [
+    { x: 0, text: fill(t.units.seconds, { value: 0 }), anchor: "start" },
+  ];
   for (let t = step; t <= xMax; t += step) {
     const x = r1(t * sx);
     gridX.push(x);
     tickLabels.push({ x, text: String(t), anchor: "middle" });
   }
 
-  const yieldText = `${yieldG} g`;
+  const yieldText = fill(t.units.grams, { value: yieldG });
 
   return {
     width: W,
@@ -91,7 +94,7 @@ export function extractionCurve({
     tickLabels,
     ariaLabel:
       preinfusionS > 0
-        ? `Courbe d’extraction : préinfusion jusqu’à ${preinfusionS} secondes, puis la tasse monte jusqu’à ${yieldG} grammes à ${timeS} secondes`
-        : `Courbe d’extraction : la tasse monte jusqu’à ${yieldG} grammes à ${timeS} secondes`,
+        ? fill(t.curve.labelPreinfusion, { pre: preinfusionS, yield: yieldG, time: timeS })
+        : fill(t.curve.label, { yield: yieldG, time: timeS }),
   };
 }

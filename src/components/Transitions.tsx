@@ -4,9 +4,9 @@ import { useEffect, ViewTransition, type ReactNode } from "react";
 import { pageSlide } from "@/lib/transitions";
 
 /** Page-level directional slide (forward / back). Untyped navigations do not slide. */
-export function PageSlide({ children }: { children: ReactNode }) {
+export function PageSlide({ children, name }: { children: ReactNode; name?: string }) {
   return (
-    <ViewTransition enter={pageSlide.enter} exit={pageSlide.exit} default="none">
+    <ViewTransition name={name} enter={pageSlide.enter} exit={pageSlide.exit} default="none">
       {children}
     </ViewTransition>
   );

@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { MessageScreen } from "@/components/MessageScreen";
 import "./globals.css";
+import { LOCALE, t } from "@/i18n";
 
 /**
  * The root layout itself failed: this replaces it, so it brings its own <html> and styles
@@ -14,12 +15,12 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
   }, [error]);
 
   return (
-    <html lang="fr">
+    <html lang={LOCALE}>
       <body>
-        <title>Erreur — Ma caféothèque</title>
+        <title>{t.titles.error}</title>
         <MessageScreen
-          label="ERREUR"
-          title="Renversé"
+          label={t.screens.errorLabel}
+          title={t.screens.errorHeading}
           actions={
             <button
               type="button"
@@ -34,11 +35,11 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
                 fontSize: 16,
               }}
             >
-              Réessayer
+              {t.screens.retry}
             </button>
           }
         >
-          L’application n’a pas pu démarrer. Réessaie dans un instant.
+          {t.screens.fatalBody}
         </MessageScreen>
       </body>
     </html>

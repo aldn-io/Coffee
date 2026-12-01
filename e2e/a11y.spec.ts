@@ -4,16 +4,17 @@ import { expect, test, type Page } from "@playwright/test";
 import { newAccount, signInPath } from "./accounts";
 import { expectLabel, typeBarcode, uploadPhoto } from "./capture-helpers";
 import { GUJI, GUJI_PLAY, GUJI_WRITE, SIGNED_OUT } from "./routes";
+import { fakes, t } from "./text";
 
 const routes = [
   "/",
   GUJI,
   GUJI_PLAY,
   GUJI_WRITE,
-  "/ajouter",
-  "/comptoir",
-  "/comptoir/ajouter",
-  "/partitions",
+  "/add",
+  "/profile",
+  "/profile/add",
+  "/recipes",
   "/cette-page-n-existe-pas",
 ];
 
@@ -50,34 +51,34 @@ test.describe("no axe violations", () => {
 });
 
 test.describe("no axe violations once something happened", () => {
-  test("L'étiquette: a coffee found in the registry", async ({ page }) => {
+  test("Add coffee: a coffee found in the registry", async ({ page }) => {
     await typeBarcode(page);
-    await expectLabel(page, "Huila");
+    await expectLabel(page, fakes.registry.region);
     await expectNoViolations(page);
   });
 
-  test("L'étiquette: MANUEL, empty form", async ({ page }) => {
-    await page.goto("/ajouter");
-    await page.getByRole("button", { name: "MANUEL", exact: true }).click();
-    await page.getByRole("button", { name: "Ranger dans ma caféothèque" }).waitFor();
+  test("Add coffee: manual, empty form", async ({ page }) => {
+    await page.goto("/add");
+    await page.getByRole("button", { name: t.addCoffee.modes.manual, exact: true }).click();
+    await page.getByRole("button", { name: t.addCoffee.store }).waitFor();
     await expectNoViolations(page);
   });
 
-  test("L'étiquette: PHOTO, read from the bag", async ({ page }) => {
-    await page.goto("/ajouter");
-    await page.getByRole("button", { name: "PHOTO", exact: true }).click();
+  test("Add coffee: photo, read from the bag", async ({ page }) => {
+    await page.goto("/add");
+    await page.getByRole("button", { name: t.addCoffee.modes.photo, exact: true }).click();
     await expectNoViolations(page);
     await uploadPhoto(page);
-    await expectLabel(page, "LU SUR LE PAQUET");
+    await expectLabel(page, t.addCoffee.source.photo);
     await expectNoViolations(page);
   });
 
-  test("Le cartel: identified, then by hand", async ({ page }) => {
-    await page.goto("/comptoir/ajouter");
+  test("Equipment card: identified, then by hand", async ({ page }) => {
+    await page.goto("/profile/add");
     await uploadPhoto(page);
-    await expect(page.getByRole("button", { name: "Poser sur mon comptoir" })).toBeEnabled();
+    await expect(page.getByRole("button", { name: t.addEquipment.place })).toBeEnabled();
     await expectNoViolations(page);
-    await page.getByRole("button", { name: /Corriger à la main/ }).click();
+    await page.getByRole("button", { name: t.addEquipment.correct }).click();
     await expectNoViolations(page);
   });
 });
@@ -85,22 +86,24 @@ test.describe("no axe violations once something happened", () => {
 test.describe("no axe violations, signed out", () => {
   test.use(SIGNED_OUT);
 
-  test("La connexion: both steps", async ({ page }) => {
-    await page.goto("/connexion");
+  test("Sign-in: both steps", async ({ page }) => {
+    await page.goto("/sign-in");
     await page.locator("h1").waitFor();
     await expectNoViolations(page);
 
-    await page.getByLabel("E-MAIL").fill(`e2e-a11y-${randomUUID().slice(0, 8)}@cafeotheque.test`);
-    await page.getByRole("button", { name: "Recevoir un lien" }).click();
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ta boîte mail");
+    await page
+      .getByLabel(t.signIn.email)
+      .fill(`e2e-a11y-${randomUUID().slice(0, 8)}@cafeotheque.test`);
+    await page.getByRole("button", { name: t.signIn.send }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.signIn.mailbox);
     await expectNoViolations(page);
   });
 
-  test("La bienvenue: a first sign-in asks for a first name", async ({ page }) => {
+  test("Welcome: a first sign-in asks for a first name", async ({ page }) => {
     // A brand-new account, no first name yet.
     const { email } = await newAccount("a11y");
     await page.goto(await signInPath(email));
-    await expect(page).toHaveURL(/\/bienvenue$/);
+    await expect(page).toHaveURL(/\/welcome$/);
     await page.locator("h1").waitFor();
     await expectNoViolations(page);
   });

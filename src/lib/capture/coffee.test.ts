@@ -19,9 +19,9 @@ describe("capture helpers", () => {
     const reading = {
       is_coffee_bag: true,
       region: " Huila ",
-      country: "Colombie",
+      country: "Colombia",
       roaster: null,
-      roast: "moyenne" as const,
+      roast: "medium" as const,
       process: "",
       weight_g: 250,
       confidence: "high" as const,
@@ -36,7 +36,7 @@ describe("capture helpers", () => {
     const base = {
       is_coffee_appliance: true,
       type: "grinder" as const,
-      brand: "Marque",
+      brand: "Brand",
       model: "M54",
       kind: "meules plates 54 mm",
       usage: "espresso · filtre",

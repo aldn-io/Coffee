@@ -2,54 +2,59 @@ import { expect, test } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { coffeeId, recipeId, SEED_USERS } from "../scripts/seed-ids";
 import { ALLONGE, AS_CAMILLE, GUJI } from "./routes";
+import { fill, fixtures, matching, plural, t } from "./text";
 
 /**
- * P3 « done when »: two accounts see each other's published recipes,
+ * P3 "done when": two accounts see each other's published recipes,
  * never each other's equipment or collection.
  */
 
 test.describe("as Camille", () => {
   test.use(AS_CAMILLE);
 
-  test("reads Antonin's published recipe, with her own as « autres partitions »", async ({
+  test("reads Antonin's published recipe, with her own among the other recipes", async ({
     page,
   }) => {
     await page.goto(GUJI);
-    await expect(page.getByText("Écrite par Antonin")).toBeVisible();
-    const tickets = page.getByRole("region", { name: /AUTRES PARTITIONS/ }).getByRole("link");
+    await expect(page.getByText(fill(t.recipe.byline, { author: "Antonin" }))).toBeVisible();
+    const tickets = page.getByRole("region", { name: matching(t.recipe.others) }).getByRole("link");
     await expect(tickets).toHaveCount(3);
-    await expect(tickets.first()).toContainText("PAR CAMILLE");
+    await expect(tickets.first()).toContainText(fill(t.common.by, { author: "CAMILLE" }));
   });
 
   test("sees only her own shelf and collection", async ({ page }) => {
-    await page.goto("/comptoir");
+    await page.goto("/profile");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Camille");
     await expect(page.getByText("C40")).toBeVisible();
     await expect(page.getByText("Bambino Plus")).toHaveCount(0);
 
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Guji");
-    await expect(page.locator("[data-marker]")).toHaveCount(1); // Antonin has 4
+    await expect(page.locator("[data-marker]:visible")).toHaveCount(1); // Antonin has 4
   });
 
   test("publishes a recipe that Antonin then sees", async ({ page, browser }) => {
     // Unique per run: both browser projects (and retries) publish into the same database.
     const title = `Nyeri ${Date.now().toString(36)}`;
-    await page.goto(`/partition/${recipeId("nyeri-1")}/ecrire`);
-    await page.getByLabel("TITRE").fill(title);
-    await page.getByRole("button", { name: "+ EXTRA" }).click();
-    await page.keyboard.type("Un carré de chocolat");
-    await page.getByRole("button", { name: "Publier pour tout le monde" }).click();
+    await page.goto(`/recipe/${recipeId("nyeri-1")}/edit`);
+    await page.getByLabel(t.edit.titleLabel).fill(title);
+    await page.getByRole("button", { name: t.edit.addExtra }).click();
+    await page.keyboard.type("A square of chocolate");
+    await page.getByRole("button", { name: t.edit.publish }).click();
 
-    await expect(page).toHaveURL(/\/partition\/[0-9a-f-]{36}$/);
+    await expect(page).toHaveURL(/\/recipe\/[0-9a-f-]{36}$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
-    await expect(page.getByText("Écrite par Camille · Comandante C40")).toBeVisible();
-    await expect(page.getByText(/PARTITION N° \d\d/)).toBeVisible();
-    await expect(page.getByText("4 ÉTAPES · 1 EXTRA")).toBeVisible();
+    await expect(
+      page.getByText(`${fill(t.recipe.byline, { author: "Camille" })} · Comandante C40`),
+    ).toBeVisible();
+    await expect(page.getByText(matching(t.recipe.number))).toBeVisible();
+    await expect(
+      page.getByText(`${plural(t.recipe.steps, 4)} · ${plural(t.recipe.extras, 1)}`),
+    ).toBeVisible();
 
     const antonin = await browser.newContext({ storageState: "e2e/.auth/antonin.json" });
     const other = await antonin.newPage();
-    await other.goto(`/partition/${recipeId("nyeri-1")}`);
+    await other.goto(`/recipe/${recipeId("nyeri-1")}`);
     await expect(
       other.getByRole("link", { name: new RegExp(`${title}.*PAR CAMILLE`) }),
     ).toBeVisible();
@@ -97,11 +102,14 @@ test.describe("row level security, straight against the API", () => {
     // Nor sign a recipe as someone else.
     const { data: signed } = await camille
       .from("recipes")
-      .update({ author_name: "Antonin", title: "Volé" })
+      .update({ author_name: "Antonin", title: "Stolen" })
       .eq("id", recipeId("guji-2")) // her own
       .select("author_name, title");
-    expect(signed).toEqual([{ author_name: "Camille", title: "Volé" }]);
-    await camille.from("recipes").update({ title: "Allongé vanille" }).eq("id", recipeId("guji-2"));
+    expect(signed).toEqual([{ author_name: "Camille", title: "Stolen" }]);
+    await camille
+      .from("recipes")
+      .update({ title: fixtures.recipes.find((r) => r.id === "guji-2")?.title })
+      .eq("id", recipeId("guji-2"));
 
     // Signed-out visitors read nothing at all.
     const anon = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
@@ -113,9 +121,9 @@ test.describe("row level security, straight against the API", () => {
 });
 
 test("Antonin's own screens are untouched by Camille's data", async ({ page }) => {
-  await page.goto("/comptoir");
+  await page.goto("/profile");
   await expect(page.getByText("Bambino Plus")).toBeVisible();
   await expect(page.getByText("C40")).toHaveCount(0);
   await page.goto(ALLONGE);
-  await expect(page.getByText("Écrite par Camille")).toBeVisible();
+  await expect(page.getByText(fill(t.recipe.byline, { author: "Camille" }))).toBeVisible();
 });

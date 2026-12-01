@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { t } from "@/i18n";
 import { PillButton } from "@/components/Buttons";
 import { MessageScreen } from "@/components/MessageScreen";
 import { BACK } from "@/lib/transitions";
@@ -13,20 +14,20 @@ export default function ScreenError({ error, retry }: { error: unknown; retry: (
 
   return (
     <MessageScreen
-      label="ERREUR"
-      title="Renversé"
+      label={t.screens.errorLabel}
+      title={t.screens.errorHeading}
       actions={
         <>
           <PillButton variant="ink" onClick={() => retry()}>
-            Réessayer
+            {t.screens.retry}
           </PillButton>
           <PillButton variant="outline" href="/" transitionTypes={BACK}>
-            Retour au cadran
+            {t.screens.backToDial}
           </PillButton>
         </>
       }
     >
-      Quelque chose s’est mal passé en préparant cet écran. Réessaie dans un instant.
+      {t.screens.errorBody}
     </MessageScreen>
   );
 }

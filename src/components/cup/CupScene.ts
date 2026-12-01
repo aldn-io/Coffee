@@ -1,5 +1,5 @@
 /**
- * The procedural 3D cup of « Jouer la partition » (handoff § 3D cup), ported from the mockup's
+ * The procedural 3D cup of the guided mode (handoff § 3D cup), ported from the mockup's
  * three r149 UMD script to the current `three` package.
  *
  * Changes from the mockup:

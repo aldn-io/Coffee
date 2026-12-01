@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 
 /**
  * Baseline hardening for every response. No script CSP: Next's inline bootstrap
@@ -18,13 +19,27 @@ const securityHeaders = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
 ];
 
-const nextConfig: NextConfig = {
-  cacheComponents: true,
-  partialPrefetching: true,
-  poweredByHeader: false,
-  async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
-  },
-};
+/**
+ * Trying the dev server on a phone through a Cloudflare quick tunnel
+ * (`cloudflared tunnel --url http://localhost:3000`). The tunnel forwards `Host: localhost:3000`
+ * while the browser is on *.trycloudflare.com, so without these `next dev` refuses its
+ * live-reload socket (the page never becomes interactive: every link reloads the page, no
+ * transitions) and Server Actions are rejected as cross-origin. Development server only.
+ */
+const DEV_TUNNELS = ["*.trycloudflare.com"];
 
-export default nextConfig;
+export default function config(phase: string): NextConfig {
+  const dev = phase === PHASE_DEVELOPMENT_SERVER;
+  return {
+    cacheComponents: true,
+    partialPrefetching: true,
+    poweredByHeader: false,
+    async headers() {
+      return [{ source: "/:path*", headers: securityHeaders }];
+    },
+    ...(dev && {
+      allowedDevOrigins: DEV_TUNNELS,
+      experimental: { serverActions: { allowedOrigins: DEV_TUNNELS } },
+    }),
+  };
+}

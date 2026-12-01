@@ -1,12 +1,13 @@
 import type { MetadataRoute } from "next";
+import { t } from "@/i18n";
 
 /** Install on a phone's home screen: opens on the dial, full screen, paper-coloured. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Ma caféothèque",
-    short_name: "Caféothèque",
-    description: "Mes cafés, mes partitions, mon comptoir.",
-    lang: "fr",
+    name: t.meta.appName,
+    short_name: t.meta.shortName,
+    description: t.meta.description,
+    lang: t.meta.languageTag,
     start_url: "/",
     scope: "/",
     display: "standalone",

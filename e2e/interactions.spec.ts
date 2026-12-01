@@ -2,55 +2,115 @@ import { expect, test } from "@playwright/test";
 import { recipeId } from "../scripts/seed-ids";
 import { typeBarcode } from "./capture-helpers";
 import { GUJI, GUJI_PLAY, GUJI_WRITE } from "./routes";
+import { formatRatio } from "../src/lib/format";
+import { fill, matching, t } from "./text";
 
-test.describe("Le cadran", () => {
+test.describe("The dial", () => {
   test("arrows, keyboard and markers change the coffee", async ({ page }) => {
     await page.goto("/");
     const title = page.getByRole("heading", { level: 1 });
     await expect(title).toHaveText("Guji");
 
-    await page.getByRole("button", { name: "Café suivant" }).click();
+    await page.getByRole("button", { name: t.dial.next }).click();
     await expect(title).toHaveText("Nyeri");
 
-    await page.getByRole("button", { name: /^NY, choisir Nyeri/ }).focus();
+    await page
+      .getByRole("button", { name: fill(t.dial.marker, { code: "NY", region: "Nyeri" }) })
+      .focus();
     await page.keyboard.press("ArrowLeft");
     await expect(title).toHaveText("Guji");
-    await expect(page.getByRole("button", { name: /^GU, choisir Guji/ })).toBeFocused();
+    await expect(
+      page.getByRole("button", { name: fill(t.dial.marker, { code: "GU", region: "Guji" }) }),
+    ).toBeFocused();
 
-    await page.getByRole("button", { name: /^HU, choisir Huila/ }).click();
+    await page
+      .getByRole("button", { name: fill(t.dial.marker, { code: "HU", region: "Huila" }) })
+      .click();
     await expect(title).toHaveText("Huila");
   });
 
-  test("turning the dial by hand snaps to the nearest coffee", async ({ page }) => {
+  test("turning the dial clicks from coffee to coffee, in grind order", async ({ page }) => {
     await page.goto("/");
     const title = page.getByRole("heading", { level: 1 });
-    await expect(title).toHaveText("Guji"); // grind 14, dial at −98°
+    // One stop per coffee, by grind: Cerrado 9, Huila 11, Guji 14, Nyeri 18.
+    await expect(title).toHaveText("Guji");
 
-    // Drag right by 100 px: +35° → −63°, which is Cerrado's grind 9.
+    // Drag right by 150 px (≈ +52°, two stops of 26°): the coffee follows while turning.
     const box = (await page.locator("[data-dragging]").boundingBox())!;
     const y = box.y + 120;
     await page.mouse.move(195, y);
     await page.mouse.down();
-    for (let x = 195; x <= 295; x += 10) await page.mouse.move(x, y);
+    for (let x = 195; x <= 345; x += 10) await page.mouse.move(x, y);
     await expect(page.locator("[data-dragging='true']")).toHaveCount(1);
+    await expect(title).toHaveText("Cerrado");
     await page.mouse.up();
     await expect(title).toHaveText("Cerrado");
   });
 });
 
-test.describe("Jouer la partition", () => {
+test.describe("Lifting the dial", () => {
+  test("a short drag springs back; past the latch, letting go adds a coffee", async ({ page }) => {
+    await page.goto("/");
+    const title = page.getByRole("heading", { level: 1 });
+    await expect(title).toHaveText("Guji");
+    const restY = (await title.boundingBox())!.y;
+    const hint = page.getByRole("link", { name: t.dial.swipeUp });
+    const start = (await hint.boundingBox())!;
+    const x = start.x + start.width / 2;
+    const y = start.y + start.height / 2;
+    const drag = async (distance: number) => {
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      for (let d = 10; d <= distance; d += 10) await page.mouse.move(x, y - d);
+    };
+
+    // A short drag pulls the surface with the finger, then springs back.
+    await drag(70);
+    expect((await title.boundingBox())!.y).toBeLessThan(restY - 50);
+    await page.mouse.up();
+    await expect.poll(async () => (await title.boundingBox())!.y).toBeCloseTo(restY, 0);
+    await expect(page).toHaveURL(/\/$/);
+
+    // A long one latches (the hint says so), and letting go lifts to the add-coffee screen.
+    await drag(300);
+    await expect(page.getByRole("link", { name: t.dial.release })).toBeVisible();
+    await page.mouse.up();
+    await expect(page).toHaveURL(/\/add$/);
+    await expect(page.getByRole("button", { name: t.addCoffee.store })).toBeVisible();
+  });
+
+  test("dragging the add-coffee screen down drops it back onto the dial", async ({ page }) => {
+    await page.goto("/add");
+    const close = page.getByRole("link", { name: t.common.close });
+    await expect(close).toBeVisible();
+    const top = (await close.boundingBox())!;
+    // Start beside the close button, on the top bar.
+    const x = top.x + top.width + 120;
+    const y = top.y + top.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    for (let d = 10; d <= 300; d += 10) await page.mouse.move(x, y + d);
+    await page.mouse.up();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Guji");
+  });
+});
+
+test.describe("Guided mode", () => {
   test("scrolling moves the step, the light copy and the cup", async ({ page }) => {
     await page.goto(GUJI_PLAY);
     const list = page
-      .getByRole("region", { name: "Étapes de la partition" })
-      .or(page.locator('[aria-label="Étapes de la partition"]'));
-    await expect(page.getByText("1/5")).toBeVisible();
+      .getByRole("region", { name: t.play.list })
+      .or(page.locator(`[aria-label="${t.play.list}"]`));
+    await expect(page.getByText(fill(t.play.position, { current: 1, total: 5 }))).toBeVisible();
 
     await expect(async () => {
       await list.evaluate((el) => el.scrollTo({ top: 522 }));
-      await expect(page.getByText("3/5")).toBeVisible({ timeout: 300 });
+      await expect(page.getByText(fill(t.play.position, { current: 3, total: 5 }))).toBeVisible({
+        timeout: 300,
+      });
     }).toPass();
-    await expect(page.getByRole("img", { name: "Un fond de café dans la tasse" })).toBeVisible();
+    await expect(page.getByRole("img", { name: t.cup.bottom })).toBeVisible();
 
     const mirror = await page
       .locator("[class*=mirror]")
@@ -60,11 +120,13 @@ test.describe("Jouer la partition", () => {
 
   test("a scroll that stops between two steps settles on one", async ({ page }) => {
     await page.goto(GUJI_PLAY);
-    const list = page.locator('[aria-label="Étapes de la partition"]');
+    const list = page.locator(`[aria-label="${t.play.list}"]`);
     // Wait for hydration: the step counter follows the scroll once the handler is attached.
     await expect(async () => {
       await list.evaluate((el) => el.scrollTo({ top: 261 }));
-      await expect(page.getByText("2/5")).toBeVisible({ timeout: 300 });
+      await expect(page.getByText(fill(t.play.position, { current: 2, total: 5 }))).toBeVisible({
+        timeout: 300,
+      });
     }).toPass();
     await list.evaluate((el) => {
       el.style.scrollSnapType = "none"; // exercise the JS fallback, as on browsers without snap
@@ -76,41 +138,47 @@ test.describe("Jouer la partition", () => {
   });
 });
 
-test.describe("Écrire ma partition", () => {
+test.describe("Recipe editor", () => {
   test("adds, edits and reorders steps", async ({ page }) => {
     await page.goto(GUJI_WRITE);
-    await page.getByRole("button", { name: "+ EXTRA" }).click();
-    await page.keyboard.type("Un carré de chocolat");
-    await page.getByRole("button", { name: /Ajouter une note/ }).click();
-    await page.keyboard.type("Il fond pendant l’extraction");
-    await page.getByRole("button", { name: "+ ÉTAPE" }).click();
-    await page.keyboard.type("Remuer");
+    await page.getByRole("button", { name: t.edit.addExtra }).click();
+    await page.keyboard.type("A square of chocolate");
+    await page.getByRole("button", { name: matching(t.edit.addNoteTo) }).click();
+    await page.keyboard.type("It melts during extraction");
+    await page.getByRole("button", { name: t.edit.addStep }).click();
+    await page.keyboard.type("Stir");
 
-    await page.getByRole("button", { name: "Augmenter sortie" }).click();
-    await expect(page.getByText("Stop à 37 g")).toBeVisible();
-    await expect(page.getByText("RATIO 1:2,1")).toBeVisible();
+    await page
+      .getByRole("button", { name: fill(t.edit.increase, { field: t.common.yield.toLowerCase() }) })
+      .click();
+    await expect(page.getByText(fill(t.edit.rows.stop, { out: 37 }))).toBeVisible();
+    await expect(
+      page.getByText(fill(t.common.ratio, { ratio: formatRatio(18, 37) })),
+    ).toBeVisible();
 
-    // Keyboard drag: « Remuer » one row up, above the extra.
-    await page.getByRole("button", { name: "Déplacer « Remuer »" }).focus();
+    // Keyboard drag: "Stir" one row up, above the extra.
+    await page.getByRole("button", { name: fill(t.edit.row.move, { name: "Stir" }) }).focus();
     // Each key waits for dnd-kit's announcement, as a screen-reader user would hear it.
     const live = page.locator("[id^=DndLiveRegion]");
-    // Rows: grind, shot, the extra, « Remuer » (4th), stop.
+    // Rows: grind, shot, the extra, "Stir" (4th), stop.
     await page.keyboard.press("Space");
-    await expect(live).toContainText("« Remuer » vers la position 4");
+    await expect(live).toContainText(fill(t.edit.drag.over, { name: "Stir", position: 4 }));
     await page.keyboard.press("ArrowUp");
-    await expect(live).toContainText("« Remuer » vers la position 3");
+    await expect(live).toContainText(fill(t.edit.drag.over, { name: "Stir", position: 3 }));
     await page.keyboard.press("Space");
-    await expect(live).toContainText("« Remuer » posée en position 3");
+    await expect(live).toContainText(fill(t.edit.drag.end, { name: "Stir", position: 3 }));
     await expect
       .poll(() =>
         page
-          .getByRole("textbox", { name: /^(Étape|Extra)$/ })
+          .getByRole("textbox", {
+            name: new RegExp(`^(${t.edit.row.stepLabel}|${t.edit.row.extraLabel})$`),
+          })
           .evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value)),
       )
-      .toEqual(["Remuer", "Un carré de chocolat"]);
+      .toEqual(["Stir", "A square of chocolate"]);
 
-    await page.getByRole("button", { name: "Supprimer « Remuer »" }).click();
-    await expect(page.getByRole("textbox", { name: "Étape" })).toHaveCount(0);
+    await page.getByRole("button", { name: fill(t.edit.row.remove, { name: "Stir" }) }).click();
+    await expect(page.getByRole("textbox", { name: t.edit.row.stepLabel })).toHaveCount(0);
   });
 });
 
@@ -124,17 +192,17 @@ test.describe("motion", () => {
   });
 
   test("a manual label prints once, when origin and country are first filled", async ({ page }) => {
-    await page.goto("/ajouter");
-    await page.getByRole("button", { name: "MANUEL", exact: true }).click();
-    await page.getByLabel("ORIGINE").fill("Cerrado Mineiro");
-    await page.getByLabel("PAYS").fill("Brésil");
+    await page.goto("/add");
+    await page.getByRole("button", { name: t.addCoffee.modes.manual, exact: true }).click();
+    await page.getByLabel(t.addCoffee.fields.origin).fill("Cerrado Mineiro");
+    await page.getByLabel(t.addCoffee.fields.country).fill("Brazil");
     const label = page.getByRole("article");
     expect(await label.evaluate((el) => getComputedStyle(el).animationName)).toMatch(/(^|_)print$/);
 
     // Typing on edits the printed label in place: same element, no second print.
     await label.evaluate((el) => el.setAttribute("data-probe", ""));
-    await page.getByLabel("TORRÉFACTEUR").fill("Brûlerie");
-    await expect(label).toContainText("Brûlerie");
+    await page.getByLabel(t.addCoffee.fields.roaster).fill("Roastery");
+    await expect(label).toContainText("Roastery");
     await expect(label).toHaveAttribute("data-probe", "");
   });
 
@@ -155,55 +223,52 @@ test.describe("motion", () => {
   });
 });
 
-test.describe("the dial lifts away to L'étiquette", () => {
-  test("it rises off the top over the black page, and drops back in on ✕", async ({
-    page,
-    browserName,
-  }) => {
-    test.skip(browserName !== "chromium", "view-transition pseudo-elements are read via Chromium");
-    await page.goto("/", { waitUntil: "networkidle" });
+test.describe("The dial and the add-coffee view are one page", () => {
+  test("adding opens in place: no page load, /add in the URL, back returns", async ({ page }) => {
+    // Count camera requests: the dial must never ask for the camera.
+    await page.addInitScript(() => {
+      const w = window as unknown as { cameraAsked: number };
+      w.cameraAsked = 0;
+      const refuse = async () => {
+        w.cameraAsked++;
+        throw new DOMException("no camera here", "NotAllowedError");
+      };
+      // On the prototype: WebKit swaps the navigator.mediaDevices object after load. Browsers
+      // without media devices get one that always refuses.
+      if (window.MediaDevices) {
+        Object.defineProperty(MediaDevices.prototype, "getUserMedia", {
+          configurable: true,
+          value: refuse,
+        });
+      } else {
+        Object.defineProperty(navigator, "mediaDevices", {
+          configurable: true,
+          value: { getUserMedia: refuse },
+        });
+      }
+    });
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Guji");
+    const asked = () =>
+      page.evaluate(() => (window as unknown as { cameraAsked: number }).cameraAsked);
+    expect(await asked()).toBe(0);
+    await page.evaluate(() => ((window as unknown as { samePage: boolean }).samePage = true));
 
-    // Names of the CSS animations run on view-transition pseudo-elements, as « pseudo: name ».
-    const watch = () =>
-      page.evaluate(
-        () =>
-          new Promise<string[]>((resolve) => {
-            const seen = new Set<string>();
-            const t0 = performance.now();
-            const tick = () => {
-              for (const a of document.getAnimations()) {
-                const pe = (a.effect as KeyframeEffect | null)?.pseudoElement;
-                if (pe?.startsWith("::view-transition") && a instanceof CSSAnimation) {
-                  seen.add(
-                    `${pe.replace(/\(.*\)/, (m) => (m.includes("dial") ? m : "(page)"))}: ${a.animationName}`,
-                  );
-                }
-              }
-              if (performance.now() - t0 < 1200) requestAnimationFrame(tick);
-              else resolve([...seen]);
-            };
-            tick();
-          }),
-      );
+    await page.getByRole("link", { name: t.dial.swipeUp }).click();
+    // The whole mechanical move plays (a duration read in the wrong unit once made it instant).
+    const duration = await page
+      .locator("[data-at]")
+      .evaluate((el) => Number(el.getAnimations()[0]?.effect?.getTiming().duration ?? 0));
+    expect(duration).toBeGreaterThan(300);
+    await expect(page).toHaveURL(/\/add$/);
+    await expect(page.getByRole("button", { name: t.addCoffee.store })).toBeVisible();
+    await expect.poll(asked).toBe(1);
 
-    let seen = watch();
-    await page.getByRole("link", { name: "Scanner un café" }).click();
-    await expect(page).toHaveURL(/\/ajouter$/);
-    expect(await seen).toEqual(
-      expect.arrayContaining([
-        "::view-transition-old(dial): vt-lift",
-        "::view-transition-new(page): vt-reveal-below",
-      ]),
-    );
-
-    seen = watch();
-    await page.getByRole("link", { name: "Fermer" }).click();
+    await page.goBack();
     await expect(page).toHaveURL(/\/$/);
-    expect(await seen).toEqual(
-      expect.arrayContaining([
-        "::view-transition-new(dial): vt-lift",
-        "::view-transition-new(page): vt-reveal-above",
-      ]),
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Guji");
+    expect(await page.evaluate(() => (window as unknown as { samePage?: boolean }).samePage)).toBe(
+      true,
     );
   });
 });
@@ -233,7 +298,7 @@ test.describe("screen transitions", () => {
           tick();
         }),
     );
-    await page.getByRole("link", { name: "Lire la partition" }).click();
+    await page.getByRole("link", { name: t.dial.readRecipe }).click();
     await expect(page).toHaveURL(new RegExp(`${GUJI}$`));
     expect(await seen).toContain(`::view-transition-group(title-${recipeId("guji-1")})`);
     expect(errors).toEqual([]);

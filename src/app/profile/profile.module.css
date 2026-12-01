@@ -1,0 +1,164 @@
+.header {
+  position: relative;
+  padding: 30px var(--gutter) 0;
+}
+
+/* Back to the dial (the profile opens from the avatar there), on the label's line. */
+.back {
+  position: absolute;
+  top: 18px;
+  right: var(--gutter);
+}
+
+.name {
+  margin-top: 2px;
+  font-size: clamp(40px, var(--fit, 84px), 84px);
+  white-space: nowrap;
+  line-height: 0.9;
+  letter-spacing: -1.5px;
+}
+
+.stats {
+  margin-top: 12px;
+  font-family: var(--ff-mono);
+  font-size: 12px;
+  letter-spacing: var(--ls-label-tight);
+}
+
+/* Three columns on a 2 px shelf line. Drawings stand on the line, captions hang under it. */
+/* One row of pieces on a 2 px shelf line. Mockup widths 130 / 110 / 90 px at 390; pieces shrink
+ * to fit, and past that the shelf scrolls sideways (the line runs its whole length). */
+.shelfScroll {
+  margin: 74px 0 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.shelfScroll::-webkit-scrollbar {
+  display: none;
+}
+
+.shelf {
+  --stand-h: 206px;
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--gutter);
+  display: flex;
+  gap: 0 var(--gap-s);
+  width: max-content;
+  min-width: 100%;
+}
+
+.piece {
+  flex: 0 1 110px;
+  min-width: 76px;
+}
+
+.piece[data-type="machine"] {
+  flex-basis: 130px;
+}
+
+.piece[data-type="empty"] {
+  flex-basis: 90px;
+}
+
+.shelf::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--stand-h);
+  height: 2px;
+  background: var(--ink);
+}
+
+.stand > svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.stand {
+  height: var(--stand-h);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.piece:first-child .stand {
+  justify-content: flex-start;
+}
+
+.caption {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+}
+
+.model {
+  margin-top: 4px;
+  font-size: 21px;
+  line-height: 1.05;
+}
+
+.hint {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--ink-soft);
+}
+
+.empty {
+  margin-left: -2px;
+  width: min(92px, 100% + 2px);
+  height: 142px;
+  border: var(--stroke) dashed var(--muted);
+  border-bottom: 0;
+  border-radius: 12px 12px 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.plus {
+  width: var(--touch);
+  height: var(--touch);
+  border-radius: var(--r-pill);
+  background: var(--ink);
+  color: var(--paper-raised);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.settings {
+  margin-top: 37px;
+  padding: 0 var(--gutter);
+  display: flex;
+  flex-direction: column;
+  padding-bottom: calc(32px + var(--safe-bottom));
+}
+
+.signOut {
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--danger-text);
+}
+
+/* Short phones: the shelf moves up so the settings start above the fold. */
+@media (max-height: 700px) {
+  .header {
+    padding-top: 18px;
+  }
+  .shelfScroll {
+    margin-top: 24px;
+  }
+  .settings {
+    margin-top: 24px;
+  }
+}

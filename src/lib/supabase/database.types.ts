@@ -198,7 +198,8 @@ export type Database = {
           extra_object: string | null;
           id: string;
           is_extra: boolean;
-          label: string;
+          kind: string;
+          label: string | null;
           meta: string;
           note: string | null;
           position: number;
@@ -211,7 +212,8 @@ export type Database = {
           extra_object?: string | null;
           id?: string;
           is_extra?: boolean;
-          label: string;
+          kind?: string;
+          label?: string | null;
           meta?: string;
           note?: string | null;
           position: number;
@@ -223,7 +225,8 @@ export type Database = {
           extra_object?: string | null;
           id?: string;
           is_extra?: boolean;
-          label?: string;
+          kind?: string;
+          label?: string | null;
           meta?: string;
           note?: string | null;
           position?: number;
@@ -414,7 +417,7 @@ export type Database = {
     Enums: {
       capture_source: "registry" | "photo" | "manual" | "claude";
       equipment_type: "machine" | "grinder" | "scale" | "kettle" | "other";
-      roast: "claire" | "moyenne" | "foncée";
+      roast: "light" | "medium" | "dark";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -531,7 +534,7 @@ export const Constants = {
     Enums: {
       capture_source: ["registry", "photo", "manual", "claude"],
       equipment_type: ["machine", "grinder", "scale", "kettle", "other"],
-      roast: ["claire", "moyenne", "foncée"],
+      roast: ["light", "medium", "dark"],
     },
   },
 } as const;

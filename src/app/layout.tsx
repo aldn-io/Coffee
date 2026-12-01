@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { LOCALE, t } from "@/i18n";
 import { Instrument_Serif, Inter, JetBrains_Mono } from "next/font/google";
 import { TransitionGuard } from "@/components/Transitions";
 import "./globals.css";
@@ -26,9 +27,9 @@ const sans = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Ma caféothèque",
-  description: "Mes cafés, mes partitions, mon comptoir.",
-  appleWebApp: { capable: true, title: "Caféothèque", statusBarStyle: "default" },
+  title: t.meta.appName,
+  description: t.meta.description,
+  appleWebApp: { capable: true, title: t.meta.shortName, statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
@@ -40,7 +41,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="fr" className={`${serif.variable} ${mono.variable} ${sans.variable}`}>
+    <html lang={LOCALE} className={`${serif.variable} ${mono.variable} ${sans.variable}`}>
       <body>
         <TransitionGuard />
         {children}

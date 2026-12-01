@@ -1,0 +1,340 @@
+{
+  "profile": {
+    "firstName": "Antonin",
+    "authProvider": "SSO",
+    "coffeesCount": 12,
+    "recipesCount": 7,
+    "units": "g"
+  },
+  "equipment": [
+    {
+      "id": "machine-1",
+      "type": "machine",
+      "brand": "Sage",
+      "model": "Bambino Plus",
+      "shelfSlot": 1
+    },
+    {
+      "id": "grinder-1",
+      "type": "grinder",
+      "model": "DF54 V4",
+      "shelfSlot": 2,
+      "grindScale": {
+        "min": 0,
+        "max": 30,
+        "majorEvery": 5
+      }
+    }
+  ],
+  "coffees": [
+    {
+      "id": "cerrado",
+      "region": "Cerrado",
+      "country": "Brésil",
+      "roaster": "",
+      "roast": "dark"
+    },
+    {
+      "id": "huila",
+      "region": "Huila",
+      "country": "Colombie",
+      "roaster": "",
+      "roast": "medium"
+    },
+    {
+      "id": "guji",
+      "region": "Guji",
+      "country": "Éthiopie",
+      "roaster": "",
+      "roast": "light"
+    },
+    {
+      "id": "nyeri",
+      "region": "Nyeri",
+      "country": "Kenya",
+      "roaster": "",
+      "roast": "light"
+    }
+  ],
+  "collection": [
+    {
+      "coffeeId": "cerrado",
+      "num": 3,
+      "shortCode": "CE",
+      "defaultRecipeId": "cerrado-1"
+    },
+    {
+      "coffeeId": "huila",
+      "num": 2,
+      "shortCode": "HU",
+      "defaultRecipeId": "huila-1"
+    },
+    {
+      "coffeeId": "guji",
+      "num": 1,
+      "shortCode": "GU",
+      "defaultRecipeId": "guji-1"
+    },
+    {
+      "coffeeId": "nyeri",
+      "num": 4,
+      "shortCode": "NY",
+      "defaultRecipeId": "nyeri-1"
+    }
+  ],
+  "lastCoffeeId": "guji",
+  "recipes": [
+    {
+      "id": "guji-1",
+      "num": 1,
+      "coffeeId": "guji",
+      "author": "[Prénom]",
+      "machine": "Sage Bambino Plus",
+      "grinder": "DF54 V4",
+      "grind": 14,
+      "doseG": 18,
+      "yieldG": 36,
+      "timeS": 28,
+      "preinfusionS": 8,
+      "steps": [
+        {
+          "id": "g1",
+          "kind": "grind"
+        },
+        {
+          "id": "g2",
+          "kind": "step",
+          "meta": "DANS LA TASSE",
+          "label": "Un carré de chocolat au fond de la tasse",
+          "note": "Il fond pendant l’extraction, pas besoin de remuer tout de suite.",
+          "extra": {
+            "object": "chocolate"
+          },
+          "atS": 0
+        },
+        {
+          "id": "g3",
+          "kind": "shot",
+          "note": "La Bambino Plus fait la préinfusion toute seule.",
+          "atS": 0
+        },
+        {
+          "id": "g4",
+          "kind": "step",
+          "meta": "→ 36 G",
+          "label": "La pression monte, le café coule",
+          "note": "Garde un œil sur la balance plutôt que sur le chrono."
+        },
+        {
+          "id": "g5",
+          "kind": "stop",
+          "note": "Remue pour mélanger le chocolat, puis goûte.",
+          "atS": 28
+        }
+      ]
+    },
+    {
+      "id": "guji-2",
+      "num": 2,
+      "coffeeId": "guji",
+      "title": "Allongé vanille",
+      "author": "[Prénom]",
+      "machine": "Sage Bambino Plus",
+      "grinder": "DF54 V4",
+      "grind": 15,
+      "doseG": 18,
+      "yieldG": 40,
+      "timeS": 30,
+      "preinfusionS": 8,
+      "steps": [
+        {
+          "id": "a1",
+          "kind": "grind"
+        },
+        {
+          "id": "a2",
+          "kind": "step",
+          "meta": "DANS LA TASSE",
+          "label": "Une goutte de vanille au fond de la tasse",
+          "extra": {},
+          "atS": 0
+        },
+        {
+          "id": "a3",
+          "kind": "shot",
+          "atS": 0
+        },
+        {
+          "id": "a4",
+          "kind": "stop",
+          "atS": 30
+        }
+      ]
+    },
+    {
+      "id": "guji-3",
+      "num": 3,
+      "coffeeId": "guji",
+      "title": "Ristretto serré",
+      "author": "[Prénom]",
+      "machine": "Sage Bambino Plus",
+      "grinder": "DF54 V4",
+      "grind": 12,
+      "doseG": 18,
+      "yieldG": 27,
+      "timeS": 25,
+      "preinfusionS": 8,
+      "steps": [
+        {
+          "id": "r1",
+          "kind": "grind"
+        },
+        {
+          "id": "r2",
+          "kind": "shot",
+          "atS": 0
+        },
+        {
+          "id": "r3",
+          "kind": "stop",
+          "atS": 25
+        }
+      ]
+    },
+    {
+      "id": "guji-4",
+      "num": 4,
+      "coffeeId": "guji",
+      "title": "Cortado",
+      "author": "[Prénom]",
+      "machine": "Sage Bambino Plus",
+      "grinder": "DF54 V4",
+      "grind": 14,
+      "doseG": 18,
+      "yieldG": 36,
+      "timeS": 28,
+      "preinfusionS": 8,
+      "withMilk": true,
+      "steps": [
+        {
+          "id": "c1",
+          "kind": "grind"
+        },
+        {
+          "id": "c2",
+          "kind": "shot",
+          "atS": 0
+        },
+        {
+          "id": "c3",
+          "kind": "stop",
+          "atS": 28
+        },
+        {
+          "id": "c4",
+          "kind": "step",
+          "meta": "LAIT",
+          "label": "Ajouter autant de lait chaud"
+        }
+      ]
+    },
+    {
+      "id": "cerrado-1",
+      "num": 1,
+      "coffeeId": "cerrado",
+      "author": "[Prénom]",
+      "machine": "Sage Bambino Plus",
+      "grinder": "DF54 V4",
+      "grind": 9,
+      "doseG": 18,
+      "yieldG": 36,
+      "timeS": 26,
+      "preinfusionS": 8,
+      "steps": [
+        {
+          "id": "ce1",
+          "kind": "grind"
+        },
+        {
+          "id": "ce2",
+          "kind": "shot",
+          "atS": 0
+        },
+        {
+          "id": "ce3",
+          "kind": "stop",
+          "atS": 26
+        }
+      ]
+    },
+    {
+      "id": "huila-1",
+      "num": 1,
+      "coffeeId": "huila",
+      "author": "[Prénom]",
+      "machine": "Sage Bambino Plus",
+      "grinder": "DF54 V4",
+      "grind": 11,
+      "doseG": 18,
+      "yieldG": 38,
+      "timeS": 30,
+      "preinfusionS": 8,
+      "steps": [
+        {
+          "id": "h1",
+          "kind": "grind"
+        },
+        {
+          "id": "h2",
+          "kind": "shot",
+          "atS": 0
+        },
+        {
+          "id": "h3",
+          "kind": "stop",
+          "atS": 30
+        }
+      ]
+    },
+    {
+      "id": "nyeri-1",
+      "num": 1,
+      "coffeeId": "nyeri",
+      "author": "[Prénom]",
+      "machine": "Filtre",
+      "grinder": "DF54 V4",
+      "grind": 18,
+      "doseG": 15,
+      "yieldG": 250,
+      "timeS": 180,
+      "preinfusionS": 30,
+      "steps": [
+        {
+          "id": "n1",
+          "kind": "grind"
+        },
+        {
+          "id": "n2",
+          "kind": "step",
+          "meta": "0:00",
+          "label": "Bloom avec 40 g d’eau",
+          "atS": 0
+        },
+        {
+          "id": "n3",
+          "kind": "step",
+          "meta": "0:30",
+          "label": "Verser jusqu’à 250 g",
+          "atS": 30
+        },
+        {
+          "id": "n4",
+          "kind": "step",
+          "meta": "≈ 3:00",
+          "label": "Laisser couler, puis servir",
+          "atS": 180
+        }
+      ]
+    }
+  ]
+}
