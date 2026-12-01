@@ -35,67 +35,49 @@ function Icon({
   );
 }
 
-/** Fermer, Quitter la partition */
+/** Close, leave the recipe */
 export const CloseIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M6 6l12 12M18 6L6 18" />
   </Icon>
 );
 
-/** « ← CADRAN », « ← ANNULER » */
+/** Back links ("← DIAL", "← CANCEL"). */
 export const ArrowLeftIcon = (p: IconProps) => (
   <Icon size={16} {...p}>
     <path d="M19 12H5M11 6l-6 6 6 6" />
   </Icon>
 );
 
-/** « Lire la partition → » */
+/** "Read the recipe →" */
 export const ArrowRightIcon = (p: IconProps) => (
   <Icon size={18} {...p}>
     <path d="M5 12h14M13 6l6 6-6 6" />
   </Icon>
 );
 
-/** Café précédent */
+/** Previous coffee */
 export const ChevronLeftIcon = (p: IconProps) => (
   <Icon size={18} {...p}>
     <path d="M15 5l-7 7 7 7" />
   </Icon>
 );
 
-/** Café suivant */
+/** Next coffee */
 export const ChevronRightIcon = (p: IconProps) => (
   <Icon size={18} {...p}>
     <path d="M9 5l7 7-7 7" />
   </Icon>
 );
 
-/** Nav: Le cadran */
-export const DialIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <circle cx="12" cy="13" r="8" />
-    <path d="M12 13V7M12 2v1" />
+/** "Swipe up to add" under the dial */
+export const ChevronUpIcon = (p: IconProps) => (
+  <Icon size={18} {...p}>
+    <path d="M5 15l7-7 7 7" />
   </Icon>
 );
 
-/** Nav: Scanner un café */
-export const ScanIcon = (p: IconProps) => (
-  <Icon size={26} {...p}>
-    <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" />
-    <path d="M8 9v6M12 9v6M16 9v6" />
-  </Icon>
-);
-
-/** Nav: Le comptoir */
-export const CounterIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <path d="M2 20h20" />
-    <rect x="4" y="8" width="8" height="12" />
-    <path d="M15 20v-6h4v6M16 14l-1-6h4l-1 6" />
-  </Icon>
-);
-
-/** « Jouer la partition » */
+/** "Play the recipe" */
 export const TimerIcon = (p: IconProps) => (
   <Icon size={20} {...p}>
     <circle cx="12" cy="13" r="8" />
@@ -103,21 +85,21 @@ export const TimerIcon = (p: IconProps) => (
   </Icon>
 );
 
-/** Écrire ma partition */
+/** Write my recipe */
 export const PencilIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M4 20h4L19 9l-4-4L4 16z" />
   </Icon>
 );
 
-/** Ranger, ajouter un équipement */
+/** Add to the shelf, add equipment */
 export const PlusIcon = (p: IconProps) => (
   <Icon size={20} strokeWidth={2.4} {...p}>
     <path d="M12 5v14M5 12h14" />
   </Icon>
 );
 
-/** Drag handle on La portée (filled dots, no stroke) */
+/** Drag handle on the editor's staff (filled dots, no stroke) */
 export const DragHandleIcon = ({ size = 16, ...rest }: Omit<IconProps, "strokeWidth">) => (
   <svg
     aria-hidden="true"
@@ -143,9 +125,7 @@ export const icons = {
   ArrowRightIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
-  DialIcon,
-  ScanIcon,
-  CounterIcon,
+  ChevronUpIcon,
   TimerIcon,
   PencilIcon,
   PlusIcon,

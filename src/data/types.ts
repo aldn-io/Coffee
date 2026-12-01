@@ -3,7 +3,7 @@
  * the fixtures for Supabase queries without touching the screens.
  */
 
-export type Roast = "claire" | "moyenne" | "foncée";
+export type Roast = "light" | "medium" | "dark";
 
 /** A grinder's dial: values the user can set, and where long ticks + numbers go. */
 export interface GrindScale {
@@ -15,9 +15,9 @@ export interface GrindScale {
 /** Shared coffee base: one row per real coffee, whoever added it. */
 export interface Coffee {
   id: string;
-  region: string; // « Guji »
-  country: string; // « Éthiopie »
-  roaster: string; // « [Torréfacteur] » until real data
+  region: string; // "Guji"
+  country: string; // as written on the bag, in the app's language
+  roaster: string; // a placeholder until real data
   roast: Roast;
   barcode?: string;
   weightG?: number;
@@ -37,14 +37,22 @@ export interface CupState {
   crema: number;
   chocolate: number;
   steam: number;
-  alt: string; // canvas aria-label, e.g. « Tasse vide »
+  alt: string; // canvas aria-label, e.g. "Empty cup"
 }
 
 export type ExtraObject = "chocolate";
 
+/**
+ * The three steps every recipe has (grind, start the shot, stop) and the ones people write.
+ * Only written steps store their text; the others are worded from the recipe's numbers.
+ */
+export type StepKind = "grind" | "shot" | "stop" | "step";
+
+/** A step as shown, in the app's language (lib/steps.ts words the generated ones). */
 export interface RecipeStep {
   id: string;
-  /** Mono caption after the step number in guided mode: « MOUDRE 18 G », « 0:00 », « → 36 G ». */
+  kind: StepKind;
+  /** Mono caption after the step number in guided mode: "GRIND 18 G", "0:00", "→ 36 G". */
   meta: string;
   label: string;
   note?: string;
@@ -56,15 +64,15 @@ export interface RecipeStep {
   cup?: CupState;
 }
 
-/** Shared recipe (« partition »). Equipment labels are snapshotted at publish time. */
+/** Shared recipe. Equipment labels are snapshotted at publish time. */
 export interface Recipe {
   id: string;
-  num: number; // « PARTITION N° 01 »
+  num: number; // per-coffee number
   coffeeId: string;
-  title?: string; // others' recipes: « Allongé vanille »
+  title?: string; // others' recipes have a title
   author: string;
-  machine: string; // « Sage Bambino Plus »
-  grinder: string; // « DF54 V4 »
+  machine: string; // "Sage Bambino Plus"
+  grinder: string; // "DF54 V4"
   grind: number;
   doseG: number;
   yieldG: number;
@@ -87,9 +95,9 @@ export interface Equipment {
 
 export interface Profile {
   firstName: string;
-  authProvider: string; // « SSO »
+  authProvider: string; // "SSO"
   coffeesCount: number;
   recipesCount: number;
   units: "g";
-  lang: "FR";
+  lang: string; // the app's language code, shown upper-case
 }

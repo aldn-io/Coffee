@@ -1,11 +1,12 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { fill, LANGUAGE_TAG, t } from "@/i18n";
 import { FORWARD } from "@/lib/transitions";
 import styles from "./Bits.module.css";
 import { Shared } from "./Transitions";
 
-/** Accent « EXTRA » tag. */
-export function Tag({ children = "EXTRA" }: { children?: ReactNode }) {
+/** Accent "EXTRA" tag (or another word, e.g. the draft tag). */
+export function Tag({ children = t.common.extra }: { children?: ReactNode }) {
   return <span className={styles.tag}>{children}</span>;
 }
 
@@ -18,7 +19,7 @@ export function Chip({ variant, children }: { variant: "ink" | "outline"; childr
   );
 }
 
-/** Settings / label row with a dotted leader: « Unités ........ g ». */
+/** Settings / label row with a dotted leader: "Units ........ g". */
 export function LeaderRow({
   label,
   value,
@@ -39,7 +40,7 @@ export function LeaderRow({
   );
   const cls = size === "row" ? styles.leaderRow : styles.leaderCompact;
   return href ? (
-    <Link href={href} className={cls}>
+    <Link href={href} transitionTypes={FORWARD} className={cls}>
       {content}
     </Link>
   ) : (
@@ -47,7 +48,7 @@ export function LeaderRow({
   );
 }
 
-/** Tear-off ticket for « Autres partitions ». */
+/** Tear-off ticket for the other recipes of a coffee. */
 export function Ticket({
   href,
   title,
@@ -69,7 +70,9 @@ export function Ticket({
       <span className={styles.notchR} aria-hidden="true" />
       {titleName ? <Shared name={titleName}>{titleEl}</Shared> : titleEl}
       <span className={styles.ticketMeta}>{meta}</span>
-      <span className={styles.ticketAuthor}>PAR {author.toUpperCase()}</span>
+      <span className={styles.ticketAuthor}>
+        {fill(t.common.by, { author: author.toLocaleUpperCase(LANGUAGE_TAG) })}
+      </span>
     </Link>
   );
 }

@@ -15,7 +15,9 @@
   animation-timing-function: var(--ease);
 }
 ::view-transition-image-pair(.morph) {
-  animation: var(--dur-morph) var(--ease) vt-via-blur;
+  /* `both`: the old and new images inherit it, so the cross-fade holds its end state when the
+   * whole transition runs longer than the morph. */
+  animation: var(--dur-morph) var(--ease) both vt-via-blur;
 }
 @keyframes vt-via-blur {
   30% {
@@ -23,7 +25,7 @@
   }
 }
 
-/* Le cadran's dial sinks when leaving the home screen and rises back on return. */
+/* The dial screen's dial sinks when leaving the home screen and rises back on return. */
 ::view-transition-old(dial) {
   animation: var(--dur-move) var(--ease) both vt-sink;
 }
@@ -61,18 +63,6 @@
   animation:
     var(--dur-enter) ease-out var(--dur-exit) both vt-fade,
     var(--dur-move) var(--ease) both vt-slide;
-}
-
-/* The nav pill never moves between Cadran and Comptoir. */
-::view-transition-group(nav-pill) {
-  animation: none;
-  z-index: 100;
-}
-::view-transition-old(nav-pill) {
-  display: none;
-}
-::view-transition-new(nav-pill) {
-  animation: none;
 }
 
 @keyframes vt-fade {

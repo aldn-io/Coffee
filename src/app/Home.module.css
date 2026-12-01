@@ -1,0 +1,41 @@
+/* One page, two views stacked as one long surface (app/Home.tsx): the dial on top, the
+ * add-coffee view right under it. Each view handles its own safe-area padding. */
+.home {
+  padding-top: 0;
+}
+
+.stack {
+  position: relative;
+  height: 200%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Ink past the add-coffee view's bottom edge: its overshoot and spring-back never show the page
+ * behind. (Above the dial, the page is already paper, like the dial view.) */
+.stack::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 64px;
+  background: var(--ink);
+}
+
+.stack[data-at="add"] {
+  transform: translateY(-50%);
+}
+
+.view {
+  flex: 0 0 50%;
+  min-height: 0;
+  position: relative;
+}
+
+/* On short phones the add-coffee view scrolls inside its half. */
+.addView {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--ink);
+}

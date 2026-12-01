@@ -1,8 +1,10 @@
 /**
- * La portée: the editable step list of « Écrire ma partition ».
+ * The staff: the editable step list of the recipe editor.
  * Three skeleton rows follow the steppers (grind, shot, stop); the user adds steps, extras
  * and notes between them and reorders everything.
  */
+import type { StepKind } from "@/data/types";
+import { fill, t } from "@/i18n";
 import { formatStepTime } from "./format";
 
 export interface StaffParams {
@@ -30,11 +32,11 @@ export function initialStaff(): StaffItem[] {
 export function rowLabel(item: StaffItem, p: StaffParams): string {
   switch (item.kind) {
     case "grind":
-      return `Moudre à la mouture ${p.grind}`;
+      return fill(t.edit.rows.grind, { grind: p.grind });
     case "shot":
-      return "Lancer le shot";
+      return t.edit.rows.shot;
     case "stop":
-      return `Stop à ${p.out} g`;
+      return fill(t.edit.rows.stop, { out: p.out });
     default:
       return item.label;
   }
@@ -70,7 +72,7 @@ export function addRow(items: StaffItem[], kind: AddKind, id = newId()): StaffIt
   return [...items.slice(0, at), row, ...items.slice(at)];
 }
 
-/** « + note »: a note on the row just above the insertion row. Returns that row's id. */
+/** "+ note": a note on the row just above the insertion row. Returns that row's id. */
 export function noteTarget(items: StaffItem[]): string | undefined {
   return items[insertIndex(items) - 1]?.id;
 }
@@ -106,16 +108,18 @@ export function moveRow(items: StaffItem[], from: number, to: number): StaffItem
 }
 
 /** A step as sent to `publish_recipe` (database column names). */
+/** A step as saved: generated steps by kind only (lib/steps.ts words them when shown). */
 export interface StepInput {
+  kind: StepKind;
   meta: string;
-  label: string;
+  label: string | null;
   note: string | null;
   is_extra: boolean;
   extra_object: "chocolate" | null;
   at_s: number | null;
 }
 
-/** « 0:30 », « 1:05 », « 45 », « −1:00 » → seconds; anything else → null. */
+/** "0:30", "1:05", "45", "−1:00" → seconds; anything else → null. */
 export function parseStepTime(text: string): number | null {
   const t = text.trim().replace("−", "-");
   const m = /^(-)?(?:(\d{1,2}):)?(\d{1,2})$/.exec(t);
@@ -124,53 +128,35 @@ export function parseStepTime(text: string): number | null {
   return m[1] ? -s : s;
 }
 
-/** The rows of La portée as recipe steps; empty added rows are dropped. */
+/** The rows of the staff as recipe steps; empty added rows are dropped. */
 export function staffToSteps(items: StaffItem[], p: StaffParams): StepInput[] {
+  // An extra that mentions chocolate drops a melting square into the cup.
+  const chocolate = new RegExp(t.steps.chocolateWords, "i");
   const steps: StepInput[] = [];
   for (const it of items) {
     const note = it.note?.trim() || null;
+    const generated = { meta: "", label: null, note, is_extra: false, extra_object: null };
     switch (it.kind) {
       case "grind":
-        steps.push({
-          meta: `MOUDRE ${p.dose} G`,
-          label: `Moudre ${p.dose} g à la mouture ${p.grind}`,
-          note,
-          is_extra: false,
-          extra_object: null,
-          at_s: null,
-        });
+        steps.push({ kind: "grind", ...generated, at_s: null });
         break;
       case "shot":
-        steps.push({
-          meta: "0:00",
-          label: "Lancer le shot",
-          note,
-          is_extra: false,
-          extra_object: null,
-          at_s: 0,
-        });
+        steps.push({ kind: "shot", ...generated, at_s: 0 });
         break;
       case "stop":
-        steps.push({
-          meta: `${p.out} G · ≈ ${p.time} S`,
-          label: `Stop à ${p.out} g dans la tasse`,
-          note,
-          is_extra: false,
-          extra_object: null,
-          at_s: p.time,
-        });
+        steps.push({ kind: "stop", ...generated, at_s: p.time });
         break;
       default: {
         const label = it.label.trim();
         if (!label) break;
         const time = it.time.trim();
         steps.push({
-          meta: time || (it.kind === "extra" ? "EN PLUS" : "ENSUITE"),
+          kind: "step",
+          meta: time,
           label,
           note,
           is_extra: it.kind === "extra",
-          // The cup draws a melting square when an extra mentions chocolate.
-          extra_object: it.kind === "extra" && /chocolat/i.test(label) ? "chocolate" : null,
+          extra_object: it.kind === "extra" && chocolate.test(label) ? "chocolate" : null,
           at_s: parseStepTime(time),
         });
       }

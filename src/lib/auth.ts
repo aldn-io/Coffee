@@ -30,7 +30,7 @@ export async function getCurrentUser(): Promise<CurrentUser> {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const claims = data?.claims;
-  if (!claims?.sub) redirect("/connexion");
+  if (!claims?.sub) redirect("/sign-in");
 
   const { data: profile } = await supabase
     .from("profiles")
@@ -60,6 +60,6 @@ export async function requireProfile(): Promise<CurrentUser & { firstName: strin
     .select("first_name")
     .eq("id", user.id)
     .maybeSingle();
-  if (!data?.first_name) redirect("/bienvenue");
+  if (!data?.first_name) redirect("/welcome");
   return { ...user, firstName: data.first_name };
 }

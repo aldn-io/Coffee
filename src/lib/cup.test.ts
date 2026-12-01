@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { t } from "@/i18n";
 import { recipes } from "@/data/fixtures";
 import { cupStates, shotStartIndex, stepEase, stepSpring, type Spring } from "./cup";
 
@@ -21,11 +22,11 @@ describe("cupStates", () => {
 
   it("describes each state", () => {
     expect(states.map((s) => s.alt)).toEqual([
-      "Tasse vide",
-      "Tasse vide, un carré de chocolat au fond",
-      "Un fond de café dans la tasse",
-      "Tasse à moitié pleine",
-      "Tasse pleine avec sa crema",
+      t.cup.empty,
+      t.cup.emptyChocolate,
+      t.cup.bottom,
+      t.cup.half,
+      t.cup.fullCrema,
     ]);
   });
 

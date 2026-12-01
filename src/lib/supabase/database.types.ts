@@ -23,6 +23,36 @@ export type Database = {
   };
   public: {
     Tables: {
+      capture_calls: {
+        Row: {
+          at: string;
+          id: number;
+          kind: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          at?: string;
+          id?: never;
+          kind: string;
+          user_id: string;
+        };
+        Update: {
+          at?: string;
+          id?: never;
+          kind?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "capture_calls_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       coffees: {
         Row: {
           barcode: string | null;
@@ -168,7 +198,8 @@ export type Database = {
           extra_object: string | null;
           id: string;
           is_extra: boolean;
-          label: string;
+          kind: string;
+          label: string | null;
           meta: string;
           note: string | null;
           position: number;
@@ -181,7 +212,8 @@ export type Database = {
           extra_object?: string | null;
           id?: string;
           is_extra?: boolean;
-          label: string;
+          kind?: string;
+          label?: string | null;
           meta?: string;
           note?: string | null;
           position: number;
@@ -193,7 +225,8 @@ export type Database = {
           extra_object?: string | null;
           id?: string;
           is_extra?: boolean;
-          label?: string;
+          kind?: string;
+          label?: string | null;
           meta?: string;
           note?: string | null;
           position?: number;
@@ -340,6 +373,29 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      add_coffee: {
+        Args: {
+          p_barcode: string;
+          p_coffee_id: string;
+          p_country: string;
+          p_dose_g: number;
+          p_grind: number;
+          p_grinder: string;
+          p_grinder_scale: Json;
+          p_machine: string;
+          p_process: string;
+          p_region: string;
+          p_roast: Database["public"]["Enums"]["roast"];
+          p_roaster: string;
+          p_short_code: string;
+          p_source: Database["public"]["Enums"]["capture_source"];
+          p_steps: Json;
+          p_time_s: number;
+          p_weight_g: number;
+          p_yield_g: number;
+        };
+        Returns: string;
+      };
       publish_recipe: {
         Args: {
           p_coffee_id: string;
@@ -356,11 +412,12 @@ export type Database = {
         };
         Returns: string;
       };
+      take_capture_call: { Args: { p_kind: string }; Returns: boolean };
     };
     Enums: {
       capture_source: "registry" | "photo" | "manual" | "claude";
       equipment_type: "machine" | "grinder" | "scale" | "kettle" | "other";
-      roast: "claire" | "moyenne" | "foncée";
+      roast: "light" | "medium" | "dark";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -477,7 +534,7 @@ export const Constants = {
     Enums: {
       capture_source: ["registry", "photo", "manual", "claude"],
       equipment_type: ["machine", "grinder", "scale", "kettle", "other"],
-      roast: ["claire", "moyenne", "foncée"],
+      roast: ["light", "medium", "dark"],
     },
   },
 } as const;

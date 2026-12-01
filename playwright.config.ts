@@ -70,6 +70,8 @@ export default defineConfig({
     command: isCI ? `npm run start -- -p ${PORT}` : `npm run dev -- -p ${PORT}`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !isCI,
+    // Barcode registry and Claude answer with fixed data (src/lib/capture/vision.ts).
+    env: { CAPTURE_FAKE: "1" },
     timeout: 120_000,
   },
 });

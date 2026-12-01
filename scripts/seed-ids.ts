@@ -1,6 +1,6 @@
 /**
  * Deterministic ids for the local seed, shared by scripts/seed.ts and the e2e tests,
- * so tests can open « /partition/<Guji N° 01> » without querying the database.
+ * so tests can open "/recipe/<Guji No. 01>" without querying the database.
  */
 import { createHash } from "node:crypto";
 
@@ -18,6 +18,6 @@ export const SEED_USERS = {
 
 export type SeedUser = keyof typeof SEED_USERS;
 
-/** Fixture recipe id (« guji-1 ») → seeded recipe uuid. */
+/** Fixture recipe id ("guji-1") → seeded recipe uuid. */
 export const recipeId = (fixtureId: string) => seedId(`recipe:${fixtureId}`);
 export const coffeeId = (fixtureId: string) => seedId(`coffee:${fixtureId}`);

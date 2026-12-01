@@ -49,3 +49,6 @@ next-env.d.ts
 
 # e2e sessions
 /e2e/.auth/
+
+# barcode decoder, copied from node_modules on install
+/public/zxing/

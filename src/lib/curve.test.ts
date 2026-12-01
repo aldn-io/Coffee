@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { fill, t } from "@/i18n";
 import { extractionCurve } from "./curve";
 
 describe("extractionCurve", () => {
@@ -10,15 +11,13 @@ describe("extractionCurve", () => {
     // Mockup: M0 119L87 117C140 110 210 58 305 14
     expect(guji.path).toBe("M0 119L87.2 117C140.2 110 210.2 58 305.2 14");
     expect(guji.end).toEqual({ x: 305.2, y: 14 });
-    expect(guji.yieldLabel).toEqual({ x: 262.2, y: 38, text: "36 g" });
+    expect(guji.yieldLabel).toEqual({ x: 262.2, y: 38, text: fill(t.units.grams, { value: 36 }) });
     expect(guji.gridX).toEqual([109, 218, 327]);
     expect(guji.extras).toEqual([{ x: 0, y: 119 }]);
   });
 
-  it("describes itself in French", () => {
-    expect(guji.ariaLabel).toBe(
-      "Courbe d’extraction : préinfusion jusqu’à 8 secondes, puis la tasse monte jusqu’à 36 grammes à 28 secondes",
-    );
+  it("describes itself", () => {
+    expect(guji.ariaLabel).toBe(fill(t.curve.labelPreinfusion, { pre: 8, yield: 36, time: 28 }));
   });
 
   it("scales the time axis for a 3-minute filter", () => {

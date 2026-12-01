@@ -1,0 +1,42 @@
+{
+  "_note": "Fixed answers for the external services when CAPTURE_FAKE=1 (e2e). Content, as a real registry or Claude would return it; the registry one matches the mockup's label so screenshot tests can compare.",
+  "knownBarcode": "4006381333931",
+  "registryProduct": {
+    "product_name": "Café en grains Sidamo",
+    "categories_tags": ["en:coffees"]
+  },
+  "bag": {
+    "is_coffee_bag": true,
+    "region": "Sidamo",
+    "country": "Éthiopie",
+    "roaster": "Torréfaction Démo",
+    "roast": "light",
+    "process": "lavé",
+    "weight_g": 250,
+    "confidence": "high"
+  },
+  "registry": {
+    "is_coffee_bag": true,
+    "region": "Huila",
+    "country": "Colombie",
+    "roaster": "[Torréfacteur]",
+    "roast": "medium",
+    "process": null,
+    "weight_g": 250,
+    "confidence": "high"
+  },
+  "appliance": {
+    "is_coffee_appliance": true,
+    "type": "grinder",
+    "brand": "[Marque]",
+    "model": "[Modèle]",
+    "kind": "[type de meules]",
+    "usage": "[espresso · filtre]",
+    "grind_scale": {
+      "min": 0,
+      "max": 50,
+      "major_every": 10
+    },
+    "confidence": "medium"
+  }
+}

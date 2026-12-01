@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { GUJI, GUJI_PLAY, GUJI_WRITE } from "./routes";
+import { t } from "./text";
 
 /**
  * Every screen at real phone sizes, not just the mockup's 390 × 844.
@@ -14,7 +15,7 @@ const sizes = [
   { width: 430, height: 932 },
 ];
 
-const routes = ["/", GUJI, GUJI_PLAY, GUJI_WRITE, "/ajouter", "/comptoir", "/comptoir/ajouter"];
+const routes = ["/", GUJI, GUJI_PLAY, GUJI_WRITE, "/add", "/profile", "/profile/add"];
 
 async function box(page: Page, selector: string) {
   const el = page.locator(selector).first();
@@ -37,7 +38,8 @@ for (const size of sizes) {
           const h = document.querySelector("h1");
           return {
             overflowX: document.documentElement.scrollWidth - innerWidth,
-            h1: h ? h.scrollWidth - h.clientWidth : 0,
+            // A visually hidden heading is 1 px wide by design.
+            h1: h && !h.classList.contains("visually-hidden") ? h.scrollWidth - h.clientWidth : 0,
           };
         });
         expect(overflowX, `${route} scrolls sideways`).toBeLessThanOrEqual(0);
@@ -45,25 +47,25 @@ for (const size of sizes) {
       }
     });
 
-    test("Le cadran: info, dial and nav pill do not overlap", async ({ page }) => {
+    test("The dial screen: info, dial and the swipe-up hint do not overlap", async ({ page }) => {
       await page.goto("/");
       await page.locator("h1").first().waitFor(); // streamed in behind <Suspense>
       await page.evaluate(() => document.fonts.ready);
-      const link = await box(page, "a:has-text('Lire la partition')");
-      const zone = await box(page, "[role=group][aria-label^='Cadran']");
-      const marker = await box(page, "[aria-pressed=true][data-marker]");
-      const pill = await box(page, "nav[aria-label='Navigation principale']");
+      const link = await box(page, `a:has-text("${t.dial.readRecipe}")`);
+      const zone = await box(page, `[role=group][aria-label="${t.dial.group}"]`);
+      const marker = await box(page, "[aria-pressed=true][data-marker]:visible");
+      const hint = await box(page, `a[href="/add"]`);
       expect(link.bottom).toBeLessThanOrEqual(zone.top);
-      expect(marker.bottom).toBeLessThanOrEqual(pill.top);
-      expect(pill.bottom).toBeLessThanOrEqual(size.height);
+      expect(marker.bottom).toBeLessThanOrEqual(hint.top);
+      expect(hint.bottom).toBeLessThanOrEqual(size.height);
     });
 
-    test("Jouer la partition: the slot is on screen and every step fits it", async ({ page }) => {
+    test("Guided mode: the slot is on screen and every step fits it", async ({ page }) => {
       await page.goto(GUJI_PLAY);
       const slot = await box(page, "[class*=slot][aria-hidden]");
       expect(slot.bottom).toBeLessThanOrEqual(size.height);
       const overflowing = await page
-        .locator('[aria-label="Étapes de la partition"] li')
+        .locator(`[aria-label="${t.play.list}"] li`)
         .evaluateAll((lis) => lis.filter((li) => li.scrollHeight > li.clientHeight + 1).length);
       expect(overflowing).toBe(0);
       const header = await box(page, "h1");
@@ -73,10 +75,10 @@ for (const size of sizes) {
 
     test("main actions are on screen without scrolling", async ({ page }) => {
       const checks: [string, string][] = [
-        [GUJI, "a:has-text('Jouer la partition')"],
-        ["/ajouter", "a:has-text('Ranger dans ma caféothèque')"],
-        ["/comptoir/ajouter", "a:has-text('Poser sur mon comptoir')"],
-        ["/comptoir", "nav[aria-label='Navigation principale']"],
+        [GUJI, `a:has-text("${t.recipe.play}")`],
+        ["/add", `button:has-text("${t.addCoffee.store}")`],
+        ["/profile/add", `label:has-text("${t.addEquipment.takePhoto}")`],
+        ["/", `a[href="/add"]`],
       ];
       for (const [route, selector] of checks) {
         await page.goto(route);

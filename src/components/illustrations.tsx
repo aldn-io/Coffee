@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 /**
  * Line drawings from the canvas. Generic per equipment type, never a brand's product.
  * Stroke and fills use tokens through currentColor / CSS variables.
@@ -7,8 +8,8 @@ const ink = "var(--ink)";
 const raised = "var(--paper-raised)";
 const accent = "var(--accent)";
 
-/** Le comptoir: espresso machine standing on the shelf. */
-export function MachineDrawing({ label = "Machine espresso" }: { label?: string }) {
+/** The counter: espresso machine standing on the shelf. */
+export function MachineDrawing({ label = t.equipment.machineDrawing }: { label?: string }) {
   return (
     <svg
       role="img"
@@ -36,8 +37,8 @@ export function MachineDrawing({ label = "Machine espresso" }: { label?: string 
   );
 }
 
-/** Le comptoir: single-dose grinder standing on the shelf. */
-export function GrinderDrawing({ label = "Moulin" }: { label?: string }) {
+/** The counter: single-dose grinder standing on the shelf. */
+export function GrinderDrawing({ label = t.equipment.grinderDrawing }: { label?: string }) {
   return (
     <svg
       role="img"
@@ -62,7 +63,7 @@ export function GrinderDrawing({ label = "Moulin" }: { label?: string }) {
   );
 }
 
-/** L'étiquette: coffee bag seen through the viewfinder, barcode framed in accent. */
+/** Add-coffee screen: coffee bag seen through the viewfinder, barcode framed in accent. */
 export function BagInViewfinder() {
   return (
     <svg aria-hidden="true" width="210" height="300" viewBox="0 0 210 300" fill="none">
@@ -92,7 +93,7 @@ export function BagInViewfinder() {
   );
 }
 
-/** Le cartel: appliance outline recognised in the viewfinder. */
+/** The equipment card: appliance outline recognised in the viewfinder. */
 export function ApplianceInViewfinder() {
   return (
     <svg

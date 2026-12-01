@@ -1,5 +1,5 @@
 /**
- * Jouer la partition: what the cup shows at each step, and how it moves there.
+ * Guided mode: what the cup shows at each step, and how it moves there.
  *
  * Generalises the handoff table: fill follows the step's place in the recipe, extras add an
  * object. Steps before the shot start leave the cup empty; from the shot start to the last step
@@ -7,6 +7,7 @@
  * (when an extra drops it in) melts during extraction. A step's explicit `cup` always wins.
  */
 import type { CupState, RecipeStep } from "@/data/types";
+import { t } from "@/i18n";
 
 const FILL_START = 14;
 const FILL_END = 90;
@@ -23,12 +24,10 @@ export function shotStartIndex(steps: RecipeStep[]): number {
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
 export function cupAlt({ fill, crema, chocolate }: Omit<CupState, "alt" | "steam">): string {
-  if (fill < 1) {
-    return chocolate > 0.5 ? "Tasse vide, un carré de chocolat au fond" : "Tasse vide";
-  }
-  if (fill < 30) return "Un fond de café dans la tasse";
-  if (fill < 70) return "Tasse à moitié pleine";
-  return crema > 0.5 ? "Tasse pleine avec sa crema" : "Tasse pleine";
+  if (fill < 1) return chocolate > 0.5 ? t.cup.emptyChocolate : t.cup.empty;
+  if (fill < 30) return t.cup.bottom;
+  if (fill < 70) return t.cup.half;
+  return crema > 0.5 ? t.cup.fullCrema : t.cup.full;
 }
 
 export function cupStates(steps: RecipeStep[]): CupState[] {

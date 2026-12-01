@@ -1,6 +1,7 @@
+import { t } from "@/i18n";
 import { extractionCurve, type CurveInput } from "@/lib/curve";
 
-/** La partition: weight against time, with pre-infusion band, extras and yield. */
+/** The recipe sheet: weight against time, with pre-infusion band, extras and yield. */
 export function ExtractionCurve(input: CurveInput) {
   const c = extractionCurve(input);
   return (
@@ -25,7 +26,7 @@ export function ExtractionCurve(input: CurveInput) {
           />
           {c.preinfusionWidth >= 70 && (
             <text x="6" y="14" fontFamily="var(--ff-mono)" fontSize="10" fill="var(--ink)">
-              PRÉINFUSION
+              {t.curve.preinfusion}
             </text>
           )}
         </>

@@ -64,7 +64,7 @@ RLS: `coffees`, `recipes`, `recipe_steps` readable by every signed-in user, writ
 
 ## 3. Domain logic (pure TS, unit-tested first)
 
-- `lib/dial.ts` — `degPerUnit(scale)`, `markerAngle(grind, scale)`, `dialRotation(grind, scale)`, `ticks(scale)`. Mockup: 7°/unit on 0–30; real scales need `degPerUnit = min(7, arc / range)` so the full range fits.
+- `lib/dial.ts` — one stop per coffee (since 2026-12-01): `dialOrder` (by grind, then N°), `markerAngle(k)` / `dialRotation(k)` (26° apart), `indexAt`, `detent` (notchy turning), `rimTicks` (each coffee's setting on the rim, notches between), `nearPointer` (only the visible arc is drawn). The mockup placed markers at their grind (7°/unit), which made coffees on the same setting collide.
 - `lib/cup.ts` — `cupStates(steps)` generalising the handoff table (prep → 0 %, shot start → ~14 %, interpolate to 90 % at the last step; crema follows fill; steam ramps on last steps; `extra_object` adds the chocolate, which melts across extraction). `cup_override` wins when set. Frame-time spring: `stepSpring(state, target, dt)`.
 - `lib/recipe.ts` — ratio `« 1:2,0 »` (fr-FR comma), time labels, extraction-curve SVG path from (preinfusion, extras, yield, time).
 - `lib/format.ts` — fr-FR number/units helpers.
@@ -73,14 +73,15 @@ RLS: `coffees`, `recipes`, `recipe_steps` readable by every signed-in user, writ
 
 | Route | Screen |
 | --- | --- |
-| `/` | Le cadran |
-| `/partition/[id]` | La partition |
-| `/partition/[id]/jouer` | Jouer la partition |
-| `/partition/[id]/ecrire` | Écrire ma partition (new recipe for that coffee, prefilled from `[id]`) |
-| `/ajouter` | L'étiquette (CODE / PHOTO / MANUEL) |
-| `/comptoir` | Le comptoir |
-| `/comptoir/ajouter` | Le cartel |
-| `/connexion` | Sign-in (not in mockup) |
+| `/` | Le cadran (the dial) |
+| `/recipe/[id]` | La partition (recipe sheet) |
+| `/recipe/[id]/play` | Jouer la partition (guided mode) |
+| `/recipe/[id]/edit` | Écrire ma partition (new recipe for that coffee, prefilled from `[id]`) |
+| `/add` | L'étiquette (add a coffee: code / photo / manual) |
+| `/profile` | Le comptoir (the counter) |
+| `/profile/add` | Le cartel (add equipment) |
+| `/recipes` | Mes partitions (not in mockup) |
+| `/sign-in`, `/welcome` | Sign-in, first name (not in mockup) |
 | `api/identify-equipment`, `api/read-bag` | Claude calls (POST image → JSON) |
 
 ## 4b. Screen transitions
@@ -105,10 +106,9 @@ Same physical language as the screens: objects carry over from one screen to the
 | Jouer → Partition (✕ / Terminer) | Slot shrinks back into the pill | Reverse |
 | Partition → Écrire | Title (serif 80 → input 52) morphs; pencil button → title underline | Fields fade up in sequence (40 ms stagger) |
 | Partition → Partition (ticket) | Tapped ticket grows into the header block | Old content fades out |
-| Cadran → Ajouter (scanner) | Accent scan circle expands into the viewfinder (circular clip-path from button centre) | Tabs fade in |
+| Cadran ⇄ Ajouter (swipe up / swipe down or ✕) | None: one page | Not a page change: the dial and L'étiquette are two views of the home page (`app/Home.tsx`), stacked as one surface. Dragging (up on the dial, down on L'étiquette's top bar or viewfinder) is a detent: 1:1, then heavier and heavier; at 34 % of the screen in finger travel it snaps ~32 px further (haptic tick, « LÂCHE POUR AJOUTER »), and back under it snaps back. Letting go latched, or flicking, sends it; otherwise it springs back. The move runs on the live screens from the finger's position (Web Animations), overshoots 10 px (lift) or bounces 14 px (drop) and settles; it starts on the next frame. The URL follows (`/add` via `history.pushState`), back drops back, `/add` opens on L'étiquette (`lib/lift.ts`) |
 | Ajouter → Cadran (« Ranger ») | Label shrinks into the new marker on the dial; dial rotates to it | Stretch goal |
-| Cadran ↔ Comptoir | Nav pill stays fixed; active ink circle slides between items | Content slides horizontally (Cadran left, Comptoir right) |
-| Avatar → Comptoir | Avatar circle morphs into first-name title | Same horizontal slide |
+| Avatar → Profil (`/profile`) ⇄ ← CADRAN | — | Content slides horizontally (dial left, profile right). No nav pill since 2026-11-30 |
 | Comptoir → Cartel | Dashed empty slot + « + » expand into the viewfinder | Fade |
 | Cartel → Comptoir (« Poser ») | Museum card shrinks onto the shelf, new drawing stands up in the slot | Stretch goal |
 
@@ -135,7 +135,7 @@ Done: 7 routes on fixtures (`src/data/`, behind async `repo.ts`), shared compone
 Done:
 - **Dial:** markers, ← →, keyboard (←/→/Home/End, focus follows), and turning the dial by hand: drag rotates it, release snaps to the nearest coffee, the readout shows the grind under the pointer.
 - **Guided mode:** scroll-snap with a 140 ms JS fallback, the light copy follows the scroll, step counter is live for screen readers, and the list is keyboard-scrollable.
-- **3D cup:** `three` 0.187 from npm in `src/components/cup/`, loaded on demand (544 KB raw, only on `/jouer`), released when the route is hidden.
+- **3D cup:** `three` 0.187 from npm in `src/components/cup/`, loaded on demand (544 KB raw, only on `/play`), released when the route is hidden.
   - Cup states derive from the steps (`lib/cup.ts`).
   - Spring and easing use frame time; sway, bob and spring are off under reduced motion.
   - Lights ×π for physical units; `PCFShadowMap`, since PCFSoft was removed in r186.
@@ -173,7 +173,7 @@ Done:
   - Recipes are numbered per coffee and signed from the author's profile, never from the client; signature and number are frozen afterwards.
   - Publishing (`publish_recipe`) writes a recipe and its steps in one transaction.
   - The active grinder must be one of yours.
-- **Auth:** e-mail link + 6-digit code (French template with both), `/bienvenue` asks the first name once, sign-out from Le comptoir. `src/proxy.ts` refreshes the session and gates every page. A dormant SSO button turns on with `SUPABASE_SSO_PROVIDER` (Supabase custom OIDC).
+- **Auth:** e-mail link + 6-digit code (French template with both), `/welcome` asks the first name once, sign-out from Le comptoir. `src/proxy.ts` refreshes the session and gates every page. A dormant SSO button turns on with `SUPABASE_SSO_PROVIDER` (Supabase custom OIDC).
 - **Data:** `src/data/repo.ts` reads Supabase through `use cache: private` functions (per-session prefetch, so transitions stay instant), with tags refreshed by Server Actions.
 - **Seed:** `npm run db:seed` loads the mockup's data for two demo users, Antonin and Camille, with deterministic ids shared with the tests.
 - **Le cadran:** the active grinder's scale; an empty state for new accounts. Recipe bylines skip missing equipment.
@@ -199,14 +199,41 @@ Original scope:
 - Replace fixtures with server queries; recipe create/edit/publish (« SIGNÉE <PRÉNOM> »); « Autres partitions » = other users' recipes for the same coffee.
 - **Done when:** two test accounts see each other's published recipes but not each other's equipment.
 
-### P4 — Capture flows
+### P4 — Capture flows ✅ (2026-11-29, with fake externals; real Claude call needs a key)
+Done:
+- **L'étiquette** has three modes:
+  - **CODE:** the back camera scans EAN/UPC codes (BarcodeDetector, or zxing-wasm served from `/zxing`, never from a CDN). « SAISIR LE CODE » types it, also the fallback when the camera is off.
+  - **PHOTO:** Claude reads the bag.
+  - **MANUEL:** a form with a live label preview.
+  - Lookup order for a barcode: our shared coffee base, then Open Food Facts (only the barcode is sent, generic user agent), normalised by Claude; without Claude, a plain field mapping.
+  - Incomplete readings open the manual form prefilled. The label prints from the slot when a coffee is found.
+- **Adding a coffee** is one transaction (`add_coffee`, migration `…_capture.sql`). It reuses a known barcode, never adds a coffee twice, and gives it a recipe so it shows on the dial: the first published one, or a private starter (mid-scale grind, 18 → 36 g, 28 s). The dial opens on the new coffee.
+- **Le cartel:** photo → Claude → museum card → « Poser sur mon comptoir » (next shelf slot; a first grinder becomes the active one). « Corriger à la main » edits type, brand, model and graduation; « Pas de photo ? » starts from the form.
+- **Claude** (`src/lib/capture/vision.ts`):
+  - `claude-haiku-5-5` for both calls (env-overridable), structured outputs with Zod, effort low (bag) or medium (appliance).
+  - Refusals, truncation, a missing key or rate limits all end in a French message and the manual form.
+  - Photos are downscaled in the browser to 1568 px before upload.
+- **Le comptoir:** the shelf is one row that shrinks, then scrolls sideways.
+- **Tests:**
+  - `CAPTURE_FAKE=1` (honoured only with a local Supabase) swaps the registry and Claude for fixed answers.
+  - `e2e/capture.spec.ts` covers all three modes, de-duplication, the private starter recipe and both cartel paths. It runs as « Lou », a brand-new account per browser project and run (`e2e/accounts.ts`), since the projects run side by side.
+  - The capture screenshots compare the scanned or photographed end state.
+  - The seed now also removes anything added to Antonin's and Camille's accounts, and deletes every `e2e-*` account with the coffees it added.
+- **Found along the way:** a photo picked before hydration was lost (the input is now disabled until then); hidden headings tripped two test waits.
+
+Open:
+- No real Claude call has run: set `ANTHROPIC_API_KEY` (server-only) and try a real bag and grinder, ideally with the 20 + 10 photo check from §1b. On a phone the camera needs HTTPS (`next dev --experimental-https`, or deploy).
+- ~~Markers on close grinds overlap on the dial~~: fixed 2026-12-01, one stop per coffee.
+- Photos are not stored (`coffees.photo_path` unused). ~~No per-user rate limit on Claude calls~~: done in P5.
+
+Original scope:
 - CODE: camera → barcode → Open Food Facts → upsert shared `coffees` → label prints → « Ranger dans ma caféothèque ».
 - PHOTO: client downscale → `api/read-bag` (Claude, structured output: region, country, roaster, roast, process, weight) → same label.
 - MANUEL: form (to design).
 - Le cartel: photo → `api/identify-equipment` (type, brand, model, usage, graduation → `grind_scale`) → « Poser sur mon comptoir »; « Corriger à la main » form.
 - **Done when:** a real bag and a real grinder go end to end; failures fall back to manual.
 
-### P5 — Hardening
+### P5 — Hardening ✅ (2026-11-29, VoiceOver pass pending)
 **Short screens ✅ (2026-11-29).** Checked at 375 × 548 (iPhone SE Safari), 360 × 640, 390 × 664 (iPhone 13 Safari), 390 × 844, 430 × 932; `e2e/layout.spec.ts` runs those 20 checks.
 - **Fixed screens** (Le cadran, guided mode) are size containers with three height tiers (`@container screen`): ≥ 780 is the mockup, 620–779 medium, 540–619 short.
   - Le cadran: the info block tightens and the dial shows less of its arc. In the medium tier the dial zone fills what is left (296–340 px), so the selected marker always clears the nav pill.
@@ -219,12 +246,41 @@ Original scope:
 - **Écrire:** stepper values never wrap at 360 px.
 - The WebKit CI project can now use the real iPhone 13 viewport (390 × 664).
 
-Still to do in P5:
-- Empty / loading / error states (no coffee, no grinder, camera denied, no match, Claude unsure).
-- Responsive: fluid 360–430 px wide, short screens (≤ 700 px tall), centred column on desktop.
-- a11y audit (axe + VoiceOver pass), contrast check of every text/ground pair.
-- Rate limit + auth check on Claude routes; image size cap.
-- PWA manifest, perf budget (three only on `/jouer`).
+**The rest ✅ (2026-11-29):**
+- **Error screens:** `not-found.tsx` (« Introuvable », also for a recipe that is gone or someone's draft), `error.tsx` (« Renversé », Réessayer), `global-error.tsx`. Same paper style (`components/MessageScreen`).
+- **« Mes partitions »** (`/recipes`, from Le comptoir): every recipe you wrote, newest first, drafts tagged BROUILLON.
+- **Claude calls:**
+  - A ceiling of 30 per person per hour across bag, appliance and registry calls (`take_capture_call`, migration `…_capture_limit.sql`). It lives in the database, so calling the function directly cannot get round it. Past it: a French message and the manual form. Registry lookups fall back to plain field mapping instead.
+  - Every action re-checks the session; images are capped at 5 MB and only JPEG / PNG / WebP data URLs are accepted.
+  - The browser steps JPEG quality down (0.85 → 0.48) until a photo fits the 1 MB Server Action body limit.
+  - An action that throws (offline, server down) and a photo the browser cannot decode now say so in French, instead of spinning forever (`lib/capture/settle.ts`; redirects still go through).
+- **Installable:** `app/manifest.ts` (standalone, portrait, paper-coloured), SVG favicon, Apple touch icon, 192 / 512 / maskable PNGs. The proxy lets the manifest through signed out.
+- **Headers** on every response (`next.config.ts`): nosniff, `X-Frame-Options: DENY` + `frame-ancestors 'none'`, strict referrer, `Permissions-Policy` (camera on this origin only), HSTS, no `X-Powered-By`. No script CSP: Next's inline scripts would need nonces, which would make every page dynamic.
+- **a11y:** axe now runs on 17 screens and states, including the printed label, MANUEL, both cartel phases, both sign-in steps, bienvenue, Mes partitions and the 404. It waits for animations to end: mid-print, axe measured light text against the label sliding past.
+- **Already in place:** three.js loads only on `/play` (dynamic import); the column stops at 430 px on desktop; empty states (« Vide » dial, CAMÉRA INDISPONIBLE, not in the registry, Claude unsure → form).
+- **Found by the first CI run:** both browser projects shared one capture account, so the second found the first one's coffees (now one fresh account each). It also exposed a race: two people adding the same new barcode at once made the second insert fail on `barcode unique`; `add_coffee` now takes the other's row (`on conflict`).
+- **Tests:** `e2e/hardening.spec.ts` covers the 404s, Mes partitions, the ceiling (31st call refused, log unreadable, then the app's message), the failure paths, headers and the manifest. `capture.spec.ts` checks the draft tag.
+
+Open:
+- VoiceOver pass on a real iPhone; real-device check of the camera over HTTPS.
+- ~~Close grind markers overlap on the dial~~: one stop per coffee (2026-12-01).
+
+### Language ✅ (2026-11-30)
+- **No French in code:** routes, file names, identifiers, form fields, comments and tests are in English. French lives only in the message catalogue and in content (demo data, what people write).
+- **Message catalogues:** every string a person reads or hears (labels, aria-labels, page titles, errors, units, plurals) is in `src/i18n/messages/fr.json` (the mockup's copy, unchanged) and `en.json`, read through `t` / `fill()` / `plural()` from `@/i18n`. A unit test keeps both catalogues on the same keys and placeholders.
+- **Language:** `NEXT_PUBLIC_LOCALE` (`fr` by default, or `en`) at build time; `<html lang>`, number formats, the manifest and Claude's instructions follow it. Per-person choice is a later step.
+- **Server Actions return error keys,** never text; the screen shows `t.errors[key]`.
+- **Language-neutral data** (migration `…_language_neutral.sql`): roasts are `light / medium / dark`; the grind, shot and stop steps are stored by kind and worded from the recipe's numbers when shown, so a recipe written in French reads in English too. Steps people write keep their text.
+- **Tests** read copy from the catalogue (`e2e/text.ts`); the demo content moved to `src/data/fixtures.json`, the fake capture answers to `src/lib/capture/fakes.json`.
+- **Still French by nature:** the sign-in e-mail template (rendered by Supabase), the designer's mockup file names (`design/canvas`, `design/screens`), the project name in demo e-mail addresses, and comments in the already-merged first migration.
+
+### Navigation rework ✅ (2026-11-30, user request)
+- **No nav pill.** The avatar on the dial opens the profile (`/profile`, was `/counter`; the screen keeps the mockup's « LE COMPTOIR DE » heading) and a « ← CADRAN » link on its label line goes back.
+- **Adding a coffee is a gesture:** « GLISSE VERS LE HAUT POUR AJOUTER » under the dial, and dragging the dial up lifts it to L'étiquette; dragging L'étiquette down drops it back (see the transitions table).
+- **One page (2026-12-01):** the dial and L'étiquette are one route-level page, so lifting no longer waits for a page to render (120–160 ms before, measured on a production build) and moves the live screens. The camera only starts once adding is under way (it asks for permission then, never on the dial) and stops when L'étiquette is left. The hint is also a link, for a tap, the keyboard and screen readers. Sideways drags still turn the dial (one recogniser, axis-locked: `lib/lift.ts`).
+- **One stop per coffee (2026-12-01):** the dial spaces coffees evenly in grind order instead of placing them at their setting; turning clicks from one to the next (notchy drag, a haptic tick per coffee, the info follows live) and settles with a small overshoot. Each coffee's setting is on the rim above it and in the readout.
+- **Mechanical motion** tokens: `--ease-snap`, `--ease-fall`, `--overshoot`, `--bounce`, `--dur-spring` / `--ease-spring`; haptic ticks on latch, lift and landing (Android; iOS Safari has no vibration API).
+- Screenshot budgets for Main and Profil carry the reason (`e2e/visual.spec.ts`); e2e covers the short drag (springs back) and the long one (latches, lands on `/add`).
 
 ### P6 — Deploy
 - Vercel project, env vars (`ANTHROPIC_API_KEY` server-only, Supabase keys), Supabase prod, domain.
@@ -235,7 +291,7 @@ Still to do in P5:
 
 From the handoff:
 1. ✅ **Recipe sheet vs guided mode** — decided 2026-11-29: the sheet keeps title, curve, MOUTURE/DOSE/SORTIE/TEMPS and a compact summary (« 5 ÉTAPES · 1 EXTRA » + the extras); full steps only in guided mode. One step list in the data.
-2. **Dial scale.** Recommend: per-grinder `grind_scale` filled from Le cartel (Claude) and editable; dial reads it. Real DF54 graduation to confirm on the device.
+2. ✅ **Dial scale** — decided 2026-12-01: the dial no longer maps grind to angle. Coffees sit one stop apart in grind order and each setting is printed on the rim, so coffees on the same setting never collide and any number fits. Grinders keep their `grind_scale` (Le cartel, the editor).
 3. **Placeholders** — all from data (confirmed by handoff).
 
 New, found while planning:

@@ -5,14 +5,14 @@
  * per browser session, and lets Next prefetch authenticated screens (needed for the
  * view-transition morphs). Callers sit behind <Suspense>. Server Actions refresh with updateTag().
  *
- * L'étiquette and Le cartel still show the mockup's end state until the capture flows (P4).
  */
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
+import { LOCALE, t } from "@/i18n";
 import { TAGS } from "@/lib/auth";
+import { wordStep, type StoredStep } from "@/lib/steps";
 import type { Tables } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
-import * as fx from "./fixtures";
 import type {
   CollectionEntry,
   Coffee,
@@ -20,6 +20,7 @@ import type {
   GrindScale,
   Profile,
   Recipe,
+  StepKind,
   RecipeStep,
 } from "./types";
 
@@ -28,8 +29,6 @@ export interface CollectionItem {
   entry: CollectionEntry;
   recipe: Recipe;
 }
-
-export const DEFAULT_SCALE: GrindScale = { min: 0, max: 30, majorEvery: 5 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -65,16 +64,17 @@ function toCoffee(r: CoffeeRow): Coffee {
     id: r.id,
     region: r.region,
     country: r.country,
-    roaster: r.roaster || "[Torréfacteur]",
-    roast: r.roast ?? "moyenne",
+    roaster: r.roaster || t.common.roasterPlaceholder,
+    roast: r.roast ?? "medium",
     barcode: r.barcode ?? undefined,
     weightG: r.weight_g ?? undefined,
   };
 }
 
-function toStep(r: Tables<"recipe_steps">): RecipeStep {
+function toStoredStep(r: Tables<"recipe_steps">): StoredStep {
   return {
     id: r.id,
+    kind: r.kind as StepKind,
     meta: r.meta,
     label: r.label,
     note: r.note ?? undefined,
@@ -87,6 +87,12 @@ function toStep(r: Tables<"recipe_steps">): RecipeStep {
 }
 
 function toRecipe(r: RecipeRow, steps: Tables<"recipe_steps">[] = []): Recipe {
+  const numbers = {
+    grind: Number(r.grind),
+    doseG: Number(r.dose_g),
+    yieldG: Number(r.yield_g),
+    timeS: r.time_s,
+  };
   return {
     id: r.id,
     num: r.num,
@@ -101,7 +107,9 @@ function toRecipe(r: RecipeRow, steps: Tables<"recipe_steps">[] = []): Recipe {
     timeS: r.time_s,
     preinfusionS: r.preinfusion_s,
     withMilk: r.with_milk,
-    steps: [...steps].sort((a, b) => a.position - b.position).map(toStep),
+    steps: [...steps]
+      .sort((a, b) => a.position - b.position)
+      .map((s) => wordStep(toStoredStep(s), numbers)),
   };
 }
 
@@ -244,11 +252,11 @@ export async function getProfile(): Promise<Profile> {
 
   return {
     firstName: profile.data?.first_name ?? "",
-    authProvider: provider && provider !== "email" ? "SSO" : "E-MAIL",
+    authProvider: provider && provider !== "email" ? t.profile.viaSso : t.profile.viaEmail,
     coffeesCount: coffees.count ?? 0,
     recipesCount: recipes.count ?? 0,
     units: "g",
-    lang: "FR",
+    lang: LOCALE.toUpperCase(),
   };
 }
 
@@ -264,21 +272,6 @@ export async function getEquipment(): Promise<Equipment[]> {
 }
 
 /** The dial's scale: the active grinder's, else the first grinder's, else the mockup's 0–30. */
-export async function getActiveGrinder(): Promise<Equipment | null> {
-  "use cache: private";
-  cacheTag(TAGS.equipment, TAGS.profile);
-  cacheLife({ stale: 300 });
-
-  const supabase = await createClient();
-  const [{ data: profile }, { data: grinders }] = await Promise.all([
-    supabase.from("profiles").select("active_grinder_id").maybeSingle(),
-    supabase.from("equipment").select("*").eq("type", "grinder").order("shelf_slot"),
-  ]);
-  if (!grinders?.length) return null;
-  const active = grinders.find((g) => g.id === profile?.active_grinder_id) ?? grinders[0];
-  return toEquipment(active);
-}
-
 /** Next N° for a coffee added to the collection. */
 export async function getNextCoffeeNum(): Promise<number> {
   "use cache: private";
@@ -295,12 +288,32 @@ export async function getNextCoffeeNum(): Promise<number> {
   return (data?.num ?? 0) + 1;
 }
 
-// ── P4 stand-ins: the capture screens' end states from the mockup ─────────────
-
-export async function getScanResult(): Promise<Coffee> {
-  return fx.registryMatch;
+export interface MyRecipe {
+  recipe: Recipe;
+  coffee: Coffee;
+  published: boolean;
 }
 
-export async function getIdentifiedAppliance() {
-  return fx.identifiedAppliance;
+/** My recipes: the ones you wrote, published or private, newest first. */
+export async function getMyRecipes(): Promise<MyRecipe[]> {
+  "use cache: private";
+  cacheTag(TAGS.recipes);
+  cacheLife({ stale: 300 });
+
+  const supabase = await createClient();
+  const { data: claims } = await supabase.auth.getClaims();
+  const userId = claims?.claims?.sub ?? "";
+  const { data, error } = await supabase
+    .from("recipes")
+    .select(`${RECIPE_COLUMNS}, published_at, coffee:coffees(${COFFEE_COLUMNS})`)
+    .eq("author_id", userId)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return data
+    .filter((r) => r.coffee)
+    .map((r) => ({
+      recipe: toRecipe(r),
+      coffee: toCoffee(r.coffee!),
+      published: Boolean(r.published_at),
+    }));
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { formatGrams, formatRatio, formatStepTime } from "./format";
 
 describe("formatRatio", () => {
-  it("matches the mockup's « RATIO 1:2,0 »", () => {
+  it("matches the mockup's ratio (1:2,0)", () => {
     expect(formatRatio(18, 36)).toBe("1:2,0");
   });
 

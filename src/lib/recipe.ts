@@ -2,20 +2,22 @@
  * Recipe helpers shared by the sheet, the tickets and the guided mode.
  */
 import type { Recipe, RecipeStep } from "@/data/types";
+import { fill, plural, t } from "@/i18n";
 import { formatDuration } from "./format";
 
-/** « 5 ÉTAPES · 1 EXTRA » */
+/** Step count and extras count: "5 STEPS · 1 EXTRA". */
 export function stepSummary(steps: RecipeStep[]): string {
   const n = steps.length;
   const extras = steps.filter((s) => s.extra).length;
-  const parts = [`${n} ÉTAPE${n > 1 ? "S" : ""}`];
-  if (extras > 0) parts.push(`${extras} EXTRA${extras > 1 ? "S" : ""}`);
+  const parts = [plural(t.recipe.steps, n)];
+  if (extras > 0) parts.push(plural(t.recipe.extras, extras));
   return parts.join(" · ");
 }
 
-/** Ticket line: « 18 → 40 g · 30 s », or « 18 → 36 g · lait » for milk drinks. */
+/** Ticket line: dose → yield and the time, or "milk" for milk drinks. */
 export function ticketMeta(r: Recipe): string {
-  return `${r.doseG} → ${r.yieldG} g · ${r.withMilk ? "lait" : formatDuration(r.timeS)}`;
+  const detail = r.withMilk ? t.recipe.milk : formatDuration(r.timeS);
+  return fill(t.recipe.ticket, { dose: r.doseG, yield: r.yieldG, detail });
 }
 
 export function extrasOf(r: Recipe): RecipeStep[] {

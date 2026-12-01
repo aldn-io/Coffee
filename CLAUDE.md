@@ -3,11 +3,14 @@
 # Ma caféothèque
 
 - Plan and phase status: `PLAN.md`. Design source of truth: `Ma caféothèque — Design handoff.md` + `design/canvas/`.
-- UI copy stays in French, exactly as in the mockup.
+- Never hardcode UI text (labels, aria-labels, titles, placeholders, errors, units, plurals): it lives in `src/i18n/messages/fr.json` (the mockup's copy, exact) and every other catalogue (`en.json`), read via `t` / `fill()` / `plural()` from `@/i18n`. Add a key to every catalogue at once (`i18n.test.ts` checks).
+- No French in code: routes, files, identifiers, form fields, comments and test names are English. Server Actions return `ErrorKey`s, never text. Stored data is language-neutral (enum ids, step kinds; see `lib/steps.ts`); content people write stays as written.
+- Tests take copy from `e2e/text.ts` (the same catalogue) and content from `src/data/fixtures.json` / `src/lib/capture/fakes.json`.
 - Colours, sizes, radii, motion: use the variables in `src/styles/tokens.css`, never raw hex in components.
 - Accent (`--accent`) is a background, never small text on paper.
 - Icons: `src/components/icons.tsx` (2 px line icons, `currentColor`, aria-hidden). Never emoji.
 - Screen transitions: `<Shared name>` / `PageSlide` (`src/components/Transitions.tsx`) + `<Link transitionTypes={FORWARD|BACK}>`; names in `src/lib/transitions.ts`, CSS in `src/styles/transitions.css`. Links that morph into a `[id]` page need `prefetch`.
+- The dial and the add-coffee screen are one page (`src/app/Home.tsx`, `/` and `/add`): moving between them is a live animation (`src/lib/lift.ts`), not a navigation. The camera mounts only while that view is active.
 - CSS Modules hash `view-transition-name` and `@keyframes` names: set view-transition names inline (`style={{ viewTransitionName }}`) and match keyframes by suffix in tests.
 - Pages that read `params` wrap that part in `<Suspense>` (Next 16 instant-navigation rule).
 - Next 16 keeps visited routes mounted but hidden (Activity): effects must clean up (see `components/cup/Cup.tsx`).
@@ -15,4 +18,6 @@
 - Data: read through `src/data/repo.ts` functions marked `"use cache: private"` with `cacheTag(TAGS.*)`; pages read them inside `<Suspense>`. Writes are Server Actions that re-check the session and call `updateTag`. Never trust client-sent identity: RLS and triggers enforce it.
 - Schema changes: add a migration in `supabase/migrations/`, then `npm run db:types` (CI fails on drift). Keep RLS on every table.
 - Supabase calls outside a cache scope that can run during prerender need `await io()` first (token checks use `Date.now()`).
+- Capture (`src/lib/capture/`): Claude calls go through `vision.ts` only (structured outputs, every failure → French message + manual fallback). External services must keep a `CAPTURE_FAKE` path so e2e never calls them.
+- Every Claude call is preceded by `takeCaptureCall(kind)` (per-user hourly ceiling, enforced in Postgres). Client code awaits capture Server Actions through `settle()` so a thrown action shows a message instead of hanging.
 - Run `npm run check` before finishing; `npm run e2e` for UI changes (needs `npm run db:start` + `npm run db:env`).

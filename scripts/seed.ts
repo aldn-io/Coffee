@@ -3,13 +3,23 @@
  *   npm run db:seed        (needs `npx supabase start` and .env.local)
  *
  * - Antonin: the mockup's collection (4 coffees), machine + grinder, 4 recipes.
- * - Camille: Guji in her collection, her own grinder, the 3 « autres partitions » of Guji.
+ * - Camille: Guji in her collection, her own grinder, the 3 other recipes of Guji.
  * Idempotent: rows have fixed ids and are upserted; only the two seed users are touched.
  */
 import { createClient } from "@supabase/supabase-js";
-import * as fx from "../src/data/fixtures.ts";
+import data from "../src/data/fixtures.json" with { type: "json" };
+import type { StoredRecipe } from "../src/data/fixtures.ts";
+import type { CollectionEntry, Coffee, Equipment } from "../src/data/types.ts";
 import type { Database, Json } from "../src/lib/supabase/database.types.ts";
 import { coffeeId, recipeId, SEED_USERS, seedId, type SeedUser } from "./seed-ids.ts";
+
+/** Demo content (src/data/fixtures.json), as stored: generated steps by kind only. */
+const fx = {
+  equipment: data.equipment as Equipment[],
+  coffees: data.coffees as Coffee[],
+  collection: data.collection as CollectionEntry[],
+  recipes: data.recipes as StoredRecipe[],
+};
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const secret = process.env.SUPABASE_SECRET_KEY;
@@ -47,7 +57,7 @@ async function ensureUser(key: SeedUser): Promise<string> {
   return id;
 }
 
-/** Fixture recipes and who wrote them. The « autres partitions » of Guji are Camille's. */
+/** Fixture recipes and who wrote them. The other recipes of Guji are Camille's. */
 const AUTHORS: Record<string, SeedUser> = {
   "guji-1": "antonin",
   "cerrado-1": "antonin",
@@ -59,7 +69,16 @@ const AUTHORS: Record<string, SeedUser> = {
 };
 
 async function main() {
-  const users = { antonin: await ensureUser("antonin"), camille: await ensureUser("camille") };
+  const users = {
+    antonin: await ensureUser("antonin"),
+    camille: await ensureUser("camille"),
+  };
+
+  // Fresh Claude-call quota for every demo user (take_capture_call: 30 per hour).
+  check(
+    await db.from("capture_calls").delete().in("user_id", Object.values(users)),
+    "reset capture quota",
+  );
 
   // Equipment: Antonin's from the mockup; Camille gets her own grinder (private to her).
   const grinderScale = fx.equipment.find((e) => e.type === "grinder")?.grindScale ?? null;
@@ -83,6 +102,21 @@ async function main() {
       grind_scale: { min: 0, max: 40, majorEvery: 5 },
     },
   ];
+  check(
+    await db
+      .from("profiles")
+      .update({ active_grinder_id: null })
+      .in("id", [users.antonin, users.camille]),
+    "reset active grinders",
+  );
+  check(
+    await db
+      .from("equipment")
+      .delete()
+      .in("user_id", [users.antonin, users.camille])
+      .not("id", "in", `(${equipment.map((e) => e.id).join(",")})`),
+    "clean equipment",
+  );
   check(await db.from("equipment").upsert(equipment), "equipment");
   check(
     await db
@@ -114,6 +148,22 @@ async function main() {
     "coffees",
   );
 
+  // Antonin and Camille keep exactly the seeded rows: anything added by hand or by a test goes.
+  const seeded = [users.antonin, users.camille];
+  const seedCoffees = `(${fx.coffees.map((c) => coffeeId(c.id)).join(",")})`;
+  check(
+    await db
+      .from("user_coffees")
+      .delete()
+      .in("user_id", seeded)
+      .not("coffee_id", "in", seedCoffees),
+    "clean collections",
+  );
+  check(
+    await db.from("coffees").delete().in("created_by", seeded).not("id", "in", seedCoffees),
+    "clean coffees",
+  );
+
   // Clean slate for what tests create: recipes published by the seed users, e2e sign-up users.
   const seedRecipes = fx.recipes.map((r) => recipeId(r.id));
   check(
@@ -126,6 +176,8 @@ async function main() {
   );
   const all = check(await db.auth.admin.listUsers({ perPage: 1000 }), "list users");
   for (const u of all.users.filter((u) => /^e2e-.*@cafeotheque\.test$/.test(u.email ?? ""))) {
+    // Their coffees would outlive them in the shared base (created_by is set null): go first.
+    check(await db.from("coffees").delete().eq("created_by", u.id), `coffees of ${u.email}`);
     check(await db.auth.admin.deleteUser(u.id), `delete ${u.email}`);
   }
 
@@ -157,8 +209,9 @@ async function main() {
         r.steps.map((s, position) => ({
           recipe_id: id,
           position,
-          meta: s.meta,
-          label: s.label,
+          kind: s.kind,
+          meta: s.meta ?? "",
+          label: s.label ?? null,
           note: s.note ?? null,
           is_extra: Boolean(s.extra),
           extra_object: s.extra?.object ?? null,

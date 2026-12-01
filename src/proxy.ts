@@ -2,11 +2,11 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 /** Pages reachable without a session. */
-const PUBLIC_PATHS = ["/connexion", "/auth"];
+const PUBLIC_PATHS = ["/sign-in", "/auth"];
 
 /**
  * Runs before every page and prefetch: refreshes the Supabase session cookies, sends
- * signed-out visitors to /connexion, and signed-in ones away from it.
+ * signed-out visitors to /sign-in, and signed-in ones away from it.
  */
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -38,21 +38,21 @@ export async function proxy(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = path;
     url.search = "";
-    if (path === "/connexion" && pathname !== "/") url.searchParams.set("next", pathname + search);
+    if (path === "/sign-in" && pathname !== "/") url.searchParams.set("next", pathname + search);
     const res = NextResponse.redirect(url);
     // Keep refreshed session cookies on the redirect.
     response.cookies.getAll().forEach((c) => res.cookies.set(c));
     return res;
   };
 
-  if (!signedIn && !isPublic) return redirectTo("/connexion");
-  if (signedIn && pathname === "/connexion") return redirectTo("/");
+  if (!signedIn && !isPublic) return redirectTo("/sign-in");
+  if (signedIn && pathname === "/sign-in") return redirectTo("/");
   return response;
 }
 
 export const config = {
   matcher: [
     // Everything except static assets.
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|woff2?)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|woff2?|wasm|webmanifest)$).*)",
   ],
 };
