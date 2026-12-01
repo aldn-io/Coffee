@@ -1,4 +1,5 @@
-# Docker Desktop serves LoadBalancer services on localhost: http://localhost:8080.
+# http://localhost:8080 on the host (deploy/kind/cluster.yaml maps its
+# port 8080 to this NodePort).
 apiVersion: v1
 kind: Service
 metadata:
@@ -7,7 +8,7 @@ metadata:
     app.kubernetes.io/name: cafeotheque
     app.kubernetes.io/component: web
 spec:
-  type: LoadBalancer
+  type: NodePort
   selector:
     app.kubernetes.io/name: cafeotheque
     app.kubernetes.io/component: web
@@ -15,3 +16,4 @@ spec:
     - name: http
       port: 8080
       targetPort: http
+      nodePort: 30080

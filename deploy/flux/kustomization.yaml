@@ -1,6 +1,5 @@
-# Flux's side (Flux 2.7.5: the newest that runs on Docker Desktop's Kubernetes 1.32).
-# Applied once by `npm run k8s:flux`; Flux then follows main by itself: deploy/supabase (Helm
-# releases), then deploy/k8s (the app).
+# Flux's side (Flux 2.10.1). Applied once by `npm run k8s:flux`; Flux then follows main by
+# itself: deploy/supabase (Helm releases), then deploy/k8s (the app), and new images.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: flux-system

@@ -16,11 +16,12 @@ singleDatabase:
 
 auth:
   config:
-    # The app (deploy/k8s/service.yaml); sign-in links come back to its /auth/confirm.
+    # The app, at the address people open (APP_URL, from the cluster's settings: Flux substitutes
+    # it, see deploy/flux/app.yaml); sign-in links come back to its /auth/confirm.
     - name: GOTRUE_SITE_URL
-      value: http://localhost:8080
+      value: ${APP_URL}
     - name: GOTRUE_URI_ALLOW_LIST
-      value: http://localhost:8080/**,http://127.0.0.1:8080/**
+      value: ${APP_URL}/**
     - name: GOTRUE_DISABLE_SIGNUP
       value: "false"
     - name: GOTRUE_EXTERNAL_EMAIL_ENABLED

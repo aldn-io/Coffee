@@ -59,10 +59,11 @@ metadata:
   name: mailpit-web
   namespace: supabase
 spec:
-  type: LoadBalancer
+  type: NodePort # the host's port 8025 (deploy/kind/cluster.yaml)
   selector:
     app.kubernetes.io/name: mailpit
   ports:
     - name: http
       port: 8025
       targetPort: http
+      nodePort: 30025

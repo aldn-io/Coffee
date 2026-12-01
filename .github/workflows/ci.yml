@@ -40,31 +40,19 @@ jobs:
           path: playwright-report
           retention-days: 7
 
-  # Once main is green: the image Kubernetes runs (Dockerfile), to GHCR. Flux, in the cluster,
-  # picks the newest main-<run>-<sha> tag and rolls it out (deploy/README.md).
+  # Once main is green: the image the cluster runs (Dockerfile), built by a self-hosted runner
+  # (label "kind") next to the cluster and pushed to its registry. Flux, in the cluster, picks the newest main-<run>-<sha> tag and rolls
+  # it out (deploy/README.md). Skipped until the repository variable KIND_DEPLOY is "true".
   image:
     needs: check
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.KIND_DEPLOY == 'true'
+    runs-on: [self-hosted, kind]
     permissions:
       contents: read
-      packages: write
     steps:
       - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - id: tag
-        run: echo "tag=main-${{ github.run_number }}-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
-      - uses: docker/build-push-action@v6
-        with:
-          context: .
-          push: true
-          tags: |
-            ghcr.io/antoninlaudon/coffee:${{ steps.tag.outputs.tag }}
-            ghcr.io/antoninlaudon/coffee:main
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+      - name: Build and push
+        run: |
+          image="localhost:5001/cafeotheque:main-${GITHUB_RUN_NUMBER}-${GITHUB_SHA:0:7}"
+          docker build -t "$image" .
+          docker push "$image"

@@ -3,8 +3,8 @@
 # - one Supabase project per app, each with its own Postgres (namespace supabase): this app's is
 #   "cafeotheque"; another app adds a HelmRelease like cafeotheque.yaml with its own values;
 # - Mailpit, shared: every project's e-mails land there (http://localhost:8025).
-# Flux applies this folder from main (deploy/flux/supabase.yaml); npm run k8s:supabase installs
-# the same releases with the Helm CLI.
+# Flux applies this folder from main (deploy/flux/app.yaml), substituting the cluster's settings
+# (APP_URL in the values); npm run k8s:supabase does the same from the working copy.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:

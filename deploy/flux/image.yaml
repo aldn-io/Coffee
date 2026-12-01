@@ -1,15 +1,17 @@
-# New images: CI pushes ghcr.io/antoninlaudon/coffee:main-<run>-<sha> once main is green
-# (.github/workflows/ci.yml). Flux picks the highest run and writes it into
-# deploy/k8s/kustomization.yaml on main, in a "[skip ci]" commit; the sync above rolls it out.
+# New images: once main is green, CI builds main-<run>-<sha> on a self-hosted runner and pushes it
+# to the registry next to the cluster (.github/workflows/ci.yml). Flux picks the
+# highest run and writes it into deploy/k8s/kustomization.yaml on main, in a "[skip ci]" commit;
+# the sync in app.yaml rolls it out.
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
 metadata:
   name: cafeotheque
 spec:
-  image: ghcr.io/antoninlaudon/coffee
+  # The registry (npm run k8s:kind), by its name on kind's Docker network. Plain HTTP: it only
+  # listens on the host and on that network.
+  image: kind-registry:5000/cafeotheque
+  insecure: true
   interval: 1m
-  secretRef:
-    name: ghcr
 ---
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImagePolicy

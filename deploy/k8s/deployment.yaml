@@ -18,10 +18,6 @@ spec:
         app.kubernetes.io/name: cafeotheque
         app.kubernetes.io/component: web
     spec:
-      # GHCR is private: a read-only token (deploy/README.md). Until CI has published an image,
-      # the tag "local" is one built on this PC, which Docker Desktop shares with the cluster.
-      imagePullSecrets:
-        - name: ghcr
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000 # "node" in the image
@@ -29,12 +25,15 @@ spec:
           type: RuntimeDefault
       containers:
         - name: web
-          image: ghcr.io/antoninlaudon/coffee
+          # The registry next to the cluster (npm run k8s:kind): CI's main-<run>-<sha> builds, or
+          # "local" (npm run k8s:local), rebuilt under the same tag, hence Always.
+          image: localhost:5001/cafeotheque
+          imagePullPolicy: Always
           ports:
             - name: http
               containerPort: 3000
-          # SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, ANTHROPIC_API_KEY (optional):
-          # npm run k8s:env (scripts/k8s-env.mjs).
+          # SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, MAILBOX_URL, ANTHROPIC_API_KEY (optional):
+          # npm run k8s:env (scripts/k8s.mjs).
           envFrom:
             - secretRef:
                 name: web-env
