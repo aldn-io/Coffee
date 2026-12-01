@@ -16,8 +16,8 @@ singleDatabase:
 
 auth:
   config:
-    # The app, at the address people open (APP_URL, from the cluster's settings: Flux substitutes
-    # it, see deploy/flux/app.yaml); sign-in links come back to its /auth/confirm.
+    # The app, at the address people open (APP_URL: npm run k8s:supabase puts the cluster's
+    # setting there); sign-in links come back to its /auth/confirm.
     - name: GOTRUE_SITE_URL
       value: ${APP_URL}
     - name: GOTRUE_URI_ALLOW_LIST
@@ -37,8 +37,9 @@ auth:
       value: "6"
     - name: GOTRUE_MAILER_OTP_EXP
       value: "3600"
+    # A new e-mail to the same address once a minute at most (Supabase's default).
     - name: GOTRUE_SMTP_MAX_FREQUENCY
-      value: 1s
+      value: 60s
     - name: GOTRUE_MAILER_TEMPLATES_MAGIC_LINK
       value: http://cafeotheque-email.supabase.svc.cluster.local:8080/magic_link.html
     - name: GOTRUE_MAILER_TEMPLATES_CONFIRMATION
@@ -55,15 +56,35 @@ auth:
       value: /auth/v1/verify
     - name: GOTRUE_MAILER_URLPATHS_EMAIL_CHANGE
       value: /auth/v1/verify
-    # E-mails go to the shared Mailpit (mailpit.yaml).
+    # E-mails leave through an SMTP server: secret cafeotheque-smtp (npm run k8s:smtp).
     - name: GOTRUE_SMTP_HOST
-      value: mailpit.supabase.svc.cluster.local
+      valueFrom:
+        secretKeyRef: { name: cafeotheque-smtp, key: host }
     - name: GOTRUE_SMTP_PORT
-      value: "1025"
-    - name: GOTRUE_SMTP_ADMIN_EMAIL
-      value: noreply@cafeotheque.local
+      valueFrom:
+        secretKeyRef: { name: cafeotheque-smtp, key: port }
+    - name: GOTRUE_SMTP_USER
+      valueFrom:
+        secretKeyRef: { name: cafeotheque-smtp, key: user }
+    - name: GOTRUE_SMTP_PASS
+      valueFrom:
+        secretKeyRef: { name: cafeotheque-smtp, key: pass }
+    - name: GOTRUE_SMTP_ADMIN_EMAIL # the From address
+      valueFrom:
+        secretKeyRef: { name: cafeotheque-smtp, key: sender }
     - name: GOTRUE_SMTP_SENDER_NAME
       value: Ma caféothèque
+
+# Envoy otherwise runs as root, and on a node with many containers root can have no inotify
+# instance left (fs.inotify.max_user_instances counts per user): Envoy then stops at start. A
+# user of its own (the operator overlays this on its pod).
+envoy:
+  pod:
+    spec:
+      securityContext:
+        runAsUser: 10101
+        runAsGroup: 10101
+        runAsNonRoot: true
 
 # What the app does not use stays off.
 realtime:

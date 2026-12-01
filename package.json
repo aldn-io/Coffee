@@ -22,12 +22,13 @@
     "db:env": "node scripts/write-env.mjs",
     "postinstall": "node scripts/copy-zxing.mjs",
     "login": "node scripts/login-link.mjs",
-    "k8s:kind": "node scripts/k8s.mjs kind",
-    "k8s:flux": "node scripts/k8s.mjs flux",
+    "k8s:smtp": "node scripts/k8s.mjs smtp",
     "k8s:supabase": "node scripts/k8s.mjs supabase",
     "k8s:db": "node scripts/k8s.mjs db",
     "k8s:env": "node scripts/k8s.mjs env",
-    "k8s:local": "node scripts/k8s.mjs local"
+    "k8s:ghcr": "node scripts/k8s.mjs ghcr",
+    "k8s:runner": "node scripts/k8s.mjs runner",
+    "k8s:deploy": "node scripts/k8s.mjs deploy"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

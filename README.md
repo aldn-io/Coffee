@@ -56,7 +56,7 @@ npm run db:types     # regenerate src/lib/supabase/database.types.ts after a mig
 VISUAL_REPORT=1 npm run e2e -- visual   # print each screen's real diff ratio
 E2E_WEBKIT=1 npm run e2e                 # add the iPhone/WebKit project (needs: sudo npx playwright install-deps webkit)
 node scripts/render-canvas.mjs           # re-render design/screens from design/canvas
-npm run k8s:local    # build the image and run it in the kind cluster: http://localhost:8080 (deploy/README.md)
+npm run k8s:deploy -- <tag>   # roll the cluster out to an image CI built (deploy/README.md)
 ```
 
 ## Layout

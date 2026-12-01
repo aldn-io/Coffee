@@ -37,11 +37,10 @@ async function SignIn({ searchParams }: { searchParams: PageProps<"/sign-in">["s
 }
 
 /**
- * Where sign-in e-mails land when none really leaves: MAILBOX_URL when set (Kubernetes on this PC:
- * deploy/supabase/mailpit.yaml), else the local stack's Mailpit (supabase/config.jsonc).
+ * Where sign-in e-mails land against the local stack, where none really leaves: its Mailpit
+ * (supabase/config.jsonc). Elsewhere they reach people's inboxes.
  */
 function localMailbox(): string | null {
-  if (process.env.MAILBOX_URL) return process.env.MAILBOX_URL;
   const url = process.env.SUPABASE_URL ?? "";
   return /^http:\/\/(127\.0\.0\.1|localhost):54321/.test(url) ? "http://127.0.0.1:54324" : null;
 }

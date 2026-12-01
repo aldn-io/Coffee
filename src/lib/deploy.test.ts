@@ -17,7 +17,7 @@ describe("deploy", () => {
   });
 
   it("only substitutes the cluster's settings into deploy/supabase", () => {
-    // Flux replaces every ${…} there (deploy/flux/app.yaml), from scripts/k8s.mjs's SETTINGS.
+    // npm run k8s:supabase replaces every ${…} there, from scripts/k8s.mjs's SETTINGS.
     const script = readFileSync("scripts/k8s.mjs", "utf8");
     const settings = /const SETTINGS = \{([^}]*)\}/.exec(script)?.[1] ?? "";
     const keys = [...settings.matchAll(/(\w+): "/g)].map((m) => m[1]);
