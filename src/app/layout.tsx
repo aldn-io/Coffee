@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import { LOCALE, t } from "@/i18n";
 import { Instrument_Serif, Inter, JetBrains_Mono } from "next/font/google";
+import { DesktopGate } from "@/components/DesktopGate";
+import desktop from "@/components/DesktopGate.module.css";
 import { TransitionGuard } from "@/components/Transitions";
 import "./globals.css";
 
@@ -44,7 +47,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang={LOCALE} className={`${serif.variable} ${mono.variable} ${sans.variable}`}>
       <body>
         <TransitionGuard />
-        {children}
+        {/* The app is for phones: on a computer it gives way to DesktopGate. */}
+        <div className={desktop.app}>{children}</div>
+        {/* It reads the path, known only at request time: it must not hold up prerendering. */}
+        <Suspense>
+          <DesktopGate />
+        </Suspense>
       </body>
     </html>
   );

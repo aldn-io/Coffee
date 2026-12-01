@@ -358,5 +358,24 @@
     "recipeNotPublished": "The recipe couldn’t be published. Try again.",
     "grindNotSaved": "The grind setting could not be saved. Try again.",
     "dialOrderNotSaved": "The order could not be saved. Try again."
+  },
+  "desktop": {
+    "lead": "{app} keeps, for each coffee, the grind setting that suits it and the recipes to brew it. It’s made for one hand, at the counter, next to the grinder.",
+    "dial": {
+      "name": "THE DIAL",
+      "text": "Every coffee on the grinder’s dial, with its grind setting."
+    },
+    "recipes": {
+      "name": "RECIPES",
+      "text": "Your recipes and other people’s, to play step by step down to the cup."
+    },
+    "label": {
+      "name": "THE LABEL",
+      "text": "Photograph a bag and the coffee adds itself."
+    },
+    "try": "Try it here",
+    "scan": "Scan this code with your phone.",
+    "address": "OR GO TO",
+    "qr": "QR code for {url}"
   }
 }
