@@ -371,7 +371,6 @@ export type Database = {
     Functions: {
       add_coffee: {
         Args: {
-          p_barcode: string;
           p_coffee_id: string;
           p_country: string;
           p_grind: number;
@@ -398,6 +397,18 @@ export type Database = {
           p_time_s: number;
           p_title: string;
           p_yield_g: number;
+        };
+        Returns: string;
+      };
+      registry_coffee: {
+        Args: {
+          p_barcode: string;
+          p_country: string;
+          p_process: string;
+          p_region: string;
+          p_roast: Database["public"]["Enums"]["roast"];
+          p_roaster: string;
+          p_weight_g: number;
         };
         Returns: string;
       };

@@ -10,6 +10,7 @@ import { BagInViewfinder } from "@/components/illustrations";
 import { CloseIcon, PlusIcon } from "@/components/icons";
 import { Screen } from "@/components/Screen";
 import { Viewfinder } from "@/components/Viewfinder";
+import { sameCoffee } from "@/lib/capture/coffee";
 import { ROASTS, type CoffeeDraft } from "@/lib/capture/schemas";
 import { settle } from "@/lib/capture/settle";
 import { fill, t } from "@/i18n";
@@ -82,9 +83,18 @@ export function AddCoffee({
   const [cameraOff, setCameraOff] = useState(false);
   const [saving, startSaving] = useTransition();
 
-  // In MANUEL the label is the form, live; elsewhere it is what was found.
+  // In MANUEL the label is the form, live; elsewhere it is what was found. A scanned coffee opened
+  // in the form stays the registry's (its barcode, linked) until a field changes: from then on it
+  // is a coffee of my own, without the barcode.
   const formComplete = Boolean(form.region.trim() && form.country.trim());
-  const label = mode === "manual" ? (formComplete ? form : null) : found;
+  const label =
+    mode === "manual"
+      ? found && sameCoffee(form, found)
+        ? found
+        : formComplete
+          ? form
+          : null
+      : found;
 
   function print(draft: CoffeeDraft) {
     setFound(draft);
@@ -92,8 +102,10 @@ export function AddCoffee({
     setError(null);
   }
 
+  /** An incomplete reading opens the form: what the user fills in makes a coffee of their own. */
   function complete(draft: CoffeeDraft, message: string) {
-    setForm({ ...draft, source: draft.source });
+    const source = draft.source === "registry" ? "manual" : draft.source;
+    setForm({ ...draft, source, coffeeId: null, barcode: null });
     setMode("manual");
     setError(message);
   }
@@ -115,13 +127,9 @@ export function AddCoffee({
     setBusy(t.addCoffee.reading);
     setError(null);
     setFound(null);
-    const r = await settle(readBagPhoto(dataUrl, lastCode), { ok: false, error: "noAnswer" });
+    const r = await settle(readBagPhoto(dataUrl), { ok: false, error: "noAnswer" });
     setBusy(null);
-    if (!r.ok) {
-      setError(t.errors[r.error]);
-      if (r.fallback === "manual") setForm((f) => ({ ...f, barcode: lastCode }));
-      return;
-    }
+    if (!r.ok) return setError(t.errors[r.error]);
     if (r.value.complete) print(r.value.draft);
     else complete(r.value.draft, t.addCoffee.photoIncomplete);
   }
@@ -130,7 +138,9 @@ export function AddCoffee({
     setMode(m);
     setError(null);
     setTyping(false);
-    if (m === "manual" && found) setForm({ ...found, source: "manual", coffeeId: null });
+    if (m === "manual" && found) {
+      setForm({ ...found, source: "manual", coffeeId: null, barcode: null });
+    }
   }
 
   function store() {

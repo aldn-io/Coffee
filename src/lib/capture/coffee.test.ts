@@ -5,8 +5,10 @@ import {
   fitWithin,
   isValidBarcode,
   parseQuantity,
+  sameCoffee,
   shortCode,
 } from "./coffee";
+import type { CoffeeDraft } from "./schemas";
 
 describe("capture helpers", () => {
   it("makes two-letter marker codes", () => {
@@ -67,5 +69,33 @@ describe("capture helpers", () => {
   it("caps photo size for Claude", () => {
     expect(fitWithin(4032, 3024)).toEqual({ width: 1568, height: 1176 });
     expect(fitWithin(800, 600)).toEqual({ width: 800, height: 600 });
+  });
+});
+
+describe("sameCoffee", () => {
+  const scanned: CoffeeDraft = {
+    coffeeId: "6f0c5d2a-8a3b-4c1e-9f7d-2b5e8c4a1d90",
+    region: "Huila",
+    country: "Colombie",
+    roaster: "",
+    roast: "medium",
+    process: null,
+    weightG: 250,
+    barcode: "4006381333931",
+    source: "registry",
+  };
+  // The form as it opens on a scanned coffee: its own, unlinked, nothing changed yet.
+  const opened: CoffeeDraft = { ...scanned, coffeeId: null, barcode: null, source: "manual" };
+
+  it("is the same coffee while no field the form shows has changed", () => {
+    expect(sameCoffee(opened, scanned)).toBe(true);
+    expect(sameCoffee({ ...opened, region: " Huila " }, scanned)).toBe(true);
+  });
+
+  it("is another coffee as soon as one has", () => {
+    expect(sameCoffee({ ...opened, region: "Huila maison" }, scanned)).toBe(false);
+    expect(sameCoffee({ ...opened, roast: "dark" }, scanned)).toBe(false);
+    expect(sameCoffee({ ...opened, weightG: 500 }, scanned)).toBe(false);
+    expect(sameCoffee({ ...opened, process: "Lavé" }, scanned)).toBe(false);
   });
 });

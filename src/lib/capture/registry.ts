@@ -2,7 +2,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { bagToDraft, parseQuantity } from "./coffee";
 import { takeCaptureCall } from "./limit";
-import type { CaptureResult, CoffeeDraft } from "./schemas";
+import { CoffeeDraft, type CaptureResult } from "./schemas";
 import { normaliseRegistryRecord, fakeExternals } from "./vision";
 import { LOCALE } from "@/i18n";
 import fakes from "./fakes.json";
@@ -13,9 +13,12 @@ export const FAKE_KNOWN_BARCODE = fakes.knownBarcode;
 /** Open Food Facts fields; product names come per language (product_name_fr, _en…). */
 const OFF_FIELDS = `product_name,product_name_${LOCALE},brands,quantity,origins,countries,categories_tags`;
 
+type Found = { draft: CoffeeDraft; complete: boolean };
+
 /**
- * CODE mode: a scanned barcode → a coffee. Our shared base first (another user may have added it),
- * then Open Food Facts. Only the barcode leaves the server.
+ * CODE mode: a scanned barcode → a coffee, always as the registry (Open Food Facts) says. Its
+ * answer, once complete, is kept as a coffee (keep() below): the same barcode scanned again, by
+ * anyone, finds it without asking again. Only the barcode leaves the server.
  */
 export async function lookupBarcode(
   code: string,
@@ -75,14 +78,14 @@ export async function lookupBarcode(
     ? await normaliseRegistryRecord(product)
     : ({ ok: false, error: "captureLimit" } as const);
   if (reading.ok) {
-    return { ok: true, value: bagToDraft(reading.value, { barcode: code, source: "registry" }) };
+    return keep(supabase, bagToDraft(reading.value, { barcode: code, source: "registry" }));
   }
 
   // No Claude: map the record's fields as they are; the manual form fills the gaps.
   const name = String(product[`product_name_${LOCALE}`] ?? product.product_name ?? "").trim();
-  return {
-    ok: true,
-    value: bagToDraft(
+  return keep(
+    supabase,
+    bagToDraft(
       {
         is_coffee_bag: true,
         region: name || null,
@@ -101,5 +104,31 @@ export async function lookupBarcode(
       },
       { barcode: code, source: "registry" },
     ),
-  };
+  );
+}
+
+/**
+ * A complete registry answer becomes the registry coffee for its barcode (registry_coffee: kept
+ * as the registry said, nobody edits it). An incomplete one is not kept: what the user fills in
+ * makes a coffee of their own, without the barcode.
+ */
+async function keep(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  found: Found,
+): Promise<CaptureResult<Found>> {
+  const d = found.draft;
+  if (found.complete && d.barcode && CoffeeDraft.safeParse(d).success) {
+    const { data: id, error } = await supabase.rpc("registry_coffee", {
+      p_barcode: d.barcode,
+      p_region: d.region,
+      p_country: d.country,
+      p_roaster: d.roaster,
+      p_roast: d.roast as never,
+      p_process: d.process as string,
+      p_weight_g: d.weightG as number,
+    });
+    if (id) return { ok: true, value: { complete: true, draft: { ...d, coffeeId: id } } };
+    console.error("[capture] registry coffee not kept:", error?.message);
+  }
+  return { ok: true, value: found };
 }

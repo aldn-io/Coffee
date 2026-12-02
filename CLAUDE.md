@@ -20,5 +20,6 @@
 - Schema changes: add a migration in `supabase/migrations/`, then `npm run db:types` (CI fails on drift). Keep RLS on every table.
 - Supabase calls outside a cache scope that can run during prerender need `await io()` first (token checks use `Date.now()`).
 - Capture (`src/lib/capture/`): Claude calls go through `vision.ts` only (structured outputs, every failure → French message + manual fallback). External services must keep a `CAPTURE_FAKE` path so e2e never calls them.
+- A barcode only ever stands for the registry's answer: a complete Open Food Facts reading is kept as a `registry` coffee at scan time (`registry_coffee`, nobody edits it) and added by its id; coffees read from a photo, typed, or corrected after a scan are the user's own, without a barcode (constraint `coffees_barcode_from_registry`).
 - Every Claude call is preceded by `takeCaptureCall(kind)` (per-user hourly ceiling, enforced in Postgres). Client code awaits capture Server Actions through `settle()` so a thrown action shows a message instead of hanging.
 - Run `npm run check` before finishing; `npm run e2e` for UI changes (needs `npm run db:start` + `npm run db:env`).

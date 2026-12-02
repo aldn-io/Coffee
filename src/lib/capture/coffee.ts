@@ -34,6 +34,19 @@ export function bagToDraft(
   return { draft, complete: Boolean(draft.region && draft.country) };
 }
 
+/** The same coffee on the label: every field the form can change is equal (spaces aside). */
+export function sameCoffee(a: CoffeeDraft, b: CoffeeDraft): boolean {
+  const text = (v: string | null) => (v ?? "").trim();
+  return (
+    text(a.region) === text(b.region) &&
+    text(a.country) === text(b.country) &&
+    text(a.roaster) === text(b.roaster) &&
+    a.roast === b.roast &&
+    text(a.process) === text(b.process) &&
+    (a.weightG ?? null) === (b.weightG ?? null)
+  );
+}
+
 export function applianceToDraft(r: ApplianceReading): ApplianceDraft {
   const s = r.grind_scale;
   return {
