@@ -63,7 +63,14 @@ jobs:
           image="ghcr.io/antoninlaudon/coffee:$tag"
           echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker build -t "$image" .
-          docker push "$image"
+          # An upload to GHCR can drop mid-layer: three tries, 10 then 20 s apart. Layers
+          # already uploaded are not sent again.
+          for attempt in 1 2 3; do
+            docker push "$image" && break
+            if [ "$attempt" = 3 ]; then exit 1; fi
+            echo "::warning::Push failed (try $attempt of 3), trying again in $((attempt * 10)) s"
+            sleep $((attempt * 10))
+          done
           echo "TAG=$tag" >> "$GITHUB_ENV"
       # With the runner's KUBECONFIG (npm run k8s:runner): only the app's namespace.
       - name: Roll out
