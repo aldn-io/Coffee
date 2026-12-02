@@ -1,0 +1,38 @@
+# Who may reach the Supabase projects. The cluster can be shared with other apps: without this,
+# any pod in it could call Auth, PostgREST or Postgres directly.
+# - Supabase's own pods talk to each other, and the operator to them;
+# - an app reaches its project through Envoy (port 8000) only: this one from its namespace.
+# Ingress only: Auth still sends e-mail out. kubectl port-forward (k8s:db, admin) is not affected.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: within-supabase
+  namespace: supabase
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: supabase-operator
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: cafeotheque-to-envoy
+  namespace: supabase
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: envoy
+      app.kubernetes.io/instance: cafeotheque-envoy
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: cafeotheque
+      ports:
+        - port: 8000

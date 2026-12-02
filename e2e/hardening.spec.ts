@@ -102,6 +102,18 @@ test.describe("signed out", () => {
     expect(h["x-powered-by"]).toBeUndefined();
   });
 
+  test("a sign-in link stays on the site, whatever its next=", async ({ page, baseURL }) => {
+    const { email } = await newAccount("redirect", "Rémi");
+    // A tab between the slashes: browsers drop it, which would make "//evil.invalid".
+    await page.goto(await signInPath(email, "/\t/evil.invalid")).catch(() => undefined);
+    await expect(page).toHaveURL(`${baseURL}/`);
+
+    // Signed in: the session cookies are out of the page's scripts' reach.
+    const session = (await page.context().cookies()).filter((c) => c.name.startsWith("sb-"));
+    expect(session.length).toBeGreaterThan(0);
+    for (const c of session) expect(c.httpOnly, c.name).toBe(true);
+  });
+
   test("the app can be installed: manifest and icons load without a session", async ({
     request,
   }) => {

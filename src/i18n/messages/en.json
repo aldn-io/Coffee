@@ -348,6 +348,7 @@
     "claudeRefused": "Claude wouldn’t read this photo.",
     "emailInvalid": "This doesn’t look like an e-mail address.",
     "emailRateLimited": "Too many requests: try again in a minute.",
+    "tooManyAttempts": "Too many attempts from this network: try again in a quarter of an hour.",
     "emailNotSent": "The e-mail couldn’t be sent. Try again.",
     "codeLength": "The code has six digits.",
     "codeInvalid": "This code doesn’t work or has expired.",

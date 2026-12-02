@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { DEV_REVISION_HEADER, devRevision, devRevisionEnabled } from "@/lib/dev-revision";
+import { sessionCookieOptions } from "@/lib/supabase/cookies";
 
 /** Pages reachable without a session. */
 const PUBLIC_PATHS = ["/sign-in", "/auth"];
@@ -18,6 +19,10 @@ export async function proxy(request: NextRequest) {
     process.env.SUPABASE_URL!,
     process.env.SUPABASE_PUBLISHABLE_KEY!,
     {
+      cookieOptions: sessionCookieOptions(
+        request.headers.get("x-forwarded-proto"),
+        request.nextUrl.protocol,
+      ),
       cookies: {
         getAll: () => request.cookies.getAll(),
         setAll: (toSet) => {

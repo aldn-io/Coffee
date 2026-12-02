@@ -3,6 +3,8 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { safeNext } from "@/lib/auth-paths";
+import { fakeExternals } from "@/lib/capture/vision";
+import { clientAddress, limiter } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 import type { ErrorKey } from "@/i18n";
 
@@ -15,6 +17,17 @@ export interface SignInState {
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/**
+ * Per visitor address, 5 codes sent and 10 tried per 15 minutes. Spares the e-mail quota, and
+ * Supabase Auth's own limits, which see every visitor as one (all requests come from this
+ * server). Not in e2e, which signs many accounts in from one address.
+ */
+const sends = limiter(5, 15 * 60_000);
+const tries = limiter(10, 15 * 60_000);
+function allowed(take: (key: string) => boolean, h: { get(name: string): string | null }) {
+  return fakeExternals() || take(clientAddress(h.get("x-forwarded-for")));
+}
+
 /** Step 1: e-mail a sign-in link and a 6-digit code (supabase/templates/magic_link.html). */
 export async function sendCode(_prev: SignInState, form: FormData): Promise<SignInState> {
   const email = String(form.get("email") ?? "")
@@ -26,6 +39,7 @@ export async function sendCode(_prev: SignInState, form: FormData): Promise<Sign
   }
 
   const h = await headers();
+  if (!allowed(sends, h)) return { step: "email", email, next, error: "tooManyAttempts" };
   const origin = h.get("origin") ?? `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithOtp({
@@ -52,6 +66,7 @@ export async function verifyCode(_prev: SignInState, form: FormData): Promise<Si
   const state: SignInState = { step: "code", email, next };
   const token = String(form.get("code") ?? "").replace(/\D/g, "");
   if (token.length !== 6) return { ...state, error: "codeLength" };
+  if (!allowed(tries, await headers())) return { ...state, error: "tooManyAttempts" };
 
   const supabase = await createClient();
   const { error } = await supabase.auth.verifyOtp({ email, token, type: "email" });

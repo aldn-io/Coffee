@@ -1,7 +1,21 @@
-/** Only same-site paths are allowed after sign-in (no open redirect via ?next=). */
+/** Stands for this site while a path is resolved; never shown. */
+const HERE = "https://here.invalid";
+
+/**
+ * Only same-site paths are allowed after sign-in (no open redirect via ?next=). The path is
+ * resolved as a browser would (tabs and newlines dropped, "\" read as "/"), so "/\t/evil.example"
+ * is seen for what the browser makes of it: "//evil.example", another site.
+ */
 export function safeNext(next: string | null | undefined): string {
-  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return "/";
-  return next;
+  if (!next || !next.startsWith("/")) return "/";
+  let url: URL;
+  try {
+    url = new URL(next, HERE);
+  } catch {
+    return "/";
+  }
+  if (url.origin !== HERE) return "/";
+  return url.pathname + url.search + url.hash;
 }
 
 /**

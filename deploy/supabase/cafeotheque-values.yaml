@@ -3,7 +3,7 @@
 fullnameOverride: cafeotheque # services: cafeotheque-envoy, cafeotheque-postgres…
 
 project:
-  # Studio and the APIs, through `kubectl port-forward -n supabase svc/cafeotheque-envoy 8000`.
+  # The APIs, through `kubectl port-forward -n supabase svc/cafeotheque-envoy 8000`.
   # The app itself talks to Supabase inside the cluster only.
   publicUrl: http://localhost:8000
 
@@ -86,7 +86,13 @@ envoy:
         runAsGroup: 10101
         runAsNonRoot: true
 
-# What the app does not use stays off.
+# What the app does not use stays off. Studio and postgres-meta (its SQL API) answer without
+# credentials to anything that reaches them; the database is administered with psql through
+# `kubectl port-forward -n supabase svc/cafeotheque-postgres 5432` instead.
+studio:
+  enable: false
+meta:
+  enable: false
 realtime:
   enable: false
 storage:
