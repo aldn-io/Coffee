@@ -13,6 +13,20 @@ describe("safeNext", () => {
     expect(safeNext("/\\evil.example")).toBe("/");
     expect(safeNext(null)).toBe("/");
   });
+
+  it("refuses what a browser turns into another site", () => {
+    // Browsers drop tabs and newlines from a URL: "/\t/evil.example" becomes "//evil.example".
+    expect(safeNext("/\t/evil.example")).toBe("/");
+    expect(safeNext("/\n/evil.example")).toBe("/");
+    expect(safeNext("/\r\n/evil.example")).toBe("/");
+    expect(safeNext("/\t\\evil.example")).toBe("/");
+    expect(safeNext("javascript:alert(1)")).toBe("/");
+  });
+
+  it("gives back a clean path, without the characters a browser would drop", () => {
+    expect(safeNext("/recipe/\tabc")).toBe("/recipe/abc");
+    expect(safeNext("/profile#shelf")).toBe("/profile#shelf");
+  });
 });
 
 describe("localRedirect", () => {

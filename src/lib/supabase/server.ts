@@ -1,6 +1,7 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { sessionCookieOptions } from "./cookies";
 import type { Database } from "./database.types";
 
 /**
@@ -24,7 +25,9 @@ export function supabaseEnv() {
 export async function createClient() {
   const { url, key } = supabaseEnv();
   const store = await cookies();
+  const proto = (await headers()).get("x-forwarded-proto");
   return createServerClient<Database>(url, key, {
+    cookieOptions: sessionCookieOptions(proto),
     cookies: {
       getAll: () => store.getAll(),
       setAll: (toSet) => {

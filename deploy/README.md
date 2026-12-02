@@ -6,7 +6,7 @@ The app and its Supabase run in a Kubernetes cluster:
 | ------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | `cafeotheque`       | the app (`deploy/k8s`): service `web`, port 8080                                                                      | `kubectl port-forward -n cafeotheque svc/web 8080`, then http://localhost:8080                         |
 | `supabase-operator` | the Supabase operator, shared by every app (Helm chart `supabase-operator`)                                           | —                                                                                                      |
-| `supabase`          | one Supabase project per app, each with its own Postgres; this app's is `cafeotheque` (Helm chart `supabase-project`) | Studio: `kubectl port-forward -n supabase svc/cafeotheque-envoy 8000`, then http://localhost:8000      |
+| `supabase`          | one Supabase project per app, each with its own Postgres; this app's is `cafeotheque` (Helm chart `supabase-project`) | the database: `kubectl port-forward -n supabase svc/cafeotheque-postgres 5432`, then `psql`            |
 
 The services only answer inside the cluster. To open the app from elsewhere, point a proxy or a
 tunnel at `web.cafeotheque.svc.cluster.local:8080`, then give the app that address (below).
@@ -100,10 +100,14 @@ address.
 
 - `supabase-operator`: the operator and its CRDs, once for the cluster.
 - `cafeotheque` (chart `supabase-project`, values `cafeotheque-values.yaml`, with `${APP_URL}`
-  filled in): this app's project: Postgres, Auth, PostgREST, Studio, Envoy (Realtime, Storage,
-  Edge Functions and the pooler are off: the app does not use them). Auth sends the app's French
+  filled in): this app's project: Postgres, Auth, PostgREST, Envoy (Realtime, Storage, Edge
+  Functions and the pooler are off: the app does not use them; so are Studio and postgres-meta,
+  which answer without credentials). Auth sends the app's French
   e-mail (`email/magic_link.html`, served by `cafeotheque-email.yaml`, kept equal to
   `supabase/templates/magic_link.html` by a unit test) through the SMTP server.
+- `network-policy.yaml`: in `supabase`, Supabase's pods only take connections from each
+  other and from the operator, and an app reaches its project through Envoy only (this one from
+  `cafeotheque`). Another app adds its namespace there.
 - **Another app** gets its own project: another release of `supabase-project` with its own
   values and `fullnameOverride`, so its own Postgres, keys and Auth settings.
 

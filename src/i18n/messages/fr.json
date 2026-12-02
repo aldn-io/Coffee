@@ -348,6 +348,7 @@
     "claudeRefused": "Claude n’a pas voulu lire cette photo.",
     "emailInvalid": "Cette adresse ne ressemble pas à un e-mail.",
     "emailRateLimited": "Trop de demandes : réessaie dans une minute.",
+    "tooManyAttempts": "Trop de tentatives depuis ce réseau : réessaie dans un quart d’heure.",
     "emailNotSent": "L’e-mail n’a pas pu partir. Réessaie.",
     "codeLength": "Le code a six chiffres.",
     "codeInvalid": "Ce code ne marche pas ou a expiré.",
