@@ -206,7 +206,7 @@ export function Home({
 
   return (
     <SurfaceContext value={surface}>
-      <Screen fit="fixed" className={styles.home}>
+      <Screen fit="fixed" ground="ink" className={styles.home}>
         <div ref={stackRef} className={styles.stack} data-at={view}>
           <div
             className={`${styles.view} ${styles.dialView}`}

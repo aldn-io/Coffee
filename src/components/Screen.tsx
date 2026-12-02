@@ -16,6 +16,9 @@ interface ScreenProps {
   /** A still copy drawn inside another screen (the add-coffee preview under the dial): a plain
    * div, without the page's own transition. */
   bare?: boolean;
+  /** For a `fixed` screen: the colour of its bottom edge (default: its tone), painted on the page
+   * past that edge, where a browser's floating toolbar shows the page (iOS Safari). */
+  ground?: "paper" | "ink";
 }
 
 /** One phone-width screen. Wider viewports centre it. Slides in and out by navigation direction. */
@@ -26,6 +29,7 @@ export function Screen({
   className,
   name,
   bare,
+  ground = tone,
 }: ScreenProps) {
   const props = {
     className: [styles.screen, className].filter(Boolean).join(" "),
@@ -36,7 +40,7 @@ export function Screen({
   return (
     <PageSlide name={name}>
       <main {...props}>
-        {fit === "fixed" && <StillPage />}
+        {fit === "fixed" && <StillPage ground={ground} />}
         {children}
       </main>
     </PageSlide>

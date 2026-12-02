@@ -101,3 +101,37 @@ for (const size of sizes) {
     });
   });
 }
+
+/**
+ * Past a fixed screen's bottom edge the page shows, under a browser's floating toolbar (iOS
+ * Safari): it takes the colour of that edge.
+ */
+test("the page past a fixed screen takes the colour of its bottom edge", async ({ page }) => {
+  const ground = () =>
+    page.evaluate(() => {
+      const probe = document.createElement("div");
+      probe.style.color = "var(--ink)";
+      document.body.append(probe);
+      const ink = getComputedStyle(probe).color;
+      probe.remove();
+      const root = document.documentElement;
+      return {
+        still: root.dataset.still ?? null,
+        ink: getComputedStyle(root).backgroundColor === ink,
+      };
+    });
+
+  // The dial ends on its ink disc; a client navigation away leaves no ink behind, and back
+  // brings it again.
+  await page.goto("/");
+  await expect.poll(ground).toEqual({ still: "ink", ink: true });
+  await page.getByRole("link", { name: t.dial.recipes }).click();
+  await expect(page).not.toHaveURL(/\/$/);
+  await expect.poll(ground).toEqual({ still: null, ink: false });
+  await page.goBack();
+  await expect.poll(ground).toEqual({ still: "ink", ink: true });
+
+  // Guided mode ends on paper.
+  await page.goto(GUJI_PLAY);
+  await expect.poll(ground).toEqual({ still: "paper", ink: false });
+});
