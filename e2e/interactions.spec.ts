@@ -65,9 +65,12 @@ test.describe("Lifting the dial", () => {
       for (let d = 10; d <= distance; d += 10) await page.mouse.move(x, y - d);
     };
 
-    // A short drag pulls the surface with the finger, then springs back.
+    // A short drag pulls the surface with the finger, then springs back. The finger stops before
+    // letting go: released on the move, 70 px in a fast browser is a flick, which sends it
+    // (lib/lift.ts: FLING).
     await drag(70);
     expect((await title.boundingBox())!.y).toBeLessThan(restY - 50);
+    await page.waitForTimeout(200);
     await page.mouse.up();
     await expect.poll(async () => (await title.boundingBox())!.y).toBeCloseTo(restY, 0);
     await expect(page).toHaveURL(/\/$/);
