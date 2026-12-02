@@ -30,8 +30,8 @@ export async function scanCode(code: string): Promise<Found> {
   return lookupBarcode(digits);
 }
 
-/** PHOTO mode: Claude reads the bag. */
-export async function readBagPhoto(dataUrl: string, barcode: string | null): Promise<Found> {
+/** PHOTO mode: Claude reads the bag. A reading is not the registry: the coffee has no barcode. */
+export async function readBagPhoto(dataUrl: string): Promise<Found> {
   await requireSession();
   const image = parseImageDataUrl(dataUrl);
   if (!image) return { ok: false, error: "photoNotSent" };
@@ -46,14 +46,15 @@ export async function readBagPhoto(dataUrl: string, barcode: string | null): Pro
   return {
     ok: true,
     confidence: reading.value.confidence,
-    value: bagToDraft(reading.value, {
-      barcode: barcode && isValidBarcode(barcode) ? barcode : null,
-      source: "photo",
-    }),
+    value: bagToDraft(reading.value, { barcode: null, source: "photo" }),
   };
 }
 
-/** "Add to my coffee shelf": into the collection, on the dial at a starting grind. */
+/**
+ * "Add to my coffee shelf": into the collection, on the dial at a starting grind. A registry
+ * coffee by its id, as the scan found it (whatever else the draft says); anything else becomes a
+ * coffee of my own, without a barcode.
+ */
 export async function addCoffee(raw: unknown): Promise<{ error?: ErrorKey; coffeeId?: string }> {
   const parsed = CoffeeDraft.safeParse(raw);
   if (!parsed.success) return { error: "coffeeMissingFields" };
@@ -79,7 +80,6 @@ export async function addCoffee(raw: unknown): Promise<{ error?: ErrorKey; coffe
     p_roast: d.roast as never,
     p_process: d.process as string,
     p_weight_g: d.weightG as number,
-    p_barcode: d.barcode as string,
     p_source: d.source,
     p_short_code: shortCode(d.region),
     p_grind: grind,

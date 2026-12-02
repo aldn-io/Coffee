@@ -5,8 +5,16 @@ import { t } from "./text";
 /** Add a coffee: type a barcode (the camera is unavailable in headless browsers) and wait for the label. */
 export async function typeBarcode(page: Page, code = KNOWN_BARCODE) {
   if (!page.url().endsWith("/add")) await page.goto("/add");
-  await page.getByRole("button", { name: t.addCoffee.typeCode }).click();
-  await page.getByLabel(t.addCoffee.barcode).fill(code);
+  // Clicked before the page has hydrated (a busy dev server), the button does nothing: click
+  // again until the field shows.
+  const field = page.getByLabel(t.addCoffee.barcode);
+  await expect(async () => {
+    if (!(await field.isVisible())) {
+      await page.getByRole("button", { name: t.addCoffee.typeCode }).click({ timeout: 2000 });
+    }
+    await expect(field).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 20_000 });
+  await field.fill(code);
   await page.getByRole("button", { name: t.addCoffee.ok, exact: true }).click();
 }
 
