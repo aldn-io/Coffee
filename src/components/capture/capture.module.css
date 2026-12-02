@@ -4,11 +4,30 @@
   inset: 0;
 }
 
+/* Hidden until the picture has settled (CameraScanner.tsx, settled()), then faded in. */
 .video {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
+  opacity: 0;
+  transition: opacity var(--dur-enter) var(--ease);
+}
+
+.camera[data-live] .video {
+  opacity: 1;
+}
+
+/* Shade at the foot of the picture: the viewfinder's status stays legible on a bright scene. */
+.camera::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 72px;
+  background: linear-gradient(to top, color-mix(in srgb, var(--ink) 72%, transparent), transparent);
+  pointer-events: none;
 }
 
 .frame {
@@ -16,10 +35,79 @@
   inset: 18% 10%;
   width: 80%;
   height: 64%;
+  transition: transform var(--dur-enter) var(--ease);
 }
 
 .scanline {
   animation: scan 1.8s ease-in-out infinite alternate;
+}
+
+/* A code was read: the picture holds still, the brackets close in on it, the line stops. */
+.camera[data-caught] .frame {
+  transform: scale(0.9);
+}
+
+.camera[data-caught] .scanline {
+  animation: none;
+  opacity: 0;
+}
+
+.caught {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+/* A shutter flash over the frozen picture. */
+.flash {
+  position: absolute;
+  inset: 0;
+  background: var(--paper-raised);
+  opacity: 0;
+  animation: flash 420ms var(--ease);
+}
+
+@keyframes flash {
+  from {
+    opacity: 0.85;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* The code, on the accent: the one thing to see. */
+.chip {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 20px 12px;
+  border-radius: var(--r-card);
+  background: var(--accent);
+  color: var(--on-accent);
+  animation: pop var(--dur-spring) var(--ease-spring) both;
+}
+
+.chipHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.digits {
+  font-size: 20px;
+  letter-spacing: 1px;
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
 }
 
 @keyframes scan {
@@ -32,8 +120,16 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .scanline {
+  .scanline,
+  .chip {
     animation: none;
+  }
+  .flash {
+    display: none;
+  }
+  .video,
+  .frame {
+    transition-duration: var(--dur-reduced);
   }
 }
 

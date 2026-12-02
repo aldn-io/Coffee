@@ -1,11 +1,49 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { CheckIcon } from "@/components/icons";
+import { fill, t } from "@/i18n";
+import { haptic } from "@/lib/lift";
 import styles from "./capture.module.css";
+
+/** A read code stays on screen at least this long, even when the lookup answers at once. */
+const HOLD_MS = 900;
+
+/**
+ * Resolves once the camera's picture has settled: frames are coming, three in a row at the same
+ * size. Until then the video stays hidden: iOS Safari first draws a stream's frames at their own
+ * portrait size before it fills the frame. Gives up waiting after `timeout`.
+ */
+function settled(video: HTMLVideoElement, timeout = 1200): Promise<void> {
+  return new Promise((resolve) => {
+    let frames = 0;
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      video.removeEventListener("resize", restart);
+      resolve();
+    };
+    const restart = () => (frames = 0);
+    const timer = setTimeout(finish, timeout);
+    video.addEventListener("resize", restart);
+    const next = () => {
+      if (finished) return;
+      if (video.videoWidth > 0 && ++frames >= 3) return finish();
+      if ("requestVideoFrameCallback" in video) video.requestVideoFrameCallback(next);
+      else requestAnimationFrame(next);
+    };
+    next();
+  });
+}
 
 /**
  * CODE mode: the back camera, scanning for EAN / UPC barcodes. Uses the browser's BarcodeDetector
  * when present, else the zxing-wasm ponyfill (served from /zxing, loaded only here).
+ * The picture fades in once settled. A read code freezes the picture under a confirmation (a
+ * flash, the brackets closing in, the code) until the lookup has answered; the same code still
+ * in view is not read again.
  * The camera stops when the screen is left (Next keeps hidden routes mounted: effects clean up).
  */
 export function CameraScanner({
@@ -14,7 +52,7 @@ export function CameraScanner({
   fallback,
   onUnavailable,
 }: {
-  onCode: (code: string) => void;
+  onCode: (code: string) => void | Promise<void>;
   paused: boolean;
   fallback: React.ReactNode;
   /** No camera, or permission refused: the screen offers typing the code instead. */
@@ -24,6 +62,7 @@ export function CameraScanner({
   const onCodeRef = useRef(onCode);
   const pausedRef = useRef(paused);
   const [state, setState] = useState<"starting" | "live" | "unavailable">("starting");
+  const [caught, setCaught] = useState<string | null>(null);
 
   const onUnavailableRef = useRef(onUnavailable);
   useEffect(() => {
@@ -40,6 +79,20 @@ export function CameraScanner({
     let stream: MediaStream | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
+    let last: string | null = null;
+
+    /** Freezes the picture under the confirmation until the lookup answers, then goes on. */
+    async function confirm(video: HTMLVideoElement, code: string) {
+      video.pause();
+      setCaught(code);
+      haptic(30);
+      const since = Date.now();
+      await Promise.resolve(onCodeRef.current(code)).catch(() => undefined);
+      await new Promise((r) => setTimeout(r, Math.max(0, HOLD_MS - (Date.now() - since))));
+      if (stopped) return;
+      setCaught(null);
+      await video.play().catch(() => undefined);
+    }
 
     (async () => {
       const video = videoRef.current;
@@ -55,6 +108,8 @@ export function CameraScanner({
       if (stopped) return stream.getTracks().forEach((t) => t.stop());
       video.srcObject = stream;
       await video.play().catch(() => undefined);
+      await settled(video);
+      if (stopped) return;
       setState("live");
 
       const { BarcodeDetector, setZXingModuleOverrides } =
@@ -68,11 +123,16 @@ export function CameraScanner({
       const tick = async () => {
         if (stopped) return;
         if (!pausedRef.current && video.readyState >= 2) {
+          let code: string | undefined;
           try {
             const [found] = await detector.detect(video);
-            if (found?.rawValue) onCodeRef.current(found.rawValue);
+            code = found?.rawValue;
           } catch {
             // a frame that could not be decoded: try the next one
+          }
+          if (code && code !== last && !stopped) {
+            last = code;
+            await confirm(video, code);
           }
         }
         timer = setTimeout(tick, 300);
@@ -89,7 +149,11 @@ export function CameraScanner({
 
   if (state === "unavailable") return <>{fallback}</>;
   return (
-    <div className={styles.camera}>
+    <div
+      className={styles.camera}
+      data-live={state === "live" || undefined}
+      data-caught={caught ? "" : undefined}
+    >
       <video ref={videoRef} muted playsInline className={styles.video} aria-hidden="true" />
       <svg aria-hidden="true" viewBox="0 0 210 120" className={styles.frame} fill="none">
         <path
@@ -100,6 +164,21 @@ export function CameraScanner({
         />
         <path d="M24 60h162" stroke="var(--accent)" strokeWidth="2" className={styles.scanline} />
       </svg>
+      {caught && (
+        <div key={caught} className={styles.caught} aria-hidden="true">
+          <div className={styles.flash} />
+          <div className={styles.chip}>
+            <span className={`${styles.chipHead} t-label`}>
+              <CheckIcon />
+              {t.addCoffee.codeRead}
+            </span>
+            <span className={`${styles.digits} t-figure`}>{caught}</span>
+          </div>
+        </div>
+      )}
+      <p className="visually-hidden" role="status">
+        {caught ? fill(t.addCoffee.codeReadAloud, { code: caught }) : ""}
+      </p>
     </div>
   );
 }

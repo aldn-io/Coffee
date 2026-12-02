@@ -181,6 +181,8 @@
     "reading": "CLAUDE IS READING THE BAG…",
     "cameraOff": "CAMERA UNAVAILABLE",
     "aim": "AIM AT THE BARCODE",
+    "codeRead": "CODE READ",
+    "codeReadAloud": "Barcode read: {code}",
     "photoHint": "PHOTOGRAPH THE FRONT OF THE BAG",
     "describe": "DESCRIBE YOUR COFFEE",
     "typeCode": "TYPE THE CODE",
