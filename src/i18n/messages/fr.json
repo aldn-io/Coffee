@@ -181,6 +181,8 @@
     "reading": "CLAUDE LIT LE PAQUET…",
     "cameraOff": "CAMÉRA INDISPONIBLE",
     "aim": "VISE LE CODE-BARRES",
+    "codeRead": "CODE LU",
+    "codeReadAloud": "Code-barres lu : {code}",
     "photoHint": "PHOTOGRAPHIE LA FACE DU PAQUET",
     "describe": "DÉCRIS TON CAFÉ",
     "typeCode": "SAISIR LE CODE",

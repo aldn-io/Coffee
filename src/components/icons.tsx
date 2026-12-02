@@ -113,6 +113,13 @@ export const PlusIcon = (p: IconProps) => (
   </Icon>
 );
 
+/** A barcode was read: the scanner's confirmation */
+export const CheckIcon = (p: IconProps) => (
+  <Icon size={18} strokeWidth={2.4} {...p}>
+    <path d="M5 12.5l4.5 4.5L19 7.5" />
+  </Icon>
+);
+
 /** Drag handle on the editor's staff (filled dots, no stroke) */
 export const DragHandleIcon = ({ size = 16, ...rest }: Omit<IconProps, "strokeWidth">) => (
   <svg
@@ -145,5 +152,6 @@ export const icons = {
   SortIcon,
   MinusIcon,
   PlusIcon,
+  CheckIcon,
   DragHandleIcon,
 } as const;
