@@ -19,6 +19,12 @@ html[data-still] body {
   overscroll-behavior: none;
 }
 
+/* Its bottom edge is ink (the dial): so is the page past that edge, which a browser's floating
+ * toolbar shows (iOS Safari). The body keeps the paper. */
+html[data-still="ink"] {
+  background: var(--ink);
+}
+
 body {
   margin: 0;
   min-height: 100dvh;
