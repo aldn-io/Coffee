@@ -3,8 +3,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { DEV_REVISION_HEADER, devRevision, devRevisionEnabled } from "@/lib/dev-revision";
 import { sessionCookieOptions } from "@/lib/supabase/cookies";
 
-/** Pages reachable without a session. */
-const PUBLIC_PATHS = ["/sign-in", "/auth"];
+/** Pages reachable without a session (/version: which build is running, app/version/route.ts). */
+const PUBLIC_PATHS = ["/sign-in", "/auth", "/version"];
 
 /**
  * Runs before every page and prefetch: refreshes the Supabase session cookies, sends
