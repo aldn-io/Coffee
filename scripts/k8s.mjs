@@ -379,6 +379,7 @@ async function follow() {
   const res = await fetch(`https://ghcr.io/v2/${name}/tags/list?n=1000`, {
     headers: { Authorization: `Bearer ${pull}` },
   });
+  if (res.status === 404) return; // no build pushed yet
   if (!res.ok) throw new Error(`GHCR tags of ${IMAGE}: HTTP ${res.status}`);
   const newest = newestBuild((await res.json()).tags ?? []);
   if (!newest) return;
