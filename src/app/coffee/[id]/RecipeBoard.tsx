@@ -5,13 +5,12 @@ import { useState } from "react";
 import { Tag } from "@/components/Bits";
 import { SortIcon } from "@/components/icons";
 import { RatingLine } from "@/components/Rating";
-import { Shared } from "@/components/Transitions";
 import type { ListedRecipe } from "@/data/repo";
 import { fill, LANGUAGE_TAG, t } from "@/i18n";
 import { formatGrind, formatNum } from "@/lib/format";
 import { arrange, ORDERS, type RecipeOrder } from "@/lib/ratings";
 import { recipeName, ticketMeta } from "@/lib/recipe";
-import { FORWARD, shared } from "@/lib/transitions";
+import { FORWARD } from "@/lib/transitions";
 import styles from "./coffee.module.css";
 
 /**
@@ -59,9 +58,7 @@ export function RecipeBoard({ region, recipes }: { region: string; recipes: List
                     .filter(Boolean)
                     .join(" · ")}
                 </span>
-                <Shared name={shared.title(r.id)}>
-                  <span className={`${styles.name} t-display`}>{recipeName(r, region)}</span>
-                </Shared>
+                <span className={`${styles.name} t-display`}>{recipeName(r, region)}</span>
                 <span className={styles.meta}>
                   {[ticketMeta(r), `${t.common.grind} ${formatGrind(r.grind)}`].join(" · ")}
                   {!published && <Tag>{t.common.draft}</Tag>}

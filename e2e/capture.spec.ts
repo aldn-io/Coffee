@@ -140,10 +140,7 @@ test("− and + set my grind for a coffee; its page writes a recipe at that grin
   await page.getByRole("link", { name: t.coffee.write }).click();
   await page.getByLabel(t.edit.titleLabel).fill("Yirga du matin");
   await page.getByRole("button", { name: t.edit.publish }).click();
-  await expect(page).toHaveURL(/\/recipe\/[0-9a-f-]{36}$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Yirga du matin");
-
-  await page.getByRole("link", { name: t.recipe.back }).click();
+  // Published: back to the coffee's recipes.
   await expect(page).toHaveURL(/\/coffee\/[0-9a-f-]{36}$/);
   const list = page.getByRole("region", { name: t.coffee.list });
   await list.getByRole("button", { name: t.coffee.orders.mine }).click();

@@ -84,6 +84,8 @@ A recipe reads like a score, with others' recipes as tear-off tickets.
 - **Autres partitions:** horizontal tickets, 150 px wide, with semicircle notches on both sides; name, ratio and time, author.
 - **Actions:** « Jouer la partition » (ink, full width) and a pencil button that opens the editor.
 
+> **Changed since the mockup (2026-12-03, owner's request).** There is no recipe sheet: tapping a recipe, on a coffee's recipes or in « Mes partitions », opens « Jouer la partition » straight away, at `/recipe/[id]`. The pencil moves into guided mode's header, next to the step count. Someone else's published recipe is rated only at the end of a brew. The extraction curve and the « Autres partitions » tickets are gone; a coffee's other recipes are on its recipes page. See PLAN.md, « Recipe opens in guided mode ».
+
 ### L'étiquette (add a coffee)
 
 After a scan, the coffee comes out of a printer as a label.
@@ -115,6 +117,8 @@ The user scrolls through the recipe; the cup shows how far along the recipe is, 
 - **Step content:** « 03 · 0:00 » (mono 12) with an optional « EXTRA » tag, the step (serif 38), a note (Inter 15) with a 2 px accent rule on its left. Centred vertically in its 261 px.
 - **Two-tone text:** a line half over the slot is ink below the edge and paper above it, cut letter by letter. Build it as a light copy of the list inside the slot, clipped by its rounded shape and moved by −scrollTop on every scroll. The copy is aria-hidden and ignores pointer events. mix-blend-mode does not work over an iOS scroll container.
 - **End:** after the last step, « Terminer la partition » returns to the recipe sheet.
+
+> **Changed since the mockup (2026-12-03, owner's request).** The header reads close, « GUJI · N° 01 », then « 3/5 » and the pencil (opens the editor). ✕ and « Terminer la partition » return to the coffee's recipes; on someone else's published recipe, the 1-to-5 marks sit above « Terminer la partition ».
 
 The cup's state per step, generalised: fill follows the step's place in the recipe, extras add an object.
 

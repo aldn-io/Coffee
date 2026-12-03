@@ -6,7 +6,7 @@
  *   import { t, fill, plural } from "@/i18n";
  *   t.dial.recipes                             → "Les partitions"
  *   fill(t.common.number, { num: "01" })       → "N° 01"
- *   plural(t.recipe.steps, 5)                  → "5 ÉTAPES" (in French)
+ *   plural(t.rating.ratings, 2)                → "2 NOTES" (in French)
  */
 import { createElement, Fragment, type ReactNode } from "react";
 import en from "./messages/en.json";

@@ -14,7 +14,6 @@
     "coffee": "Les partitions d’un café — Ma caféothèque",
     "addCoffee": "Ajouter un café",
     "addEquipment": "Ajouter un appareil",
-    "recipe": "La partition",
     "play": "Jouer la partition",
     "edit": "Écrire ma partition",
     "profile": "Profil — Ma caféothèque",
@@ -70,20 +69,7 @@
     "release": "LÂCHE POUR AJOUTER"
   },
   "recipe": {
-    "back": "PARTITIONS",
     "number": "PARTITION N° {num}",
-    "origin": "{country} · {roaster}",
-    "byline": "Écrite par {author}",
-    "summary": "Résumé de la partition",
-    "steps": {
-      "one": "{n} ÉTAPE",
-      "other": "{n} ÉTAPES"
-    },
-    "extras": {
-      "one": "{n} EXTRA",
-      "other": "{n} EXTRAS"
-    },
-    "others": "AUTRES PARTITIONS · {n}",
     "play": "Jouer la partition",
     "write": "Écrire ma partition",
     "ticket": "{dose} → {yield} g · {detail}",
@@ -132,11 +118,6 @@
     "half": "Tasse à moitié pleine",
     "full": "Tasse pleine",
     "fullCrema": "Tasse pleine avec sa crema"
-  },
-  "curve": {
-    "label": "Courbe d’extraction : la tasse monte jusqu’à {yield} grammes à {time} secondes",
-    "labelPreinfusion": "Courbe d’extraction : préinfusion jusqu’à {pre} secondes, puis la tasse monte jusqu’à {yield} grammes à {time} secondes",
-    "preinfusion": "PRÉINFUSION"
   },
   "edit": {
     "cancel": "ANNULER",

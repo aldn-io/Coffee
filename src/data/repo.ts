@@ -197,12 +197,9 @@ async function statsOf(supabase: Client, ids: string[]): Promise<Map<string, Rec
   );
 }
 
-export interface RecipeSheet {
+export interface RecipeDetail {
   recipe: Recipe;
   coffee: Coffee;
-  /** The other published recipes for that coffee. */
-  others: Recipe[];
-  stats: RecipeStats;
   /** Written by me (then nobody rates it from my account). */
   mine: boolean;
   published: boolean;
@@ -210,8 +207,8 @@ export interface RecipeSheet {
   myRating: number | null;
 }
 
-/** A recipe with its steps, its coffee, its ratings, and the other published recipes for it. */
-export async function getRecipe(id: string): Promise<RecipeSheet | null> {
+/** A recipe with its steps and its coffee, and how I stand to it (mine, my rating). */
+export async function getRecipe(id: string): Promise<RecipeDetail | null> {
   "use cache: private";
   cacheTag(TAGS.recipes, `recipe:${id}`);
   cacheLife({ stale: 300 });
@@ -230,31 +227,18 @@ export async function getRecipe(id: string): Promise<RecipeSheet | null> {
   if (error) throw error;
   if (!data?.coffee) return null;
 
-  const [others, rating, stats] = await Promise.all([
-    supabase
-      .from("recipes")
-      .select(RECIPE_COLUMNS)
-      .eq("coffee_id", data.coffee_id)
-      .neq("id", id)
-      .not("published_at", "is", null)
-      .order("num"),
-    // RLS: only my own rating is readable.
-    supabase
-      .from("recipe_ratings")
-      .select("stars")
-      .eq("recipe_id", id)
-      .eq("user_id", userId)
-      .maybeSingle(),
-    statsOf(supabase, [id]),
-  ]);
-  if (others.error) throw others.error;
+  // RLS: only my own rating is readable.
+  const rating = await supabase
+    .from("recipe_ratings")
+    .select("stars")
+    .eq("recipe_id", id)
+    .eq("user_id", userId)
+    .maybeSingle();
   if (rating.error) throw rating.error;
 
   return {
     recipe: toRecipe(data, data.steps),
     coffee: toCoffee(data.coffee),
-    others: others.data.map((o) => toRecipe(o)),
-    stats: stats.get(id) ?? NO_STATS,
     mine: data.author_id === userId,
     published: Boolean(data.published_at),
     myRating: rating.data?.stars ?? null,

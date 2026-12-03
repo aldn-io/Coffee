@@ -17,7 +17,7 @@ import { publishRecipe, type PublishState } from "./actions";
 import styles from "./editor.module.css";
 import { Staff } from "./Staff";
 import { fill, LANGUAGE_TAG, t } from "@/i18n";
-import { FORWARD } from "@/lib/transitions";
+import { BACK } from "@/lib/transitions";
 
 const FIELDS: { key: keyof Params; label: string; show: (v: number) => string }[] = [
   { key: "grind", label: t.common.grind, show: String },
@@ -80,10 +80,9 @@ export function Editor({
 }) {
   const [p, setP] = useState(initial);
   const [items, setItems] = useState<StaffItem[]>(initialStaff);
-  // Published, the action redirects to the new sheet, which slides in.
+  // Published, the action redirects to the coffee's recipes, which slide back in.
   const [state, publish, publishing] = useActionState(
-    (prev: PublishState, form: FormData) =>
-      directed(FORWARD, () => publishRecipe(prev, form), prev),
+    (prev: PublishState, form: FormData) => directed(BACK, () => publishRecipe(prev, form), prev),
     {},
   );
   const change = (key: keyof Params) => (delta: number) =>

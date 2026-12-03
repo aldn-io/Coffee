@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { BackLink, PillButton } from "@/components/Buttons";
 import { ArrowLeftIcon, PencilIcon } from "@/components/icons";
+import { WarmCup } from "@/components/cup/WarmCup";
 import { Screen } from "@/components/Screen";
 import { Shared } from "@/components/Transitions";
 import { getCoffeeRecipes } from "@/data/repo";
@@ -81,6 +82,7 @@ async function CoffeeRecipes({ params }: { params: PageProps<"/coffee/[id]">["pa
           {t.coffee.write}
         </PillButton>
       </div>
+      <WarmCup />
     </Screen>
   );
 }

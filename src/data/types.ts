@@ -58,7 +58,7 @@ export interface RecipeStep {
   note?: string;
   /** Set when the step is an extra (EXTRA tag). `object` is drawn in the cup. */
   extra?: { object?: ExtraObject };
-  /** Seconds from the shot start, when the step happens at a precise time (curve marker). */
+  /** Seconds from the shot start, when the step happens at a precise time (the cup follows the shot). */
   atS?: number;
   /** Explicit cup state; P2 derives it from the step's place when absent. */
   cup?: CupState;

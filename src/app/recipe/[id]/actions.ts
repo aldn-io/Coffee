@@ -30,15 +30,6 @@ async function saveRating(supabase: Supabase, userId: string, recipeId: string, 
   return !error;
 }
 
-/** The sheet's marks: my rating of a recipe, 1 to 5, changed as often as I like. */
-export async function rateRecipe(recipeId: string, stars: number): Promise<{ error?: ErrorKey }> {
-  if (!UUID.test(String(recipeId)) || !isMark(stars)) return { error: "ratingNotSaved" };
-  const { supabase, userId } = await signedIn();
-  if (!(await saveRating(supabase, userId, recipeId, stars))) return { error: "ratingNotSaved" };
-  invalidate(TAGS.recipes);
-  return {};
-}
-
 /**
  * The end of guided mode: I brewed it (popularity counts people, so a second brew changes
  * nothing), and the rating given there, if any.

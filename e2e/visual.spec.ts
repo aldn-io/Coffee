@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { typeBarcode, uploadPhoto } from "./capture-helpers";
-import { GUJI, GUJI_PLAY, GUJI_WRITE } from "./routes";
+import { GUJI, GUJI_WRITE } from "./routes";
 
 /**
  * Each screen at 390 × 844 against the canvas render in design/screens/ (scripts/render-canvas.mjs).
@@ -37,13 +37,13 @@ const screens: {
     budget: 0.07,
     why: "no nav pill but a swipe-up hint (2026-11-30); one stop per coffee from A to Z, index letters on the rim, the grind readout bigger with − / +, no DOSE / SORTIE / TEMPS (2026-12-01)",
   },
+  // No "Detail": a recipe opens straight into guided mode (2026-12-03).
   {
     route: GUJI,
-    ref: "Detail",
-    budget: 0.07,
-    why: "compact summary replaces the step list (decision 1)",
+    ref: "Minuteur",
+    budget: 0.012,
+    why: "a pencil next to the step count opens the editor (2026-12-03)",
   },
-  { route: GUJI_PLAY, ref: "Minuteur", budget: 0.012 },
   {
     route: GUJI_WRITE,
     ref: "Ecrire",

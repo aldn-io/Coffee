@@ -6,15 +6,14 @@ import { useEffect, useMemo, useRef, useState, type UIEvent } from "react";
 import { Tag } from "@/components/Bits";
 import { PillButton } from "@/components/Buttons";
 import { Cup } from "@/components/cup/Cup";
-import { CloseIcon } from "@/components/icons";
+import { CloseIcon, PencilIcon } from "@/components/icons";
 import { Marks } from "@/components/Rating";
 import { Screen } from "@/components/Screen";
-import { Shared } from "@/components/Transitions";
 import type { RecipeStep } from "@/data/types";
 import { cupStates } from "@/lib/cup";
 import { formatNum } from "@/lib/format";
-import { BACK, shared } from "@/lib/transitions";
-import { finishRecipe } from "../actions";
+import { BACK, FORWARD } from "@/lib/transitions";
+import { finishRecipe } from "./actions";
 import styles from "./guided.module.css";
 import { fill, t } from "@/i18n";
 
@@ -42,11 +41,14 @@ function StepContent({ step, index }: { step: RecipeStep; index: number }) {
 
 export function Guided({
   recipeId,
+  coffeeId,
   heading,
   steps,
   rating,
 }: {
   recipeId: string;
+  /** Its coffee: ✕ and « Terminer » return to that coffee's recipes. */
+  coffeeId: string;
   heading: string;
   steps: RecipeStep[];
   /** Someone else's published recipe: rated at the end (my earlier rating, if any). */
@@ -54,10 +56,11 @@ export function Guided({
 }) {
   const [current, setCurrent] = useState(0);
   const [stars, setStars] = useState(rating?.initial ?? null);
-  // Leaving (✕ or « Terminer »): the cup holds still while the sheet slides back. Reset when the
-  // screen is hidden, as Next keeps it mounted for the next visit.
+  // Leaving (✕, « Terminer », the pencil): the cup holds still while the next screen slides in.
+  // Reset when the screen is hidden, as Next keeps it mounted for the next visit.
   const [leaving, setLeaving] = useState(false);
   const router = useRouter();
+  const coffeeHref = `/coffee/${coffeeId}`;
   const mirrorRef = useRef<HTMLDivElement>(null);
   const snapTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const cups = useMemo(() => cupStates(steps), [steps]);
@@ -94,9 +97,10 @@ export function Guided({
   }
 
   /**
-   * « Terminer »: back to the sheet at once, the brew (with the rating chosen here) saved behind
-   * it. The action is sent first and the navigation overtakes it: Next then refreshes the sheet
-   * with the new counts. (Sent after, it would hold the navigation until it answers.)
+   * « Terminer »: back to the coffee's recipes at once, the brew (with the rating chosen here)
+   * saved behind it. The action is sent first and the navigation overtakes it: Next then
+   * refreshes the list with the new counts. (Sent after, it would hold the navigation until it
+   * answers.)
    */
   function finish() {
     setLeaving(true);
@@ -104,21 +108,19 @@ export function Guided({
       (res) => res.error && console.error("[play] brew not saved:", res.error),
       (e) => console.error("[play] brew not saved:", e),
     );
-    router.push(`/recipe/${recipeId}`, { transitionTypes: BACK });
+    router.push(coffeeHref, { transitionTypes: BACK });
   }
 
   const slot = (
-    <Shared name={shared.play(recipeId)} solid>
-      <div className={styles.slot} aria-hidden="true">
-        <div ref={mirrorRef} className={styles.mirror}>
-          {steps.map((s, k) => (
-            <div key={s.id} className={styles.step}>
-              <StepContent step={s} index={k} />
-            </div>
-          ))}
-        </div>
+    <div className={styles.slot} aria-hidden="true">
+      <div ref={mirrorRef} className={styles.mirror}>
+        {steps.map((s, k) => (
+          <div key={s.id} className={styles.step}>
+            <StepContent step={s} index={k} />
+          </div>
+        ))}
       </div>
-    </Shared>
+    </div>
   );
 
   return (
@@ -143,24 +145,37 @@ export function Guided({
 
       <div className={styles.top}>
         <Link
-          href={`/recipe/${recipeId}`}
+          href={coffeeHref}
           transitionTypes={BACK}
           prefetch
           onClick={() => setLeaving(true)}
           aria-label={t.play.quit}
-          className={styles.close}
+          className={styles.icon}
         >
           <CloseIcon />
         </Link>
         <h1 className="t-label muted">{heading}</h1>
-        <p className={`${styles.pos} t-label`}>
-          <span aria-hidden="true">
-            {fill(t.play.position, { current: current + 1, total: steps.length })}
-          </span>
-          <span className="visually-hidden" aria-live="polite">
-            {fill(t.play.positionSpoken, { current: current + 1, total: steps.length })}
-          </span>
-        </p>
+        <div className={styles.tools}>
+          <p className={`${styles.pos} t-label`}>
+            <span aria-hidden="true">
+              {fill(t.play.position, { current: current + 1, total: steps.length })}
+            </span>
+            <span className="visually-hidden" aria-live="polite">
+              {fill(t.play.positionSpoken, { current: current + 1, total: steps.length })}
+            </span>
+          </p>
+          {/* Writing my own recipe, starting from this one. */}
+          <Link
+            href={`/recipe/${recipeId}/edit`}
+            transitionTypes={FORWARD}
+            prefetch
+            onClick={() => setLeaving(true)}
+            aria-label={t.recipe.write}
+            className={styles.icon}
+          >
+            <PencilIcon />
+          </Link>
+        </div>
       </div>
 
       <div className={styles.steps} onScroll={onScroll} tabIndex={0} aria-label={t.play.list}>

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { coffeeId } from "../scripts/seed-ids";
 import { typeBarcode } from "./capture-helpers";
-import { GUJI_COFFEE, GUJI_PLAY, GUJI_WRITE } from "./routes";
+import { GUJI, GUJI_COFFEE, GUJI_WRITE } from "./routes";
 import { formatRatio } from "../src/lib/format";
 import { fill, matching, t } from "./text";
 
@@ -111,7 +111,7 @@ test.describe("Guided mode", () => {
   };
 
   test("scrolling moves the step, the light copy and the cup", async ({ page }) => {
-    await page.goto(GUJI_PLAY);
+    await page.goto(GUJI);
     const list = page
       .getByRole("region", { name: t.play.list })
       .or(page.locator(`[aria-label="${t.play.list}"]`));
@@ -132,7 +132,7 @@ test.describe("Guided mode", () => {
   });
 
   test("a scroll that stops between two steps settles on one", async ({ page }) => {
-    await page.goto(GUJI_PLAY);
+    await page.goto(GUJI);
     const list = page.locator(`[aria-label="${t.play.list}"]`);
     // Wait for hydration: the step counter follows the scroll once the handler is attached.
     await expect(async () => {
@@ -230,7 +230,7 @@ test.describe("motion", () => {
       await page.getByRole("article").evaluate((el) => getComputedStyle(el).animationName),
     ).toMatch(/(^|_)print-fade$/);
 
-    await page.goto(GUJI_PLAY);
+    await page.goto(GUJI);
     const steam = page.locator("svg path[class*=rise]").first();
     expect(await steam.evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
   });

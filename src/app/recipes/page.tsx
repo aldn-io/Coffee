@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { Tag } from "@/components/Bits";
 import { BackLink } from "@/components/Buttons";
 import { ArrowLeftIcon } from "@/components/icons";
+import { WarmCup } from "@/components/cup/WarmCup";
 import { Screen } from "@/components/Screen";
 import { getMyRecipes } from "@/data/repo";
 import { requireProfile } from "@/lib/auth";
@@ -69,6 +70,7 @@ async function MyRecipes() {
           ))}
         </ol>
       )}
+      <WarmCup />
     </Screen>
   );
 }

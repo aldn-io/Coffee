@@ -14,7 +14,6 @@
     "coffee": "A coffee’s recipes — My coffee shelf",
     "addCoffee": "Add a coffee",
     "addEquipment": "Add equipment",
-    "recipe": "The recipe",
     "play": "Play the recipe",
     "edit": "Write my recipe",
     "profile": "Profile — My coffee shelf",
@@ -70,20 +69,7 @@
     "release": "RELEASE TO ADD"
   },
   "recipe": {
-    "back": "RECIPES",
     "number": "RECIPE No. {num}",
-    "origin": "{country} · {roaster}",
-    "byline": "Written by {author}",
-    "summary": "Recipe summary",
-    "steps": {
-      "one": "{n} STEP",
-      "other": "{n} STEPS"
-    },
-    "extras": {
-      "one": "{n} EXTRA",
-      "other": "{n} EXTRAS"
-    },
-    "others": "OTHER RECIPES · {n}",
     "play": "Play the recipe",
     "write": "Write my recipe",
     "ticket": "{dose} → {yield} g · {detail}",
@@ -132,11 +118,6 @@
     "half": "Cup half full",
     "full": "Full cup",
     "fullCrema": "Full cup with its crema"
-  },
-  "curve": {
-    "label": "Extraction curve: the cup fills up to {yield} grams at {time} seconds",
-    "labelPreinfusion": "Extraction curve: pre-infusion up to {pre} seconds, then the cup fills up to {yield} grams at {time} seconds",
-    "preinfusion": "PRE-INFUSION"
   },
   "edit": {
     "cancel": "CANCEL",

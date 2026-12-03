@@ -57,52 +57,6 @@
   font-size: 13px;
 }
 
-/* Ticket */
-.ticket {
-  position: relative;
-  flex-shrink: 0;
-  width: 150px;
-  padding: 12px 14px;
-  background: var(--paper-raised);
-  border: var(--stroke) solid var(--ink);
-  border-radius: var(--r-ticket);
-  display: flex;
-  flex-direction: column;
-  scroll-snap-align: start;
-}
-.notchL,
-.notchR {
-  position: absolute;
-  top: 34px;
-  width: 14px;
-  height: 14px;
-  border-radius: 7px;
-  background: var(--paper);
-}
-.notchL {
-  left: -8px;
-  border-right: var(--stroke) solid var(--ink);
-}
-.notchR {
-  right: -8px;
-  border-left: var(--stroke) solid var(--ink);
-}
-.ticketTitle {
-  font-size: 21px;
-  line-height: 1.05;
-}
-.ticketMeta {
-  font-family: var(--ff-mono);
-  font-size: 11px;
-  margin-top: 8px;
-}
-.ticketAuthor {
-  font-family: var(--ff-mono);
-  font-size: 11px;
-  color: var(--muted);
-  margin-top: 2px;
-}
-
 /* Status */
 .status {
   display: inline-flex;

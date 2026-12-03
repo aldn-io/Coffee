@@ -1,8 +1,8 @@
 import { coffeeId, recipeId } from "../scripts/seed-ids";
 
 /** Seeded screens (scripts/seed.ts): ids are deterministic, so tests can link to them. */
+/** A recipe opens in guided mode. */
 export const GUJI = `/recipe/${recipeId("guji-1")}`;
-export const GUJI_PLAY = `${GUJI}/play`;
 export const GUJI_WRITE = `${GUJI}/edit`;
 export const ALLONGE = `/recipe/${recipeId("guji-2")}`;
 /** Guji's recipes page, opened from the dial. */

@@ -24,22 +24,10 @@ export function PageSlide({
   );
 }
 
-/**
- * Shared element: morphs into the element with the same name on the next screen.
- * `solid`: an ink shape on both screens (the play pill ⇄ guided mode's slot), drawn as one
- * growing shape while its content fades across (transitions.css).
- */
-export function Shared({
-  name,
-  solid,
-  children,
-}: {
-  name: string;
-  solid?: boolean;
-  children: ReactNode;
-}) {
+/** Shared element: morphs into the element with the same name on the next screen. */
+export function Shared({ name, children }: { name: string; children: ReactNode }) {
   return (
-    <ViewTransition name={name} share={solid ? "morph-solid" : "morph"} default="none">
+    <ViewTransition name={name} share="morph" default="none">
       {children}
     </ViewTransition>
   );

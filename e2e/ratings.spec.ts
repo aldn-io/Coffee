@@ -1,11 +1,12 @@
 import { expect, test } from "@playwright/test";
-import { recipeId } from "../scripts/seed-ids";
+import { coffeeId, recipeId } from "../scripts/seed-ids";
 import { admin, newAccount, sessionFor } from "./accounts";
 import { GUJI, GUJI_COFFEE } from "./routes";
-import { matching, plural, t } from "./text";
+import { plural, t } from "./text";
 
 /**
- * Ratings (1 to 5, someone else's published recipes) and brews (guided mode finished), and the
+ * Ratings (1 to 5, someone else's published recipes, given at the end of guided mode) and brews
+ * (guided mode finished), and the
  * orders they give a coffee's recipes. Seed (scripts/seed.ts): on Guji, Antonin rated Camille's
  * guji-2 (5) and guji-3 (4) and brewed guji-3 and guji-4; Camille rated and brewed cerrado-1.
  */
@@ -50,7 +51,7 @@ test.describe("as Antonin", () => {
     await expect(page.getByRole("radio")).toHaveCount(0);
   });
 
-  test("a recipe I rated shows my rating on its sheet", async ({ page }) => {
+  test("a recipe I rated shows my rating at the end of guided mode", async ({ page }) => {
     await page.goto(href("guji-2"));
     const marks = page.getByRole("group", { name: t.rating.yours });
     await expect(marks.getByRole("radio", { name: plural(t.rating.mark, 5) })).toBeChecked();
@@ -71,36 +72,32 @@ test.describe("as someone new", () => {
     },
   });
 
-  test("rates on the sheet, then again at the end of guided mode, which counts a brew", async ({
-    page,
-  }) => {
-    const sheet = href("cerrado-1");
-    await page.goto(sheet);
-    await expect(page.getByText(matching(t.rating.ratings.one))).toBeVisible(); // Camille's
-
-    // Saved by a Server Action (a POST to the page): wait for it before reloading.
-    const saved = page.waitForResponse(
-      (r) => r.request().method() === "POST" && new URL(r.url()).pathname === sheet,
-    );
-    await page.getByRole("radio", { name: plural(t.rating.mark, 4) }).click();
+  test("rates at the end of guided mode, which counts a brew", async ({ page }) => {
+    const recipe = href("cerrado-1");
+    await page.goto(recipe);
+    const ask = page.getByRole("group", { name: t.rating.rate });
+    await ask.getByRole("radio", { name: plural(t.rating.mark, 4) }).click();
     const mine = page.getByRole("group", { name: t.rating.yours });
     await expect(mine.getByRole("radio", { name: plural(t.rating.mark, 4) })).toBeChecked();
-    await saved;
-    await page.reload();
-    await expect(mine.getByRole("radio", { name: plural(t.rating.mark, 4) })).toBeChecked();
 
-    await page.goto(`${sheet}/play`);
-    const ask = page.getByRole("group", { name: t.rating.yours });
-    await expect(ask.getByRole("radio", { name: plural(t.rating.mark, 4) })).toBeChecked();
-    await ask.getByRole("radio", { name: plural(t.rating.mark, 2) }).click();
+    // « Terminer » goes straight back to the coffee's recipes; the brew is saved meanwhile.
     await page.getByRole("button", { name: t.play.finish }).click();
+    await expect(page).toHaveURL(new RegExp(`/coffee/${coffeeId("cerrado")}$`));
+    const { id } = await inès!;
+    await expect
+      .poll(async () => {
+        const [brews, ratings] = await Promise.all([
+          admin().from("recipe_brews").select("recipe_id").eq("user_id", id),
+          admin().from("recipe_ratings").select("recipe_id, stars").eq("user_id", id),
+        ]);
+        return { brews: brews.data, ratings: ratings.data };
+      })
+      .toEqual({
+        brews: [{ recipe_id: recipeId("cerrado-1") }],
+        ratings: [{ recipe_id: recipeId("cerrado-1"), stars: 4 }],
+      });
 
-    await expect(page).toHaveURL(new RegExp(`${sheet}$`));
-    await expect(mine.getByRole("radio", { name: plural(t.rating.mark, 2) })).toBeChecked();
-    const { data } = await admin()
-      .from("recipe_brews")
-      .select("recipe_id")
-      .eq("user_id", (await inès!).id);
-    expect(data).toEqual([{ recipe_id: recipeId("cerrado-1") }]);
+    await page.goto(recipe);
+    await expect(mine.getByRole("radio", { name: plural(t.rating.mark, 4) })).toBeChecked();
   });
 });

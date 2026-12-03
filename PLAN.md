@@ -69,7 +69,7 @@ RLS: `coffees`, `recipes`, `recipe_steps` readable by every signed-in user, writ
 
 - `lib/dial.ts` — one stop per coffee (since 2026-12-01): `dialOrder` (A to Z, then N°), `indexLetter`, `nudgeGrind` (the − / +), `markerAngle(k)` / `dialRotation(k)` (26° apart), `indexAt`, `detent` (notchy turning), `rimTicks` (the index letter where a new one starts, notches between), `nearPointer` (only the visible arc is drawn). The mockup placed markers at their grind (7°/unit), which made coffees on the same setting collide.
 - `lib/cup.ts` — `cupStates(steps)` generalising the handoff table (prep → 0 %, shot start → ~14 %, interpolate to 90 % at the last step; crema follows fill; steam ramps on last steps; `extra_object` adds the chocolate, which melts across extraction). `cup_override` wins when set. Frame-time spring: `stepSpring(state, target, dt)`.
-- `lib/recipe.ts` — ratio `« 1:2,0 »` (fr-FR comma), time labels, extraction-curve SVG path from (preinfusion, extras, yield, time).
+- `lib/recipe.ts` — ratio `« 1:2,0 »` (fr-FR comma), time labels, a recipe's name and list line (the extraction curve went with the recipe sheet, 2026-12-03).
 - `lib/format.ts` — fr-FR number/units helpers.
 
 ## 4. Routes
@@ -79,8 +79,7 @@ RLS: `coffees`, `recipes`, `recipe_steps` readable by every signed-in user, writ
 | `/` | Le cadran (the dial) |
 | `/coffee/[id]` | A coffee's recipes: mine, then other people's (not in mockup, 2026-12-01) |
 | `/coffee/[id]/write` | Écrire ma partition from scratch, at my grind for that coffee |
-| `/recipe/[id]` | La partition (recipe sheet) |
-| `/recipe/[id]/play` | Jouer la partition (guided mode) |
+| `/recipe/[id]` | Jouer la partition (guided mode; no recipe sheet since 2026-12-03, `/recipe/[id]/play` redirects here) |
 | `/recipe/[id]/edit` | Écrire ma partition (new recipe for that coffee, prefilled from `[id]`) |
 | `/add` | L'étiquette (add a coffee: code / photo / manual) |
 | `/profile` | Le comptoir (the counter) |
@@ -108,11 +107,10 @@ Same physical language as the screens: objects carry over from one screen to the
 
 | From → To | Shared element(s) | Rest of the screen |
 | --- | --- | --- |
-| Cadran → Partition | Country line + region title (serif 104 → 80) morph in place | Dial sinks below the fold, sheet content rises 24 px + fades in |
-| Partition → Jouer | « Jouer la partition » ink pill grows into the ink slot (radius 28): one solid ink shape, the label fades off and the steps fade on (`Shared solid`) | The 3D cup is built once the transition is over, then fades in (three.js fetched while the sheet is idle) |
-| Jouer → Partition (✕ / Terminer) | Slot shrinks back into the pill | Reverse; the cup holds still while leaving. « Terminer » leaves at once and the brew is saved behind it |
-| Partition → Écrire | Title (serif 80 → input 52) morphs; pencil button → title underline | Fields fade up in sequence (40 ms stagger) |
-| Partition → Partition (ticket) | Tapped ticket grows into the header block | Old content fades out |
+| Cadran → Partitions du café | Country line + region title (serif 104 → 80) morph in place | Dial sinks below the fold, the coffee's recipes rise 24 px + fade in |
+| Partitions du café / Mes partitions → Jouer (a row) | — | Directional slide. The 3D cup is built once the transition is over, then fades in (three.js fetched while the list is idle, `WarmCup`) |
+| Jouer → Partitions du café (✕ / Terminer) | — | Slides back; the cup holds still while leaving. « Terminer » leaves at once and the brew (with the rating chosen there) is saved behind it |
+| Jouer → Écrire (pencil) | — | Directional slide |
 | Cadran ⇄ Ajouter (swipe up / swipe down or ✕) | None: one page | Not a page change: the dial and L'étiquette are two views of the home page (`app/Home.tsx`), stacked as one surface. Dragging (up on the dial, down on L'étiquette's top bar or viewfinder) is a detent: 1:1, then heavier and heavier; at 34 % of the screen in finger travel it snaps ~32 px further (haptic tick, « LÂCHE POUR AJOUTER »), and back under it snaps back. Letting go latched, or flicking, sends it; otherwise it springs back. The move runs on the live screens from the finger's position (Web Animations), overshoots 10 px (lift) or bounces 14 px (drop) and settles; it starts on the next frame. The URL follows (`/add` via `history.pushState`), back drops back, `/add` opens on L'étiquette (`lib/lift.ts`) |
 | Ajouter → Cadran (« Ranger ») | Label shrinks into the new marker on the dial; dial rotates to it | Stretch goal |
 | Avatar → Profil (`/profile`) ⇄ ← CADRAN | — | Content slides horizontally (dial left, profile right). No nav pill since 2026-11-30 |
@@ -142,7 +140,7 @@ Done: 7 routes on fixtures (`src/data/`, behind async `repo.ts`), shared compone
 Done:
 - **Dial:** markers, ← →, keyboard (←/→/Home/End, focus follows), and turning the dial by hand: drag rotates it, release snaps to the nearest coffee, the readout shows the grind under the pointer.
 - **Guided mode:** scroll-snap with a 140 ms JS fallback, the light copy follows the scroll, step counter is live for screen readers, and the list is keyboard-scrollable.
-- **3D cup:** `three` 0.187 from npm in `src/components/cup/`, loaded on demand (544 KB raw, only on `/play`), released when the route is hidden.
+- **3D cup:** `three` 0.187 from npm in `src/components/cup/`, loaded on demand (544 KB raw, only in guided mode), released when the route is hidden.
   - Cup states derive from the steps (`lib/cup.ts`).
   - Spring and easing use frame time; sway, bob and spring are off under reduced motion.
   - Lights ×π for physical units; `PCFShadowMap`, since PCFSoft was removed in r186.
@@ -264,7 +262,7 @@ Original scope:
 - **Installable:** `app/manifest.ts` (standalone, portrait, paper-coloured), SVG favicon, Apple touch icon, 192 / 512 / maskable PNGs. The proxy lets the manifest through signed out.
 - **Headers** on every response (`next.config.ts`): nosniff, `X-Frame-Options: DENY` + `frame-ancestors 'none'`, strict referrer, `Permissions-Policy` (camera on this origin only), HSTS, no `X-Powered-By`. No script CSP: Next's inline scripts would need nonces, which would make every page dynamic.
 - **a11y:** axe now runs on 17 screens and states, including the printed label, MANUEL, both cartel phases, both sign-in steps, bienvenue, Mes partitions and the 404. It waits for animations to end: mid-print, axe measured light text against the label sliding past.
-- **Already in place:** three.js loads only on `/play` (dynamic import); the column stops at 430 px on desktop; empty states (« Vide » dial, CAMÉRA INDISPONIBLE, not in the registry, Claude unsure → form).
+- **Already in place:** three.js loads only in guided mode (dynamic import); the column stops at 430 px on desktop; empty states (« Vide » dial, CAMÉRA INDISPONIBLE, not in the registry, Claude unsure → form).
 - **Found by the first CI run:** both browser projects shared one capture account, so the second found the first one's coffees (now one fresh account each). It also exposed a race: two people adding the same new barcode at once made the second insert fail on `barcode unique`; `add_coffee` now takes the other's row (`on conflict`).
 - **Tests:** `e2e/hardening.spec.ts` covers the 404s, Mes partitions, the ceiling (31st call refused, log unreadable, then the app's message), the failure paths, headers and the manifest. `capture.spec.ts` checks the draft tag.
 
@@ -286,14 +284,19 @@ Open:
 - **Adding a coffee is a gesture:** « GLISSE VERS LE HAUT POUR AJOUTER » under the dial, and dragging the dial up lifts it to L'étiquette; dragging L'étiquette down drops it back (see the transitions table).
 - **One page (2026-12-01):** the dial and L'étiquette are one route-level page, so lifting no longer waits for a page to render (120–160 ms before, measured on a production build) and moves the live screens. The camera only starts once adding is under way (it asks for permission then, never on the dial) and stops when L'étiquette is left. The hint is also a link, for a tap, the keyboard and screen readers. Sideways drags still turn the dial (one recogniser, axis-locked: `lib/lift.ts`).
 - **One stop per coffee (2026-12-01):** the dial spaces coffees evenly in grind order instead of placing them at their setting; turning clicks from one to the next (notchy drag, a haptic tick per coffee, the info follows live) and settles with a small overshoot. Each coffee's setting was on the rim above it (since then: A to Z with index letters, see « Grind per coffee »).
-- **Grind per coffee (2026-12-01, user request):** the dial is for remembering which grind goes with which coffee; recipes are extra content. The setting moved from the recipe to `user_coffees.grind` (migration `20261201100000_grind_per_coffee.sql` kept what the dial showed). Coffees go from A to Z (finding one by name), the rim prints index letters, and the readout is the answer, with − / + to change it (saved 0.7 s after the last tap, or when the dial is left). Adding a coffee no longer makes a hidden starter recipe: it lands mid-scale on the grinder. « Les partitions » opens `/coffee/[id]` (mine, others', « Écrire ma partition » → `/coffee/[id]/write`); the recipe sheet's back link returns there. A sort switch on that line orders the dial by name or by roaster (`profiles.dial_order`, so it follows the user across devices).
+- **Grind per coffee (2026-12-01, user request):** the dial is for remembering which grind goes with which coffee; recipes are extra content. The setting moved from the recipe to `user_coffees.grind` (migration `20261201100000_grind_per_coffee.sql` kept what the dial showed). Coffees go from A to Z (finding one by name), the rim prints index letters, and the readout is the answer, with − / + to change it (saved 0.7 s after the last tap, or when the dial is left). Adding a coffee no longer makes a hidden starter recipe: it lands mid-scale on the grinder. « Les partitions » opens `/coffee/[id]` (mine, others', « Écrire ma partition » → `/coffee/[id]/write`); a recipe's ✕ returns there. A sort switch on that line orders the dial by name or by roaster (`profiles.dial_order`, so it follows the user across devices).
 - **Mechanical motion** tokens: `--ease-snap`, `--ease-fall`, `--overshoot`, `--bounce`, `--dur-spring` / `--ease-spring`; haptic ticks on latch, lift and landing (Android; iOS Safari has no vibration API).
 - Screenshot budgets for Main and Profil carry the reason (`e2e/visual.spec.ts`); e2e covers the short drag (springs back) and the long one (latches, lands on `/add`).
 
 ### Ratings ✅ (2026-12-03, user request)
-- **Rating:** 1 to 5 marks on someone else's published recipe, on its sheet (changed at will) or at the end of guided mode, next to « Terminer la partition ». Never on your own recipe (RLS).
+- **Rating:** 1 to 5 marks on someone else's published recipe, at the end of guided mode, above « Terminer la partition » (changed at will on each brew). Never on your own recipe (RLS).
 - **Popularity** is how many people other than the author finished the recipe in guided mode (`recipe_brews`, one row per person).
 - **A coffee's page** lists its recipes in one list with a sort switch: most recent, most brewed, best rated (an average pulled toward 3 while few have rated, so one 5 does not outrank twenty 4.6), or only mine (drafts included). Pure ordering in `lib/ratings.ts`; totals from `recipe_stats()` (migration `20261203160000_recipe_ratings.sql`).
+
+### Recipe opens in guided mode ✅ (2026-12-03, user request)
+- **No recipe sheet:** the sheet only repeated the coffee's name and a curve before « Jouer la partition ». A recipe, from a coffee's recipes or « Mes partitions », opens guided mode at `/recipe/[id]` (`/recipe/[id]/play` redirects there).
+- **Guided mode's header** gains the pencil (→ `/recipe/[id]/edit`) next to the step count; ✕ and « Terminer » go back to the coffee's recipes, and so does publishing a recipe (the new one comes first).
+- **Gone with the sheet:** the extraction curve, the « Autres partitions » tickets, and rating outside a brew.
 
 ### P6 — Deploy
 - **Kubernetes (2026-12-01):** Supabase runs in the cluster too, with Helm: the supabase-community operator once, and one `supabase-project` release per app with its own Postgres (this app's: `cafeotheque`), e-mails sent through an SMTP server (`npm run k8s:smtp`, `npm run k8s:supabase`). Once main is green, GitHub builds the arm64 image and pushes it to GHCR; next to the cluster, `npm run k8s:follow` pulls each new build and rolls it out (`npm run k8s:deploy`, with an account limited to the app's namespace); `npm run k8s:db` applies the migrations (`deploy/README.md`). Supabase settings are read at run time (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, no longer `NEXT_PUBLIC_`), so one image runs against any Supabase.
@@ -304,7 +307,7 @@ Open:
 ## 6. Decisions needed
 
 From the handoff:
-1. ✅ **Recipe sheet vs guided mode** — decided 2026-11-29: the sheet keeps title, curve, MOUTURE/DOSE/SORTIE/TEMPS and a compact summary (« 5 ÉTAPES · 1 EXTRA » + the extras); full steps only in guided mode. One step list in the data.
+1. ✅ **Recipe sheet vs guided mode** — decided 2026-11-29: the sheet keeps title, curve, MOUTURE/DOSE/SORTIE/TEMPS and a compact summary (« 5 ÉTAPES · 1 EXTRA » + the extras); full steps only in guided mode. One step list in the data. Superseded 2026-12-03: no sheet, a recipe opens in guided mode (« Recipe opens in guided mode »).
 2. ✅ **Dial scale** — decided 2026-12-01: the dial no longer maps grind to angle. Coffees sit one stop apart (from A to Z since « Grind per coffee »), so coffees on the same setting never collide and any number fits. Grinders keep their `grind_scale` (Le cartel, the editor).
 3. **Placeholders** — all from data (confirmed by handoff).
 

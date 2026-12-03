@@ -3,8 +3,8 @@
  * Choreography per link: PLAN.md §4b. CSS: src/styles/transitions.css.
  *
  * Usage:
- *   <Link href="/recipe/1" transitionTypes={FORWARD}>…</Link>
- *   <Shared name={shared.title(id)}>…</Shared>
+ *   <Link href="/profile" transitionTypes={FORWARD}>…</Link>
+ *   <Shared name={shared.coffee(id)}>…</Shared>
  */
 
 /** Transition types, passed to <Link transitionTypes>. Forward = deeper, back = return. */
@@ -49,10 +49,6 @@ export const pageCover = {
 export const shared = {
   /** Coffee name: dial header ⇄ the coffee's recipes page. */
   coffee: (coffeeId: string) => `coffee-${coffeeId}`,
-  /** Recipe title: sheet title ⇄ ticket title. */
-  title: (recipeId: string) => `title-${recipeId}`,
-  /** "Play the recipe" pill ⇄ the guided mode's ink slot. */
-  play: (recipeId: string) => `play-${recipeId}`,
   /** Empty shelf slot ⇄ equipment card viewfinder. */
   shelfSlot: "shelf-slot",
 } as const;

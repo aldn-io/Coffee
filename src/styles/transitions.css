@@ -28,31 +28,6 @@
   }
 }
 
-/* A solid ink shape on both screens (the play pill ⇄ guided mode's slot, both rounded by
- * --r-slot): the group itself is the ink, growing from one shape to the other, and each side's
- * content keeps its size (no stretching) while the old one fades off and the new one onto it.
- * Two differently shaped images cross-fading would thin the ink to grey. */
-::view-transition-group(.morph-solid) {
-  z-index: 2;
-  overflow: clip;
-  border-radius: var(--r-slot);
-  background: var(--ink);
-  animation-duration: var(--dur-morph);
-  animation-timing-function: var(--ease);
-}
-::view-transition-old(.morph-solid),
-::view-transition-new(.morph-solid) {
-  block-size: 100%;
-  object-fit: none;
-  mix-blend-mode: normal;
-}
-::view-transition-old(.morph-solid) {
-  animation: calc(var(--dur-morph) * 0.3) linear both vt-fade reverse;
-}
-::view-transition-new(.morph-solid) {
-  animation: calc(var(--dur-morph) * 0.4) ease-out calc(var(--dur-morph) * 0.6) both vt-fade;
-}
-
 /* The dial screen's dial sinks when leaving the home screen and rises back on return. */
 ::view-transition-old(dial) {
   animation: var(--dur-move) var(--ease) both vt-sink;
