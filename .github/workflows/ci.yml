@@ -65,7 +65,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           tag="main-${GITHUB_RUN_NUMBER}-${GITHUB_SHA:0:7}"
-          image="ghcr.io/antoninlaudon/coffee:$tag"
+          image="ghcr.io/aldn-io/coffee:$tag"
           echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker build -t "$image" .
           # An upload to GHCR can drop mid-layer: three tries, 10 then 20 s apart. Layers

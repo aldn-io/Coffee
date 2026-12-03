@@ -15,7 +15,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const IMAGE = "ghcr.io/antoninlaudon/coffee";
+const IMAGE = "ghcr.io/aldn-io/coffee";
 const NAMESPACE = "cafeotheque";
 /** This app's Supabase project (deploy/supabase/cafeotheque-values.yaml). */
 const SUPABASE = { namespace: "supabase", name: "cafeotheque" };
@@ -211,11 +211,18 @@ function smtp() {
   console.log(`Secret ${namespace}/${name}-smtp: ${user} on ${host}:${port}, from ${sender}`);
 }
 
-/** The pull secret for the private image (deploy/k8s/deployment.yaml). */
-function ghcr() {
+/**
+ * The pull secret for the private image (deploy/k8s/deployment.yaml): a token of a GitHub
+ * account that can read it, under that account's name (GitHub tells which).
+ */
+async function ghcr() {
   const token = readFileSync(0, "utf8").trim();
   if (!token) throw new Error("Pipe a GitHub token with read:packages only: … | npm run k8s:ghcr");
-  const user = IMAGE.split("/")[1];
+  const res = await fetch("https://api.github.com/user", {
+    headers: { Authorization: `Bearer ${token}`, "User-Agent": "k8s-ghcr" },
+  });
+  if (!res.ok) throw new Error(`GitHub refused the token (HTTP ${res.status})`);
+  const { login: user } = await res.json();
   const auth = Buffer.from(`${user}:${token}`).toString("base64");
   kubectl(["apply", "-f", "deploy/k8s/namespace.yaml"]);
   applySecret(

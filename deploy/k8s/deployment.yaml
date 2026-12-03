@@ -29,7 +29,7 @@ spec:
       containers:
         - name: web
           # CI's builds, tagged main-<run>-<sha>: npm run k8s:deploy sets the tag.
-          image: ghcr.io/antoninlaudon/coffee
+          image: ghcr.io/aldn-io/coffee
           ports:
             - name: http
               containerPort: 3000

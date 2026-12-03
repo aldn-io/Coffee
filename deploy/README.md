@@ -16,7 +16,7 @@ the Supabase CLI stack (`npm run db:start`); the cluster's Supabase is separate,
 ```
 push to main ─► GitHub: check ─► green
                                    │
-     self-hosted runner: docker build ─► ghcr.io/antoninlaudon/coffee:main-<run>-<sha>
+     self-hosted runner: docker build ─► ghcr.io/aldn-io/coffee:main-<run>-<sha>
                                    │
      same job: npm run k8s:deploy ─► deploy/k8s with that tag ─► rollout
 ```
