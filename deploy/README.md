@@ -14,15 +14,16 @@ Sign-in e-mails leave through an SMTP server (below). Local development and e2e 
 the Supabase CLI stack (`npm run db:start`); the cluster's Supabase is separate, with its own data.
 
 ```
-push to main ─► GitHub: check ─► green
-                                   │
-     self-hosted runner: docker build ─► ghcr.io/antoninlaudon/coffee:main-<run>-<sha>
-                                   │
-     same job: npm run k8s:deploy ─► deploy/k8s with that tag ─► rollout
+push to main ─► GitHub: check ─► green ─► image (arm64) ─► ghcr.io/aldn-io/coffee:main-<run>-<sha>
+                                                                  │
+next to the cluster, every minute: npm run k8s:follow ◄───────────┘
+   a newer tag than the running one? its commit (git), then npm run k8s:deploy ─► rollout
 ```
 
+- GitHub never reaches the cluster: the cluster's side pulls. No self-hosted runner, no
+  credentials for the cluster in GitHub.
 - The old version keeps serving until the new one answers. If the new one is not ready within
-  5 minutes, the job puts the old one back and fails.
+  5 minutes, `k8s:deploy` puts the old one back (and `k8s:follow` tries again a minute later).
 - Supabase and the migrations are not part of the push: `npm run k8s:supabase` when its charts
   or values change, `npm run k8s:db` before pushing an app that needs a new migration.
 
@@ -30,8 +31,8 @@ push to main ─► GitHub: check ─► green
 
 - `kubectl`, [Helm](https://helm.sh) 3 or 4, Node 24, and a kubeconfig that may create
   namespaces and install the operator (the set-up below).
-- For CI: a machine for a self-hosted runner, with Docker, that reaches the cluster's API. It
-  builds the image for its own architecture: the cluster's nodes need the same.
+- Next to the cluster (a machine that reaches its API): `kubectl`, Node 24 and `git`, for
+  `npm run k8s:follow`. CI builds the image for arm64: the cluster's nodes are arm64.
 
 ## Set up (once)
 
@@ -42,7 +43,7 @@ APP_URL=https://… npm run k8s:supabase   # the operator and this app's project
 npm run k8s:db                           # the app's tables
 npm run k8s:env                          # the app's secret
 npm run k8s:ghcr < token                 # the image pull secret (below)
-npm run k8s:runner -- ~/.kube/cafeotheque-deployer   # CI's kubeconfig (below)
+npm run k8s:deployer -- ~/.kube/cafeotheque-deployer   # the follower's kubeconfig (below)
 ```
 
 The commands act on kubectl's current context (`KUBE_CONTEXT` to pick another).
@@ -66,21 +67,24 @@ The image is private. The cluster pulls it with a GitHub token (classic) that ha
 (classic). Pipe it to `npm run k8s:ghcr` (secret `cafeotheque/ghcr`). CI pushes with the job's
 own token.
 
-### The self-hosted runner
+### Following main
 
-1. In the repository's settings, Actions → Runners → New self-hosted runner: follow the steps,
-   and give `./config.sh` the label `--labels cafeotheque`.
-2. In its `.env` (next to `config.sh`): `KUBECONFIG=` the file `npm run k8s:runner` wrote,
-   and `DOCKER_HOST=` when Docker is not on its default socket.
-3. Run it as a service that starts at boot.
-4. Turn the CI job on: `gh variable set DEPLOY --body true`.
+On a machine that reaches the cluster's API:
 
-CI's account (`cafeotheque/deployer`) may only update the app's Deployment and Service and
-follow the rollout: no secrets, no other namespace. Deleting the secret
+1. A clone of the repository that can `git fetch` (a read-only deploy key is enough). Each
+   rollout checks out the commit of the build it deploys, with its manifests and scripts.
+2. A file with a `read:packages` token (the one above, or another), readable by its owner only.
+3. Every minute, from the clone, with `KUBECONFIG=` the file `npm run k8s:deployer` wrote and
+   `GHCR_TOKEN_FILE=` that file: `node scripts/k8s.mjs follow` (a cron job, a systemd timer,
+   launchd's `StartInterval`…). It prints nothing when there is nothing to roll out.
+4. Turn the image job on: `gh variable set DEPLOY --body true`.
+
+The follower's account (`cafeotheque/deployer`) may only update the app's Deployment and Service
+and follow the rollout: no secrets, no other namespace. Deleting the secret
 `cafeotheque/deployer-token` revokes its kubeconfig.
 
-The runner runs whatever the workflow says, with Docker access. Keep the repository private: on
-a public one, a pull request could change the workflow and run code there.
+The newest build always wins: to go back, push a revert (or stop the follower, then
+`npm run k8s:deploy -- main-<run>-<sha>`).
 
 ### The app's address
 
@@ -124,7 +128,7 @@ through a port-forward; it only applies the new ones).
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
 | `cafeotheque/web-env`        | `SUPABASE_URL` (the project's gateway inside the cluster), `SUPABASE_PUBLISHABLE_KEY` (from the project), `ANTHROPIC_API_KEY` if set | `npm run k8s:env`    |
 | `cafeotheque/ghcr`           | the token that pulls the image                                                                                                                      | `npm run k8s:ghcr`   |
-| `cafeotheque/deployer-token` | CI's account, in the runner's kubeconfig                                                                                                            | `npm run k8s:runner` |
+| `cafeotheque/deployer-token` | the follower's account, in its kubeconfig                                                                                                            | `npm run k8s:runner` |
 | `supabase/cafeotheque-smtp`  | the SMTP server's address, login, password and From address | `npm run k8s:smtp`   |
 | `supabase/cafeotheque-*`     | the project's Postgres password, JWT secret and API keys                                                                                            | the operator         |
 
@@ -140,5 +144,5 @@ a tag it applies `deploy/k8s` again with the running one.
 
 `helm uninstall -n supabase cafeotheque` (the project, with its Postgres and its data),
 `helm uninstall -n supabase-operator supabase-operator`,
-`kubectl delete namespace cafeotheque supabase supabase-operator`, the runner in the
-repository's settings, and `gh variable delete DEPLOY`.
+`kubectl delete namespace cafeotheque supabase supabase-operator`, the follower (its scheduled
+job, clone and token file), and `gh variable delete DEPLOY`.

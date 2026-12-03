@@ -6,16 +6,18 @@
  *   npm run k8s:db         apply supabase/migrations to that project's Postgres
  *   npm run k8s:env        the app's secret (web-env), from that project's keys
  *   npm run k8s:ghcr       the image pull secret, from a read:packages token on stdin
- *   npm run k8s:runner -- <file>   CI's kubeconfig: an account that may only roll the app out
- *   npm run k8s:deploy -- [tag]    deploy/k8s with that image tag (CI), or the running one
+ *   npm run k8s:deployer -- <file> a kubeconfig for an account that may only roll the app out
+ *   npm run k8s:deploy -- [tag]    deploy/k8s with that image tag, or the running one
+ *   npm run k8s:follow     the newest build on GHCR, if not running: its commit, then deploy
  * They act on kubectl's current context (KUBE_CONTEXT to pick another).
  */
 import { execFileSync, spawn } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { newestBuild } from "./image-tags.mjs";
 
-const IMAGE = "ghcr.io/antoninlaudon/coffee";
+const IMAGE = "ghcr.io/aldn-io/coffee";
 const NAMESPACE = "cafeotheque";
 /** This app's Supabase project (deploy/supabase/cafeotheque-values.yaml). */
 const SUPABASE = { namespace: "supabase", name: "cafeotheque" };
@@ -26,8 +28,8 @@ const CHARTS = {
 };
 /** The app's public address: ${…} in deploy/supabase. */
 const SETTINGS = { APP_URL: "http://localhost:8080" };
-/** CI's account (npm run k8s:runner). */
-const RUNNER = "deployer";
+/** The account that rolls the app out (npm run k8s:deployer). */
+const DEPLOYER = "deployer";
 
 const CONTEXT = process.env.KUBE_CONTEXT;
 const run = (cmd, args, opts = {}) =>
@@ -211,11 +213,23 @@ function smtp() {
   console.log(`Secret ${namespace}/${name}-smtp: ${user} on ${host}:${port}, from ${sender}`);
 }
 
-/** The pull secret for the private image (deploy/k8s/deployment.yaml). */
-function ghcr() {
+/** The GitHub account a token belongs to: GHCR wants its name with the token. */
+async function githubLogin(token) {
+  const res = await fetch("https://api.github.com/user", {
+    headers: { Authorization: `Bearer ${token}`, "User-Agent": "cafeotheque-k8s" },
+  });
+  if (!res.ok) throw new Error(`GitHub refused the token (HTTP ${res.status})`);
+  return (await res.json()).login;
+}
+
+/**
+ * The pull secret for the private image (deploy/k8s/deployment.yaml): a token of a GitHub
+ * account that can read it, under that account's name.
+ */
+async function ghcr() {
   const token = readFileSync(0, "utf8").trim();
   if (!token) throw new Error("Pipe a GitHub token with read:packages only: … | npm run k8s:ghcr");
-  const user = IMAGE.split("/")[1];
+  const user = await githubLogin(token);
   const auth = Buffer.from(`${user}:${token}`).toString("base64");
   kubectl(["apply", "-f", "deploy/k8s/namespace.yaml"]);
   applySecret(
@@ -232,14 +246,15 @@ function ghcr() {
 }
 
 /**
- * CI's account: in the app's namespace only, it may update the Deployment and the Service and
- * follow the rollout; no secrets. Its kubeconfig goes to the given file (readable by its owner only).
+ * The account that rolls the app out (k8s:follow): in the app's namespace only, it may update
+ * the Deployment and the Service and follow the rollout; no secrets. Its kubeconfig goes to the
+ * given file (readable by its owner only).
  */
-function runner() {
+function deployer() {
   const file = process.argv[3];
-  if (!file) throw new Error("Give the kubeconfig's path: npm run k8s:runner -- <file>");
+  if (!file) throw new Error("Give the kubeconfig's path: npm run k8s:deployer -- <file>");
   kubectl(["apply", "-f", "deploy/k8s/namespace.yaml"]);
-  const metadata = { name: RUNNER, namespace: NAMESPACE };
+  const metadata = { name: DEPLOYER, namespace: NAMESPACE };
   apply({ apiVersion: "v1", kind: "ServiceAccount", metadata });
   apply({
     apiVersion: "rbac.authorization.k8s.io/v1",
@@ -264,8 +279,8 @@ function runner() {
     apiVersion: "rbac.authorization.k8s.io/v1",
     kind: "RoleBinding",
     metadata,
-    roleRef: { apiGroup: "rbac.authorization.k8s.io", kind: "Role", name: RUNNER },
-    subjects: [{ kind: "ServiceAccount", name: RUNNER, namespace: NAMESPACE }],
+    roleRef: { apiGroup: "rbac.authorization.k8s.io", kind: "Role", name: DEPLOYER },
+    subjects: [{ kind: "ServiceAccount", name: DEPLOYER, namespace: NAMESPACE }],
   });
   // A token that does not expire; deleting this secret revokes it.
   apply({
@@ -273,17 +288,17 @@ function runner() {
     kind: "Secret",
     type: "kubernetes.io/service-account-token",
     metadata: {
-      name: `${RUNNER}-token`,
+      name: `${DEPLOYER}-token`,
       namespace: NAMESPACE,
-      annotations: { "kubernetes.io/service-account.name": RUNNER },
+      annotations: { "kubernetes.io/service-account.name": DEPLOYER },
     },
   });
   kubectl(
-    ["wait", "-n", NAMESPACE, `secret/${RUNNER}-token`, "--for=jsonpath={.data.token}"].concat(
+    ["wait", "-n", NAMESPACE, `secret/${DEPLOYER}-token`, "--for=jsonpath={.data.token}"].concat(
       "--timeout=30s",
     ),
   );
-  const token = secretValue(NAMESPACE, `${RUNNER}-token`, "token");
+  const token = secretValue(NAMESPACE, `${DEPLOYER}-token`, "token");
 
   // The cluster's address and CA, from the current context (only those leave this function).
   const { clusters } = JSON.parse(
@@ -294,18 +309,18 @@ function runner() {
     apiVersion: "v1",
     kind: "Config",
     clusters: [{ name: "cluster", cluster: { server, "certificate-authority-data": ca } }],
-    users: [{ name: RUNNER, user: { token } }],
+    users: [{ name: DEPLOYER, user: { token } }],
     contexts: [
-      { name: RUNNER, context: { cluster: "cluster", user: RUNNER, namespace: NAMESPACE } },
+      { name: DEPLOYER, context: { cluster: "cluster", user: DEPLOYER, namespace: NAMESPACE } },
     ],
-    "current-context": RUNNER,
+    "current-context": DEPLOYER,
   };
   writeFileSync(file, JSON.stringify(kubeconfig, null, 2), { mode: 0o600 });
-  console.log(`${file}: ${NAMESPACE}/${RUNNER} on ${server}`);
+  console.log(`${file}: ${NAMESPACE}/${DEPLOYER} on ${server}`);
 }
 
 /**
- * deploy/k8s with the image tag given (CI: main-<run>-<sha>), or the running one; waits for the
+ * deploy/k8s with the image tag given (main-<run>-<sha>), or the running one; waits for the
  * rollout and, when the new version does not come up, puts the previous one back.
  */
 function deploy() {
@@ -343,7 +358,51 @@ function deploy() {
   console.log(`${IMAGE}:${tag} is running`);
 }
 
-const commands = { smtp, supabase, db, env, ghcr, runner, deploy };
+/**
+ * Next to the cluster, every minute (deploy/README.md): the newest build CI pushed to GHCR, if it
+ * is not the one running, is checked out in this working copy (a clone of the repository: its
+ * manifests and this script as they were for that build) and rolled out by `deploy`. Reads GHCR
+ * with a read:packages token (the file GHCR_TOKEN_FILE); silent when there is nothing to do.
+ */
+async function follow() {
+  const file = process.env.GHCR_TOKEN_FILE;
+  const token = file ? readFileSync(file, "utf8").trim() : "";
+  if (!token) throw new Error("GHCR_TOKEN_FILE: a file with a read:packages token");
+  const name = IMAGE.replace(/^ghcr\.io\//, "");
+
+  const basic = Buffer.from(`${await githubLogin(token)}:${token}`).toString("base64");
+  const auth = await fetch(`https://ghcr.io/token?service=ghcr.io&scope=repository:${name}:pull`, {
+    headers: { Authorization: `Basic ${basic}` },
+  });
+  if (!auth.ok) throw new Error(`GHCR refused the token (HTTP ${auth.status})`);
+  const { token: pull } = await auth.json();
+  const res = await fetch(`https://ghcr.io/v2/${name}/tags/list?n=1000`, {
+    headers: { Authorization: `Bearer ${pull}` },
+  });
+  if (res.status === 404) return; // no build pushed yet
+  if (!res.ok) throw new Error(`GHCR tags of ${IMAGE}: HTTP ${res.status}`);
+  const newest = newestBuild((await res.json()).tags ?? []);
+  if (!newest) return;
+
+  const running = exists("deployment", "web", NAMESPACE)
+    ? kubectlRead([
+        "get",
+        "deployment/web",
+        "-n",
+        NAMESPACE,
+        "-o",
+        "jsonpath={.spec.template.spec.containers[0].image}",
+      ])
+    : "";
+  if (running === `${IMAGE}:${newest.tag}`) return;
+
+  console.log(`${new Date().toISOString()} ${running || "nothing"} → ${newest.tag}`);
+  run("git", ["fetch", "--quiet", "origin", "main"]);
+  run("git", ["checkout", "--quiet", "--detach", newest.sha]);
+  run(process.execPath, ["scripts/k8s.mjs", "deploy", newest.tag]);
+}
+
+const commands = { smtp, supabase, db, env, ghcr, deployer, deploy, follow };
 const command = commands[process.argv[2]];
 if (!command) {
   console.error(`Usage: node scripts/k8s.mjs ${Object.keys(commands).join("|")}`);
