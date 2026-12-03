@@ -9,8 +9,7 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# Read-only by default; the deploy job adds what it needs. Actions are pinned to a commit (the
-# deploy job runs on the self-hosted runner, next to the cluster).
+# Read-only by default; the image job adds what it needs. Actions are pinned to a commit.
 permissions:
   contents: read
 
@@ -45,27 +44,24 @@ jobs:
           path: playwright-report
           retention-days: 7
 
-  # Once main is green: the image the cluster runs (Dockerfile), built on a self-hosted runner
-  # (label "cafeotheque") that reaches the cluster, pushed to GHCR, then rolled out
+  # Once main is green: the image the cluster runs (Dockerfile), built on GitHub's arm64 runner
+  # (the cluster's nodes are arm64) and pushed to GHCR as main-<run>-<sha>. Nothing here reaches
+  # the cluster: next to it, npm run k8s:follow sees the new tag and rolls it out
   # (deploy/README.md). Skipped until the repository variable DEPLOY is "true".
-  deploy:
+  image:
     needs: check
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY == 'true'
-    runs-on: [self-hosted, cafeotheque]
+    runs-on: ubuntu-24.04-arm
     permissions:
       contents: read
       packages: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version-file: .nvmrc
       - name: Build and push
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          tag="main-${GITHUB_RUN_NUMBER}-${GITHUB_SHA:0:7}"
-          image="ghcr.io/aldn-io/coffee:$tag"
+          image="ghcr.io/aldn-io/coffee:main-${GITHUB_RUN_NUMBER}-${GITHUB_SHA:0:7}"
           echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker build -t "$image" .
           # An upload to GHCR can drop mid-layer: three tries, 10 then 20 s apart. Layers
@@ -76,10 +72,4 @@ jobs:
             echo "::warning::Push failed (try $attempt of 3), trying again in $((attempt * 10)) s"
             sleep $((attempt * 10))
           done
-          echo "TAG=$tag" >> "$GITHUB_ENV"
-      # With the runner's KUBECONFIG (npm run k8s:runner): only the app's namespace.
-      - name: Roll out
-        run: node scripts/k8s.mjs deploy "$TAG"
-      - name: Forget the registry login
-        if: always()
-        run: docker logout ghcr.io
+          echo "Pushed $image" >> "$GITHUB_STEP_SUMMARY"

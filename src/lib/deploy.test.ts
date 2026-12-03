@@ -29,3 +29,14 @@ describe("deploy", () => {
     }
   });
 });
+
+describe("image tags", () => {
+  it("follows the newest CI build, by run number, and ignores other tags", async () => {
+    const { newestBuild } = await import("../../scripts/image-tags.mjs");
+    expect(newestBuild([])).toBeNull();
+    expect(newestBuild(["latest", "local", "main-x-abc1234"])).toBeNull();
+    expect(newestBuild(["main-9-aaaaaaa", "main-12-bbbbbbb", "main-10-ccccccc", "latest"])).toEqual(
+      { tag: "main-12-bbbbbbb", run: 12, sha: "bbbbbbb" },
+    );
+  });
+});
