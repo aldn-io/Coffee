@@ -7,7 +7,6 @@ import type { ErrorKey } from "@/i18n";
 
 export interface WelcomeState {
   error?: ErrorKey;
-  saved?: boolean;
 }
 
 export async function saveFirstName(_prev: WelcomeState, form: FormData): Promise<WelcomeState> {
@@ -27,7 +26,7 @@ export async function saveFirstName(_prev: WelcomeState, form: FormData): Promis
   if (error) return { error: "firstNameNotSaved" };
 
   invalidate(TAGS.profile);
-  // No redirect("/"): the browser's router still holds "/" as the redirect to this page
-  // (visited before the name existed), so the form does a full page load instead.
-  return { saved: true };
+  // Its response carries the dial, rendered with the name: the browser's router never held "/"
+  // as a redirect here (sign-in sends someone new to this page directly).
+  redirect("/");
 }

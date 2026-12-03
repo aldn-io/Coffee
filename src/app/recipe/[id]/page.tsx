@@ -15,6 +15,7 @@ import { fitVar } from "@/lib/fit";
 import { FORWARD, shared } from "@/lib/transitions";
 import { extraTimes, extrasOf, recipeName, stepSummary, ticketMeta } from "@/lib/recipe";
 import { RateRecipe } from "./RateRecipe";
+import { WarmCup } from "./WarmCup";
 import styles from "./recipe.module.css";
 
 export const metadata: Metadata = { title: t.titles.recipe };
@@ -144,7 +145,7 @@ async function Sheet({ params }: { params: PageProps<"/recipe/[id]">["params"] }
       )}
 
       <div className={styles.actions}>
-        <Shared name={shared.play(r.id)}>
+        <Shared name={shared.play(r.id)} solid>
           <PillButton
             variant="ink"
             href={`/recipe/${r.id}/play`}
@@ -160,10 +161,12 @@ async function Sheet({ params }: { params: PageProps<"/recipe/[id]">["params"] }
           size={56}
           href={`/recipe/${r.id}/edit`}
           transitionTypes={FORWARD}
+          prefetch
         >
           <PencilIcon />
         </IconButton>
       </div>
+      <WarmCup />
     </Screen>
   );
 }

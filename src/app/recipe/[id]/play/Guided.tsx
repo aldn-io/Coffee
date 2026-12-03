@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useTransition, type UIEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type UIEvent } from "react";
 import { Tag } from "@/components/Bits";
 import { PillButton } from "@/components/Buttons";
 import { Cup } from "@/components/cup/Cup";
@@ -11,13 +11,12 @@ import { Marks } from "@/components/Rating";
 import { Screen } from "@/components/Screen";
 import { Shared } from "@/components/Transitions";
 import type { RecipeStep } from "@/data/types";
-import { settle } from "@/lib/capture/settle";
 import { cupStates } from "@/lib/cup";
 import { formatNum } from "@/lib/format";
 import { BACK, shared } from "@/lib/transitions";
 import { finishRecipe } from "../actions";
 import styles from "./guided.module.css";
-import { fill, t, type ErrorKey } from "@/i18n";
+import { fill, t } from "@/i18n";
 
 /** Height of one step (and of the ink slot) as laid out: 261 px on the mockup, less on short screens. */
 function rowHeight(list: HTMLElement): number {
@@ -55,15 +54,22 @@ export function Guided({
 }) {
   const [current, setCurrent] = useState(0);
   const [stars, setStars] = useState(rating?.initial ?? null);
-  const [error, setError] = useState<ErrorKey | undefined>();
-  const [finishing, startFinish] = useTransition();
+  // Leaving (✕ or « Terminer »): the cup holds still while the sheet slides back. Reset when the
+  // screen is hidden, as Next keeps it mounted for the next visit.
+  const [leaving, setLeaving] = useState(false);
   const router = useRouter();
   const mirrorRef = useRef<HTMLDivElement>(null);
   const snapTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const cups = useMemo(() => cupStates(steps), [steps]);
   const cup = cups[current];
 
-  useEffect(() => () => clearTimeout(snapTimer.current), []);
+  useEffect(
+    () => () => {
+      clearTimeout(snapTimer.current);
+      setLeaving(false);
+    },
+    [],
+  );
 
   function onScroll(e: UIEvent<HTMLDivElement>) {
     const el = e.currentTarget;
@@ -87,20 +93,22 @@ export function Guided({
     }, SNAP_DELAY);
   }
 
-  /** « Terminer »: I brewed it, with the rating chosen here; then back to the sheet. */
+  /**
+   * « Terminer »: back to the sheet at once, the brew (with the rating chosen here) saved behind
+   * it. The action is sent first and the navigation overtakes it: Next then refreshes the sheet
+   * with the new counts. (Sent after, it would hold the navigation until it answers.)
+   */
   function finish() {
-    setError(undefined);
-    startFinish(async () => {
-      const res = await settle(finishRecipe(recipeId, rating ? stars : null), {
-        error: "brewNotSaved",
-      });
-      if (res.error) setError(res.error);
-      else router.push(`/recipe/${recipeId}`, { transitionTypes: BACK });
-    });
+    setLeaving(true);
+    finishRecipe(recipeId, rating ? stars : null).then(
+      (res) => res.error && console.error("[play] brew not saved:", res.error),
+      (e) => console.error("[play] brew not saved:", e),
+    );
+    router.push(`/recipe/${recipeId}`, { transitionTypes: BACK });
   }
 
   const slot = (
-    <Shared name={shared.play(recipeId)}>
+    <Shared name={shared.play(recipeId)} solid>
       <div className={styles.slot} aria-hidden="true">
         <div ref={mirrorRef} className={styles.mirror}>
           {steps.map((s, k) => (
@@ -115,7 +123,7 @@ export function Guided({
 
   return (
     <Screen fit="fixed">
-      <Cup state={cup} className={styles.cup} />
+      <Cup state={cup} className={styles.cup} paused={leaving} />
       <svg
         aria-hidden="true"
         width="80"
@@ -137,6 +145,8 @@ export function Guided({
         <Link
           href={`/recipe/${recipeId}`}
           transitionTypes={BACK}
+          prefetch
+          onClick={() => setLeaving(true)}
           aria-label={t.play.quit}
           className={styles.close}
         >
@@ -171,23 +181,12 @@ export function Guided({
               legend={stars === null ? t.rating.rate : t.rating.yours}
               value={stars}
               onChange={setStars}
-              disabled={finishing}
+              disabled={leaving}
             />
           )}
-          <PillButton
-            variant="outline"
-            size="m"
-            block={false}
-            onClick={finish}
-            disabled={finishing}
-          >
+          <PillButton variant="outline" size="m" block={false} onClick={finish} disabled={leaving}>
             {t.play.finish}
           </PillButton>
-          {error && (
-            <p className={styles.error} role="alert">
-              {t.errors[error]}
-            </p>
-          )}
         </div>
       </div>
 

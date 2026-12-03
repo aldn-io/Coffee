@@ -75,6 +75,7 @@ async function CoffeeRecipes({ params }: { params: PageProps<"/coffee/[id]">["pa
           variant="ink"
           href={`/coffee/${coffee.id}/write`}
           transitionTypes={FORWARD}
+          prefetch
           icon={<PencilIcon />}
         >
           {t.coffee.write}

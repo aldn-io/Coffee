@@ -13,9 +13,10 @@ import { Viewfinder } from "@/components/Viewfinder";
 import type { EquipmentType } from "@/data/types";
 import type { ApplianceDraft } from "@/lib/capture/schemas";
 import { settle } from "@/lib/capture/settle";
-import { fill, LANGUAGE_TAG, t } from "@/i18n";
+import { directed } from "@/lib/directed";
+import { fill, LANGUAGE_TAG, t, type ErrorKey } from "@/i18n";
 import { formatScale, TYPE_LABEL } from "@/lib/equipment";
-import { BACK, shared } from "@/lib/transitions";
+import { COVER_OUT, shared } from "@/lib/transitions";
 import { addEquipment, identifyPhoto } from "./actions";
 import styles from "./add-equipment.module.css";
 
@@ -63,8 +64,14 @@ export function AddEquipment({ slot }: { slot: string }) {
 
   function place() {
     startSaving(async () => {
-      // On success the action redirects to the profile (settle lets the redirect through).
-      const r = await settle(addEquipment(draft), { error: "noAnswer" as const });
+      // On success the action redirects to the profile: the card goes back down over it.
+      const placed: { error?: ErrorKey } = {};
+      const r = await settle(
+        directed(COVER_OUT, () => addEquipment(draft), placed),
+        {
+          error: "noAnswer",
+        },
+      );
       if (r.error) setError(t.errors[r.error]);
     });
   }
@@ -79,7 +86,7 @@ export function AddEquipment({ slot }: { slot: string }) {
       <div className={styles.top}>
         <Link
           href="/profile"
-          transitionTypes={BACK}
+          transitionTypes={COVER_OUT}
           aria-label={t.common.close}
           className={styles.close}
         >

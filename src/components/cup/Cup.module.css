@@ -1,0 +1,14 @@
+/* The cup appears once its scene is built (Cup.tsx), after the screen's transition. */
+.canvas {
+  opacity: 0;
+  transition: opacity var(--dur-enter) ease-out;
+}
+.canvas[data-ready] {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvas {
+    transition-duration: var(--dur-reduced);
+  }
+}

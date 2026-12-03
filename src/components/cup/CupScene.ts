@@ -49,6 +49,7 @@ export class CupScene {
 
   private reducedMotion: boolean;
   private raf = 0;
+  private paused = false;
   private last = 0;
   private t = 0;
   private disposed = false;
@@ -243,8 +244,18 @@ export class CupScene {
     this.wake();
   }
 
+  /** Holds the last frame drawn: while leaving the screen, the main thread is the transition's. */
+  setPaused(paused: boolean) {
+    this.paused = paused;
+    if (paused && this.raf) {
+      cancelAnimationFrame(this.raf);
+      this.raf = 0;
+    }
+    this.wake();
+  }
+
   private wake() {
-    if (!this.raf && !this.disposed) {
+    if (!this.raf && !this.disposed && !this.paused) {
       this.last = performance.now();
       this.raf = requestAnimationFrame(this.frame);
     }
@@ -252,7 +263,7 @@ export class CupScene {
 
   private frame = (now: number) => {
     this.raf = 0;
-    if (this.disposed) return;
+    if (this.disposed || this.paused) return;
     const dt = Math.min((now - this.last) / 1000, 0.1);
     this.last = now;
     this.t += dt;
@@ -264,6 +275,10 @@ export class CupScene {
       this.chocMix = this.target.chocolate;
     } else {
       this.level = stepSpring(this.level, goal, dt);
+      // Whatever the step asks, the coffee stays between the bottom and the brim.
+      if (this.level.value > TOP || this.level.value < BOTTOM) {
+        this.level = { value: Math.min(TOP, Math.max(BOTTOM, this.level.value)), velocity: 0 };
+      }
       this.cremaMix = stepEase(this.cremaMix, this.target.crema, 0.05, dt);
       this.chocMix = stepEase(this.chocMix, this.target.chocolate, 0.06, dt);
       this.all.rotation.y = -0.55 + Math.sin(this.t * 0.6) * 0.18;

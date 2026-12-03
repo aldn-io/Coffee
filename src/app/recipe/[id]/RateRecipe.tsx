@@ -11,6 +11,12 @@ import styles from "./recipe.module.css";
 /** The sheet's marks: someone else's published recipe, rated in one tap, changed at will. */
 export function RateRecipe({ recipeId, initial }: { recipeId: string; initial: number | null }) {
   const [stars, setStars] = useState(initial);
+  // A rating saved elsewhere (guided mode's, which lands after the sheet is shown) wins.
+  const [saved, setSaved] = useState(initial);
+  if (initial !== saved) {
+    setSaved(initial);
+    setStars(initial);
+  }
   const [error, setError] = useState<ErrorKey | undefined>();
   const [pending, startTransition] = useTransition();
 

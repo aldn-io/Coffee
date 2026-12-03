@@ -47,11 +47,12 @@ describe("motion", () => {
     return { s, peak };
   };
 
-  it("settles on the target with the mockup's bounce (~29 % of the move)", () => {
+  it("pours, with a small slosh (~3 % of the move), and settles within a second", () => {
     const { s, peak } = run(60, 3);
     expect(s.value).toBeCloseTo(1, 3);
-    expect(peak).toBeGreaterThan(1.2);
-    expect(peak).toBeLessThan(1.35);
+    expect(peak).toBeGreaterThan(1.01);
+    expect(peak).toBeLessThan(1.05);
+    expect(Math.abs(run(60, 0.8).s.value - 1)).toBeLessThan(0.02);
   });
 
   it("moves the same at 30, 60 and 120 Hz", () => {

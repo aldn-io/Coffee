@@ -99,6 +99,8 @@ Same physical language as the screens: objects carry over from one screen to the
 - Direction: `data-nav="forward|back"` on `<html>` set before each navigation; CSS picks slide direction from it, so Back plays the reverse.
 - Unique names only: a name may appear once per page (e.g. `coffee-title-<id>`), else the transition is skipped.
 - iOS swipe-back already animates: skip ours when `PopStateEvent.hasUAVisualTransition` is true (no double animation).
+- Slides: the new screen fades in from the first frame over the old one, which stays opaque until covered, so the paper never shows between them. Morphs are layered above the screens (`z-index`). Without a direction (content streamed in after the navigation), a screen rises 16 px into place (`reveal`).
+- A Server Action that redirects gets its direction from `lib/directed.ts` (types added before the action is sent; Next's replay of the redirect is dropped), so publish, « Poser », the sign-in code and the welcome name slide like links. Back links and links into forms are prefetched in full, so the slide lands on content, not on a blank fallback.
 - `prefers-reduced-motion`: every transition becomes a 150 ms cross-fade.
 - No support → instant navigation, nothing breaks.
 
@@ -107,15 +109,15 @@ Same physical language as the screens: objects carry over from one screen to the
 | From → To | Shared element(s) | Rest of the screen |
 | --- | --- | --- |
 | Cadran → Partition | Country line + region title (serif 104 → 80) morph in place | Dial sinks below the fold, sheet content rises 24 px + fades in |
-| Partition → Jouer | « Jouer la partition » ink pill grows into the ink slot (radius 28) | Cup fades/scales in at top; steps fade in inside the slot |
-| Jouer → Partition (✕ / Terminer) | Slot shrinks back into the pill | Reverse |
+| Partition → Jouer | « Jouer la partition » ink pill grows into the ink slot (radius 28): one solid ink shape, the label fades off and the steps fade on (`Shared solid`) | The 3D cup is built once the transition is over, then fades in (three.js fetched while the sheet is idle) |
+| Jouer → Partition (✕ / Terminer) | Slot shrinks back into the pill | Reverse; the cup holds still while leaving. « Terminer » leaves at once and the brew is saved behind it |
 | Partition → Écrire | Title (serif 80 → input 52) morphs; pencil button → title underline | Fields fade up in sequence (40 ms stagger) |
 | Partition → Partition (ticket) | Tapped ticket grows into the header block | Old content fades out |
 | Cadran ⇄ Ajouter (swipe up / swipe down or ✕) | None: one page | Not a page change: the dial and L'étiquette are two views of the home page (`app/Home.tsx`), stacked as one surface. Dragging (up on the dial, down on L'étiquette's top bar or viewfinder) is a detent: 1:1, then heavier and heavier; at 34 % of the screen in finger travel it snaps ~32 px further (haptic tick, « LÂCHE POUR AJOUTER »), and back under it snaps back. Letting go latched, or flicking, sends it; otherwise it springs back. The move runs on the live screens from the finger's position (Web Animations), overshoots 10 px (lift) or bounces 14 px (drop) and settles; it starts on the next frame. The URL follows (`/add` via `history.pushState`), back drops back, `/add` opens on L'étiquette (`lib/lift.ts`) |
 | Ajouter → Cadran (« Ranger ») | Label shrinks into the new marker on the dial; dial rotates to it | Stretch goal |
 | Avatar → Profil (`/profile`) ⇄ ← CADRAN | — | Content slides horizontally (dial left, profile right). No nav pill since 2026-11-30 |
-| Comptoir → Cartel | Dashed empty slot + « + » expand into the viewfinder | Fade |
-| Cartel → Comptoir (« Poser ») | Museum card shrinks onto the shelf, new drawing stands up in the slot | Stretch goal |
+| Comptoir → Cartel | Dashed empty slot + « + » expand into the viewfinder | The ink card comes up over the profile, which holds still (type `cover`): paper and ink never cross-fade through grey |
+| Cartel → Comptoir (✕ / « Poser ») | Museum card shrinks onto the shelf, new drawing stands up in the slot (stretch goal) | The card goes back down over the profile |
 
 ---
 

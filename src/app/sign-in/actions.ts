@@ -69,9 +69,17 @@ export async function verifyCode(_prev: SignInState, form: FormData): Promise<Si
   if (!allowed(tries, await headers())) return { ...state, error: "tooManyAttempts" };
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.verifyOtp({ email, token, type: "email" });
-  if (error) return { ...state, error: "codeInvalid" };
-  redirect(next);
+  const { data, error } = await supabase.auth.verifyOtp({ email, token, type: "email" });
+  if (error || !data.user) return { ...state, error: "codeInvalid" };
+
+  // Someone new goes straight to the welcome screen: `next` would only redirect there, one more
+  // navigation, and the browser's router would keep `next` as a redirect to it.
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("first_name")
+    .eq("id", data.user.id)
+    .maybeSingle();
+  redirect(profile?.first_name ? next : "/welcome");
 }
 
 /** Optional SSO (Pangolin's identity provider, through Supabase custom OIDC). Off unless configured. */

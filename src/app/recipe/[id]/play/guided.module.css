@@ -168,11 +168,6 @@
   margin: 0 auto;
 }
 
-.error {
-  font-size: 13px;
-  color: var(--ink-soft);
-}
-
 /* The ink slot and its light copy of the list, clipped by the slot's rounded shape. */
 .slot {
   position: absolute;
