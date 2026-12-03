@@ -40,3 +40,14 @@ describe("image tags", () => {
     );
   });
 });
+
+describe("deployment date", () => {
+  it("is stamped by k8s:deploy where the manifest says, and reaches the app", () => {
+    const manifest = readFileSync("deploy/k8s/deployment.yaml", "utf8");
+    const script = readFileSync("scripts/k8s.mjs", "utf8");
+    expect(manifest).toMatch(/^\s+cafeotheque\/deployed-at: "unknown"$/m);
+    expect(manifest).toContain("fieldPath: metadata.annotations['cafeotheque/deployed-at']");
+    expect(manifest).toContain("name: APP_DEPLOYED_AT");
+    expect(script).toContain("cafeotheque\\/deployed-at");
+  });
+});

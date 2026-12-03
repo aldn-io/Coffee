@@ -138,8 +138,10 @@ To give the app the Claude key: `ANTHROPIC_API_KEY=… npm run k8s:env`, then
 ## Which build runs
 
 `curl https://<the app's address>/version` answers with the image and the commit of the build
-that is running (`{"image": "ghcr.io/aldn-io/coffee:main-<run>-<sha>", "commit": "…"}`), without
-signing in. CI gives them to the image when it builds it; a build made by hand says `null`.
+that is running, and when it was rolled out, without signing in:
+`{"image": "ghcr.io/aldn-io/coffee:main-<run>-<sha>", "commit": "…", "deployedAt": "2026-…Z"}`.
+CI gives the first two to the image when it builds it; `k8s:deploy` stamps the third on the pod
+(`cafeotheque/deployed-at`, so each run of it rolls the pods). Unknown values are `null`.
 
 ## By hand
 
