@@ -17,6 +17,9 @@ spec:
       labels:
         app.kubernetes.io/name: cafeotheque
         app.kubernetes.io/component: web
+      annotations:
+        # When it was rolled out (shown at /version): npm run k8s:deploy writes the time here.
+        cafeotheque/deployed-at: "unknown"
     spec:
       # GHCR is private: a read-only token (npm run k8s:ghcr).
       imagePullSecrets:
@@ -38,6 +41,11 @@ spec:
           envFrom:
             - secretRef:
                 name: web-env
+          env:
+            - name: APP_DEPLOYED_AT
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.annotations['cafeotheque/deployed-at']
           readinessProbe:
             httpGet:
               path: /sign-in

@@ -118,8 +118,8 @@ test.describe("signed out", () => {
     const res = await request.get("/version", { maxRedirects: 0 });
     expect(res.status()).toBe(200);
     expect(res.headers()["cache-control"]).toContain("no-store");
-    // A build made by hand (this one): no image or commit was given to it.
-    expect(await res.json()).toEqual({ image: null, commit: null });
+    // A build made by hand, served outside Kubernetes (this one): nothing given to it.
+    expect(await res.json()).toEqual({ image: null, commit: null, deployedAt: null });
   });
 
   test("the app can be installed: manifest and icons load without a session", async ({

@@ -320,7 +320,8 @@ function deployer() {
 }
 
 /**
- * deploy/k8s with the image tag given (main-<run>-<sha>), or the running one; waits for the
+ * deploy/k8s with the image tag given (main-<run>-<sha>), or the running one, stamped with the
+ * time of this rollout (the pod's cafeotheque/deployed-at, shown at /version); waits for the
  * rollout and, when the new version does not come up, puts the previous one back.
  */
 function deploy() {
@@ -342,9 +343,14 @@ function deploy() {
   if (!/^[\w][\w.-]{0,127}$/.test(tag)) throw new Error(`Not an image tag: ${tag}`);
 
   const pattern = new RegExp(`^(\\s*image: )${IMAGE.replaceAll(".", "\\.")}(:\\S+)?$`, "m");
+  const stamp = /^(\s*cafeotheque\/deployed-at: ).*$/m;
   const manifests = read("kubectl", ["kustomize", "deploy/k8s"]);
   if (!pattern.test(manifests)) throw new Error(`No ${IMAGE} in deploy/k8s`);
-  kubectl(["apply", "-f", "-"], { input: manifests.replace(pattern, `$1${IMAGE}:${tag}`) });
+  if (!stamp.test(manifests)) throw new Error("No cafeotheque/deployed-at in deploy/k8s");
+  const input = manifests
+    .replace(pattern, `$1${IMAGE}:${tag}`)
+    .replace(stamp, `$1"${new Date().toISOString()}"`);
+  kubectl(["apply", "-f", "-"], { input });
   try {
     kubectl(["rollout", "status", "deployment/web", "-n", NAMESPACE, "--timeout=5m"]);
   } catch (error) {
