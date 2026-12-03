@@ -135,6 +135,12 @@ through a port-forward; it only applies the new ones).
 To give the app the Claude key: `ANTHROPIC_API_KEY=… npm run k8s:env`, then
 `kubectl rollout restart deployment/web -n cafeotheque`.
 
+## Which build runs
+
+`curl https://<the app's address>/version` answers with the image and the commit of the build
+that is running (`{"image": "ghcr.io/aldn-io/coffee:main-<run>-<sha>", "commit": "…"}`), without
+signing in. CI gives them to the image when it builds it; a build made by hand says `null`.
+
 ## By hand
 
 `npm run k8s:deploy -- main-<run>-<sha>` rolls out any image CI built (a rollback, say); without

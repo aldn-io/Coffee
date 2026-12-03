@@ -25,4 +25,9 @@ COPY --from=build --chown=node:node /app/.next/static .next/static
 COPY --from=build --chown=node:node /app/public public
 USER node
 EXPOSE 3000
+# Which build this is, shown at /version: CI passes the image it pushes and its commit
+# (.github/workflows/ci.yml). Last, so a new tag does not rebuild the layers above.
+ARG APP_IMAGE=
+ARG APP_COMMIT=
+ENV APP_IMAGE=$APP_IMAGE APP_COMMIT=$APP_COMMIT
 CMD ["node", "server.js"]
