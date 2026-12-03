@@ -39,6 +39,38 @@
   padding: 0 var(--gutter);
 }
 
+/* Like the dial's sort switch (app/DialScreen.module.css). */
+.sort {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+}
+
+.sort svg {
+  flex: none;
+}
+
+.sortOption {
+  height: var(--touch);
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--muted);
+}
+
+.sortOption[aria-pressed="true"] {
+  color: var(--ink);
+  border-bottom-color: var(--accent);
+}
+
+.none {
+  margin-top: 16px;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
 .list {
   list-style: none;
   margin: 8px 0 0;

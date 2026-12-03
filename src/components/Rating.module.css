@@ -1,0 +1,68 @@
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 6px;
+  font-family: var(--ff-mono);
+  font-size: 11px;
+  letter-spacing: var(--ls-label-tight);
+  color: var(--muted);
+}
+
+.average {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink);
+}
+
+.marks {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.marks legend {
+  padding: 0;
+}
+
+.row {
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--touch);
+  height: var(--touch);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+/* The radio itself covers the mark, unseen: taps and focus land on a real input. */
+.input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.mark[data-on="true"] svg {
+  fill: currentColor;
+}
+
+.mark:has(input:focus-visible) {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+  border-radius: var(--r-pill);
+}
+
+.marks:disabled .mark {
+  cursor: default;
+  opacity: 0.6;
+}

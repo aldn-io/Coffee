@@ -10,6 +10,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { LOCALE, t } from "@/i18n";
 import { TAGS } from "@/lib/auth";
+import { NO_STATS, type RecipeStats } from "@/lib/ratings";
 import { wordStep, type StoredStep } from "@/lib/steps";
 import type { Tables } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
@@ -55,6 +56,8 @@ type CoffeeRow = Pick<
   Tables<"coffees">,
   "id" | "region" | "country" | "roaster" | "roast" | "barcode" | "weight_g"
 >;
+
+type Client = Awaited<ReturnType<typeof createClient>>;
 
 // ── Row → domain mapping ──────────────────────────────────────────────────────
 
@@ -176,37 +179,85 @@ export async function getLastCoffeeId(): Promise<string> {
   return data?.coffee_id ?? "";
 }
 
-/** A recipe with its steps, its coffee, and the other published recipes for that coffee. */
-export async function getRecipe(
-  id: string,
-): Promise<{ recipe: Recipe; coffee: Coffee; others: Recipe[] } | null> {
+/** Ratings and brews of these recipes, as totals (recipe_stats: nobody reads who gave what). */
+async function statsOf(supabase: Client, ids: string[]): Promise<Map<string, RecipeStats>> {
+  if (!ids.length) return new Map();
+  const { data, error } = await supabase.rpc("recipe_stats", { p_recipe_ids: ids });
+  if (error) throw error;
+  return new Map(
+    data.map((s) => [
+      s.recipe_id,
+      {
+        // numeric: null before any rating.
+        rating: s.rating === null ? null : Number(s.rating),
+        ratings: s.ratings,
+        brews: s.brews,
+      },
+    ]),
+  );
+}
+
+export interface RecipeSheet {
+  recipe: Recipe;
+  coffee: Coffee;
+  /** The other published recipes for that coffee. */
+  others: Recipe[];
+  stats: RecipeStats;
+  /** Written by me (then nobody rates it from my account). */
+  mine: boolean;
+  published: boolean;
+  /** My rating of it, 1 to 5, if I gave one. */
+  myRating: number | null;
+}
+
+/** A recipe with its steps, its coffee, its ratings, and the other published recipes for it. */
+export async function getRecipe(id: string): Promise<RecipeSheet | null> {
   "use cache: private";
   cacheTag(TAGS.recipes, `recipe:${id}`);
   cacheLife({ stale: 300 });
 
   if (!UUID.test(id)) return null;
   const supabase = await createClient();
+  const { data: claims } = await supabase.auth.getClaims();
+  const userId = claims?.claims?.sub ?? "";
   const { data, error } = await supabase
     .from("recipes")
-    .select(`${RECIPE_COLUMNS}, steps:recipe_steps(*), coffee:coffees(${COFFEE_COLUMNS})`)
+    .select(
+      `${RECIPE_COLUMNS}, author_id, published_at, steps:recipe_steps(*), coffee:coffees(${COFFEE_COLUMNS})`,
+    )
     .eq("id", id)
     .maybeSingle();
   if (error) throw error;
   if (!data?.coffee) return null;
 
-  const { data: others, error: e2 } = await supabase
-    .from("recipes")
-    .select(RECIPE_COLUMNS)
-    .eq("coffee_id", data.coffee_id)
-    .neq("id", id)
-    .not("published_at", "is", null)
-    .order("num");
-  if (e2) throw e2;
+  const [others, rating, stats] = await Promise.all([
+    supabase
+      .from("recipes")
+      .select(RECIPE_COLUMNS)
+      .eq("coffee_id", data.coffee_id)
+      .neq("id", id)
+      .not("published_at", "is", null)
+      .order("num"),
+    // RLS: only my own rating is readable.
+    supabase
+      .from("recipe_ratings")
+      .select("stars")
+      .eq("recipe_id", id)
+      .eq("user_id", userId)
+      .maybeSingle(),
+    statsOf(supabase, [id]),
+  ]);
+  if (others.error) throw others.error;
+  if (rating.error) throw rating.error;
 
   return {
     recipe: toRecipe(data, data.steps),
     coffee: toCoffee(data.coffee),
-    others: others.map((o) => toRecipe(o)),
+    others: others.data.map((o) => toRecipe(o)),
+    stats: stats.get(id) ?? NO_STATS,
+    mine: data.author_id === userId,
+    published: Boolean(data.published_at),
+    myRating: rating.data?.stars ?? null,
   };
 }
 
@@ -309,17 +360,26 @@ export async function getMyRecipes(): Promise<MyRecipe[]> {
     }));
 }
 
+/** A recipe as a coffee's page lists it (see lib/ratings.ts for the orders). */
+export interface ListedRecipe {
+  recipe: Recipe;
+  stats: RecipeStats;
+  /** Written by me, drafts included. */
+  mine: boolean;
+  published: boolean;
+  /** When it was published, else written (ISO). */
+  date: string;
+}
+
 export interface CoffeeRecipes {
   coffee: Coffee;
   /** The coffee in my collection (N°, my grind), if it is there. */
   entry: CollectionEntry | null;
-  /** Recipes I wrote for it, published or not, newest first. */
-  mine: { recipe: Recipe; published: boolean }[];
-  /** Recipes others published for it, in their order. */
-  others: Recipe[];
+  /** Its published recipes and my drafts, unordered. */
+  recipes: ListedRecipe[];
 }
 
-/** A coffee's recipes page: mine, then everyone else's. */
+/** A coffee's recipes page: everyone's published recipes, and my drafts. */
 export async function getCoffeeRecipes(coffeeId: string): Promise<CoffeeRecipes | null> {
   "use cache: private";
   cacheTag(TAGS.collection, TAGS.recipes, `coffee:${coffeeId}`);
@@ -348,6 +408,10 @@ export async function getCoffeeRecipes(coffeeId: string): Promise<CoffeeRecipes 
   if (!coffee.data) return null;
 
   const rows = recipes.data;
+  const stats = await statsOf(
+    supabase,
+    rows.map((r) => r.id),
+  );
   return {
     coffee: toCoffee(coffee.data),
     entry: entry.data
@@ -358,10 +422,12 @@ export async function getCoffeeRecipes(coffeeId: string): Promise<CoffeeRecipes 
           grind: Number(entry.data.grind),
         }
       : null,
-    mine: rows
-      .filter((r) => r.author_id === userId)
-      .sort((a, b) => b.created_at.localeCompare(a.created_at))
-      .map((r) => ({ recipe: toRecipe(r), published: Boolean(r.published_at) })),
-    others: rows.filter((r) => r.author_id !== userId).map((r) => toRecipe(r)),
+    recipes: rows.map((r) => ({
+      recipe: toRecipe(r),
+      stats: stats.get(r.id) ?? NO_STATS,
+      mine: r.author_id === userId,
+      published: Boolean(r.published_at),
+      date: r.published_at ?? r.created_at,
+    })),
   };
 }

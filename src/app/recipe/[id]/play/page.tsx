@@ -22,7 +22,7 @@ export default function PlayPage({ params }: PageProps<"/recipe/[id]/play">) {
 async function Play({ params }: { params: PageProps<"/recipe/[id]/play">["params"] }) {
   const data = await getRecipe((await params).id);
   if (!data) notFound();
-  const { recipe: r, coffee } = data;
+  const { recipe: r, coffee, mine, published, myRating } = data;
 
   return (
     <Guided
@@ -32,6 +32,7 @@ async function Play({ params }: { params: PageProps<"/recipe/[id]/play">["params
         num: formatNum(r.num),
       })}
       steps={r.steps}
+      rating={published && !mine ? { initial: myRating } : undefined}
     />
   );
 }

@@ -194,6 +194,77 @@ export type Database = {
           },
         ];
       };
+      recipe_brews: {
+        Row: {
+          brewed_at: string;
+          recipe_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          brewed_at?: string;
+          recipe_id: string;
+          user_id?: string;
+        };
+        Update: {
+          brewed_at?: string;
+          recipe_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "recipe_brews_recipe_id_fkey";
+            columns: ["recipe_id"];
+            isOneToOne: false;
+            referencedRelation: "recipes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "recipe_brews_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      recipe_ratings: {
+        Row: {
+          rated_at: string;
+          recipe_id: string;
+          stars: number;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          rated_at?: string;
+          recipe_id: string;
+          stars: number;
+          user_id?: string;
+        };
+        Update: {
+          rated_at?: string;
+          recipe_id?: string;
+          stars?: number;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "recipe_ratings_recipe_id_fkey";
+            columns: ["recipe_id"];
+            isOneToOne: false;
+            referencedRelation: "recipes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "recipe_ratings_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       recipe_steps: {
         Row: {
           at_s: number | null;
@@ -399,6 +470,15 @@ export type Database = {
           p_yield_g: number;
         };
         Returns: string;
+      };
+      recipe_stats: {
+        Args: { p_recipe_ids: string[] };
+        Returns: {
+          brews: number;
+          rating: number;
+          ratings: number;
+          recipe_id: string;
+        }[];
       };
       registry_coffee: {
         Args: {

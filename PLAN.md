@@ -59,9 +59,11 @@ recipes         id, coffee_id, author_id, title, machine_label, grinder_label,  
 recipe_steps    id, recipe_id, position, kind ('step'|'extra'|'note'),
                 at_s (nullable), time_label, label, note, extra_object ('chocolate'|null),
                 cup_override jsonb (nullable)
+recipe_ratings  recipe_id, user_id, stars (1–5), rated_at          -- since 2026-12-03
+recipe_brews    recipe_id, user_id, brewed_at   -- guided mode finished, one row per person
 ```
 
-RLS: `coffees`, `recipes`, `recipe_steps` readable by every signed-in user, writable by author; `equipment`, `user_coffees`, `profiles` owner-only.
+RLS: `coffees`, `recipes`, `recipe_steps` readable by every signed-in user, writable by author; `equipment`, `user_coffees`, `profiles` owner-only. `recipe_ratings` and `recipe_brews` owner-only (a rating only on someone else's published recipe); the lists read totals through `recipe_stats()`.
 
 ## 3. Domain logic (pure TS, unit-tested first)
 
@@ -285,6 +287,11 @@ Open:
 - **Grind per coffee (2026-12-01, user request):** the dial is for remembering which grind goes with which coffee; recipes are extra content. The setting moved from the recipe to `user_coffees.grind` (migration `20261201100000_grind_per_coffee.sql` kept what the dial showed). Coffees go from A to Z (finding one by name), the rim prints index letters, and the readout is the answer, with − / + to change it (saved 0.7 s after the last tap, or when the dial is left). Adding a coffee no longer makes a hidden starter recipe: it lands mid-scale on the grinder. « Les partitions » opens `/coffee/[id]` (mine, others', « Écrire ma partition » → `/coffee/[id]/write`); the recipe sheet's back link returns there. A sort switch on that line orders the dial by name or by roaster (`profiles.dial_order`, so it follows the user across devices).
 - **Mechanical motion** tokens: `--ease-snap`, `--ease-fall`, `--overshoot`, `--bounce`, `--dur-spring` / `--ease-spring`; haptic ticks on latch, lift and landing (Android; iOS Safari has no vibration API).
 - Screenshot budgets for Main and Profil carry the reason (`e2e/visual.spec.ts`); e2e covers the short drag (springs back) and the long one (latches, lands on `/add`).
+
+### Ratings ✅ (2026-12-03, user request)
+- **Rating:** 1 to 5 marks on someone else's published recipe, on its sheet (changed at will) or at the end of guided mode, next to « Terminer la partition ». Never on your own recipe (RLS).
+- **Popularity** is how many people other than the author finished the recipe in guided mode (`recipe_brews`, one row per person).
+- **A coffee's page** lists its recipes in one list with a sort switch: most recent, most brewed, best rated (an average pulled toward 3 while few have rated, so one 5 does not outrank twenty 4.6), or only mine (drafts included). Pure ordering in `lib/ratings.ts`; totals from `recipe_stats()` (migration `20261203160000_recipe_ratings.sql`).
 
 ### P6 — Deploy
 - **Kubernetes (2026-12-01):** Supabase runs in the cluster too, with Helm: the supabase-community operator once, and one `supabase-project` release per app with its own Postgres (this app's: `cafeotheque`), e-mails sent through an SMTP server (`npm run k8s:smtp`, `npm run k8s:supabase`). Once main is green, GitHub builds the arm64 image and pushes it to GHCR; next to the cluster, `npm run k8s:follow` pulls each new build and rolls it out (`npm run k8s:deploy`, with an account limited to the app's namespace); `npm run k8s:db` applies the migrations (`deploy/README.md`). Supabase settings are read at run time (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, no longer `NEXT_PUBLIC_`), so one image runs against any Supabase.

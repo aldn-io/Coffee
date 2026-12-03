@@ -107,6 +107,24 @@
     "list": "Étapes de la partition",
     "finish": "Terminer la partition"
   },
+  "rating": {
+    "average": "{rating}",
+    "averageSpoken": "Note moyenne : {rating} sur 5",
+    "ratings": {
+      "one": "{n} NOTE",
+      "other": "{n} NOTES"
+    },
+    "brews": {
+      "one": "JOUÉE {n} FOIS",
+      "other": "JOUÉE {n} FOIS"
+    },
+    "mark": {
+      "one": "{n} étoile sur 5",
+      "other": "{n} étoiles sur 5"
+    },
+    "rate": "NOTER CETTE PARTITION",
+    "yours": "TA NOTE"
+  },
   "cup": {
     "empty": "Tasse vide",
     "emptyChocolate": "Tasse vide, un carré de chocolat au fond",
@@ -284,10 +302,17 @@
     "back": "CADRAN",
     "kicker": "LES PARTITIONS",
     "grind": "MA MOUTURE · {grind}",
-    "mine": "LES MIENNES · {n}",
-    "others": "CELLES DES AUTRES · {n}",
     "empty": "Personne n’a encore écrit de partition pour ce café.",
-    "write": "Écrire ma partition"
+    "write": "Écrire ma partition",
+    "list": "Partitions de ce café",
+    "sort": "Classer les partitions",
+    "orders": {
+      "recent": "RÉCENTES",
+      "popular": "POPULAIRES",
+      "rated": "NOTÉES",
+      "mine": "MIENNES"
+    },
+    "noneMine": "Tu n’as pas encore écrit de partition pour ce café."
   },
   "signIn": {
     "hello": "Bonjour",
@@ -360,7 +385,9 @@
     "coffeeGone": "Ce café n’existe plus.",
     "recipeNotPublished": "La partition n’a pas pu être publiée. Réessaie.",
     "grindNotSaved": "La mouture n’a pas pu être enregistrée. Réessaie.",
-    "dialOrderNotSaved": "Le classement n’a pas pu être enregistré. Réessaie."
+    "dialOrderNotSaved": "Le classement n’a pas pu être enregistré. Réessaie.",
+    "ratingNotSaved": "La note n’a pas pu être enregistrée. Réessaie.",
+    "brewNotSaved": "La partition n’a pas pu être marquée comme jouée. Réessaie."
   },
   "desktop": {
     "lead": "{app} garde, pour chaque café, la mouture qui lui va et les partitions pour le préparer. Elle se tient d’une main, au comptoir, à côté du moulin.",

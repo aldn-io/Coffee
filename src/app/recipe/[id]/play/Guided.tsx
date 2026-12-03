@@ -1,19 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type UIEvent } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState, useTransition, type UIEvent } from "react";
 import { Tag } from "@/components/Bits";
 import { PillButton } from "@/components/Buttons";
 import { Cup } from "@/components/cup/Cup";
 import { CloseIcon } from "@/components/icons";
+import { Marks } from "@/components/Rating";
 import { Screen } from "@/components/Screen";
 import { Shared } from "@/components/Transitions";
 import type { RecipeStep } from "@/data/types";
+import { settle } from "@/lib/capture/settle";
 import { cupStates } from "@/lib/cup";
 import { formatNum } from "@/lib/format";
 import { BACK, shared } from "@/lib/transitions";
+import { finishRecipe } from "../actions";
 import styles from "./guided.module.css";
-import { fill, t } from "@/i18n";
+import { fill, t, type ErrorKey } from "@/i18n";
 
 /** Height of one step (and of the ink slot) as laid out: 261 px on the mockup, less on short screens. */
 function rowHeight(list: HTMLElement): number {
@@ -41,12 +45,19 @@ export function Guided({
   recipeId,
   heading,
   steps,
+  rating,
 }: {
   recipeId: string;
   heading: string;
   steps: RecipeStep[];
+  /** Someone else's published recipe: rated at the end (my earlier rating, if any). */
+  rating?: { initial: number | null };
 }) {
   const [current, setCurrent] = useState(0);
+  const [stars, setStars] = useState(rating?.initial ?? null);
+  const [error, setError] = useState<ErrorKey | undefined>();
+  const [finishing, startFinish] = useTransition();
+  const router = useRouter();
   const mirrorRef = useRef<HTMLDivElement>(null);
   const snapTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const cups = useMemo(() => cupStates(steps), [steps]);
@@ -74,6 +85,18 @@ export function Guided({
         el.scrollTo({ top: goal, behavior: reduce ? "auto" : "smooth" });
       }
     }, SNAP_DELAY);
+  }
+
+  /** « Terminer »: I brewed it, with the rating chosen here; then back to the sheet. */
+  function finish() {
+    setError(undefined);
+    startFinish(async () => {
+      const res = await settle(finishRecipe(recipeId, rating ? stars : null), {
+        error: "brewNotSaved",
+      });
+      if (res.error) setError(res.error);
+      else router.push(`/recipe/${recipeId}`, { transitionTypes: BACK });
+    });
   }
 
   const slot = (
@@ -143,15 +166,28 @@ export function Guided({
           ))}
         </ol>
         <div className={styles.end}>
+          {rating && (
+            <Marks
+              legend={stars === null ? t.rating.rate : t.rating.yours}
+              value={stars}
+              onChange={setStars}
+              disabled={finishing}
+            />
+          )}
           <PillButton
             variant="outline"
             size="m"
             block={false}
-            href={`/recipe/${recipeId}`}
-            transitionTypes={BACK}
+            onClick={finish}
+            disabled={finishing}
           >
             {t.play.finish}
           </PillButton>
+          {error && (
+            <p className={styles.error} role="alert">
+              {t.errors[error]}
+            </p>
+          )}
         </div>
       </div>
 

@@ -145,9 +145,10 @@ test("− and + set my grind for a coffee; its page writes a recipe at that grin
 
   await page.getByRole("link", { name: t.recipe.back }).click();
   await expect(page).toHaveURL(/\/coffee\/[0-9a-f-]{36}$/);
-  const mine = page.getByRole("region", { name: fill(t.coffee.mine, { n: 1 }) });
-  await expect(mine.getByRole("link")).toContainText("Yirga du matin");
-  await expect(mine.getByRole("link")).toContainText(`${t.common.grind} 15`);
+  const list = page.getByRole("region", { name: t.coffee.list });
+  await list.getByRole("button", { name: t.coffee.orders.mine }).click();
+  await expect(list.getByRole("link")).toContainText("Yirga du matin");
+  await expect(list.getByRole("link")).toContainText(`${t.common.grind} 15`);
 });
 
 test("the dial can go by roaster instead of name, and keeps that order", async ({ page }) => {

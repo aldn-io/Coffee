@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { Tag, Ticket } from "@/components/Bits";
 import { BackLink, IconButton, PillButton } from "@/components/Buttons";
 import { ExtractionCurve } from "@/components/ExtractionCurve";
+import { RatingLine } from "@/components/Rating";
 import { ArrowLeftIcon, PencilIcon, TimerIcon } from "@/components/icons";
 import { Screen } from "@/components/Screen";
 import { Shared } from "@/components/Transitions";
@@ -13,6 +14,7 @@ import { formatDuration, formatNum, formatRatio, formatStepTime, grams } from "@
 import { fitVar } from "@/lib/fit";
 import { FORWARD, shared } from "@/lib/transitions";
 import { extraTimes, extrasOf, recipeName, stepSummary, ticketMeta } from "@/lib/recipe";
+import { RateRecipe } from "./RateRecipe";
 import styles from "./recipe.module.css";
 
 export const metadata: Metadata = { title: t.titles.recipe };
@@ -29,7 +31,7 @@ export default function PartitionPage({ params }: PageProps<"/recipe/[id]">) {
 async function Sheet({ params }: { params: PageProps<"/recipe/[id]">["params"] }) {
   const data = await getRecipe((await params).id);
   if (!data) notFound();
-  const { recipe: r, coffee, others } = data;
+  const { recipe: r, coffee, others, stats, mine, published, myRating } = data;
   const extras = extrasOf(r);
 
   return (
@@ -61,6 +63,7 @@ async function Sheet({ params }: { params: PageProps<"/recipe/[id]">["params"] }
             .filter(Boolean)
             .join(" · ")}
         </p>
+        <RatingLine stats={stats} className={styles.stats} />
       </header>
 
       <div className={styles.curve}>
@@ -114,6 +117,11 @@ async function Sheet({ params }: { params: PageProps<"/recipe/[id]">["params"] }
           </ul>
         )}
       </section>
+
+      {published && !mine && (
+        // Keyed: a rating given in guided mode shows here even though the sheet stayed mounted.
+        <RateRecipe key={myRating ?? 0} recipeId={r.id} initial={myRating} />
+      )}
 
       {others.length > 0 && (
         <section className={styles.others} aria-labelledby="others">

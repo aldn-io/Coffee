@@ -151,12 +151,26 @@
 }
 
 /* Lets the last step reach the slot: the scroller's height minus one step. */
+/* After the last step: the rating (someone else's recipe), then « Terminer ». At least tall
+   enough for the last step to reach the slot; taller when the rating needs it. */
 .end {
-  height: max(120px, calc(100cqh - var(--slot-top) - var(--row)));
-  padding-top: 40px;
+  min-height: max(120px, calc(100cqh - var(--slot-top) - var(--row)));
+  padding: 40px var(--gutter) 24px;
   display: flex;
-  align-items: flex-start;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 16px;
+  text-align: center;
+}
+
+.end legend {
+  margin: 0 auto;
+}
+
+.error {
+  font-size: 13px;
+  color: var(--ink-soft);
 }
 
 /* The ink slot and its light copy of the list, clipped by the slot's rounded shape. */

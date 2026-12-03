@@ -22,6 +22,10 @@
   color: var(--muted);
 }
 
+.stats {
+  margin-top: 6px;
+}
+
 .curve {
   padding: 16px var(--gutter) 0;
 }
@@ -102,6 +106,16 @@
   margin-top: 6px;
   font-size: 19px;
   line-height: 1.2;
+  color: var(--ink-soft);
+}
+
+.rate {
+  margin: 14px var(--gutter) 0;
+}
+
+.error {
+  margin-top: 4px;
+  font-size: 13px;
   color: var(--ink-soft);
 }
 
