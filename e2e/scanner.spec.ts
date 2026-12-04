@@ -10,8 +10,16 @@ test("the camera fades in, then a read code is shown clearly before its label pr
   await fakeCamera(page);
   await page.goto("/add");
 
-  // The picture appears once it has settled, never at its own size first.
-  await expect(page.locator("video")).toHaveCSS("opacity", "1");
+  // The picture appears once it has settled, filling the viewfinder edge to edge although the
+  // camera films upright (iOS draws a camera <video> letterboxed at first: the page shows a canvas).
+  const picture = page.locator("video + canvas");
+  await expect(picture).toHaveCSS("opacity", "1");
+  const corners = await picture.evaluate((c: HTMLCanvasElement) => {
+    const ctx = c.getContext("2d")!;
+    const at = (x: number, y: number) => ctx.getImageData(x, y, 1, 1).data[3];
+    return [at(0, 0), at(c.width - 1, 0), at(0, c.height - 1), at(c.width - 1, c.height - 1)];
+  });
+  expect(corners).toEqual([255, 255, 255, 255]);
 
   // Read: the picture holds still under the code, said aloud too.
   await expect(page.getByText(t.addCoffee.codeRead)).toBeVisible();

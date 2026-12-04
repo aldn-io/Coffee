@@ -93,7 +93,7 @@ RLS: `coffees`, `recipes`, `recipe_steps` readable by every signed-in user, writ
 Same physical language as the screens: objects carry over from one screen to the next instead of the page swapping. Built on the **View Transitions API** with `view-transition-name` on shared elements; the browser morphs position, size and radius between the two DOMs.
 
 **Implementation**
-- Decided at P0: React 19.3 `<ViewTransition>` + `<Link transitionTypes={['nav-forward' | 'nav-back']}>`, which Next 16 App Router supports with no config. Page-level slide wrappers go in each `page.tsx` (not the layout). Shared elements use `share="morph"` + `default="none"`.
+- Decided at P0: React 19.3 `<ViewTransition>` + `<Link transitionTypes={['nav-forward' | 'nav-back']}>`, which Next 16 App Router supports with no config. Page-level slide wrappers go in each `page.tsx` (not the layout). Shared elements use `share="morph"` + `default="none"`; a block that sits at the same place on both screens uses `share="hold"` (no blur: it stays put).
 - One `lib/transitions.ts`: names, durations, easing. Easing everywhere = dial's `cubic-bezier(.2,.8,.2,1)`. Durations 280–450 ms.
 - Direction: `data-nav="forward|back"` on `<html>` set before each navigation; CSS picks slide direction from it, so Back plays the reverse.
 - Unique names only: a name may appear once per page (e.g. `coffee-title-<id>`), else the transition is skipped.
@@ -107,7 +107,7 @@ Same physical language as the screens: objects carry over from one screen to the
 
 | From → To | Shared element(s) | Rest of the screen |
 | --- | --- | --- |
-| Cadran → Partitions du café | Country line + region title (serif 104 → 80) morph in place | Dial sinks below the fold, the coffee's recipes rise 24 px + fade in |
+| Cadran ⇄ Partitions du café | Held in place (2026-12-04, owner's request): the top row (brand and avatar ⇄ « ← CADRAN » and the grind) and the coffee block (country · N°, name, roaster) sit at the same heights on both screens, size tiers included (`e2e/layout.spec.ts`), and do not move | The dial sinks below the fold; « LES PARTITIONS » takes the place of the dial's link, the list slides in |
 | Partitions du café / Mes partitions → Jouer (a row) | — | Directional slide. The 3D cup is built once the transition is over, then fades in (three.js fetched while the list is idle, `WarmCup`) |
 | Jouer → Partitions du café (✕ / Terminer) | — | Slides back; the cup holds still while leaving. « Terminer » leaves at once and the brew (with the rating chosen there) is saved behind it |
 | Jouer → Écrire (pencil) | — | Directional slide |
@@ -208,6 +208,7 @@ Original scope:
 Done:
 - **L'étiquette** has three modes:
   - **CODE:** the back camera scans EAN/UPC codes (BarcodeDetector, or zxing-wasm served from `/zxing`, never from a CDN). « SAISIR LE CODE » types it, also the fallback when the camera is off.
+  - The picture is a canvas the hidden `<video>` is drawn into, cropped to fill (2026-12-04): iOS Safari draws a camera `<video>` letterboxed for its first frames whatever its `object-fit`, a narrow upright strip before the full frame.
   - **PHOTO:** Claude reads the bag.
   - **MANUEL:** a form with a live label preview.
   - Lookup order for a barcode: our shared coffee base, then Open Food Facts (only the barcode is sent, generic user agent), normalised by Claude; without Claude, a plain field mapping.

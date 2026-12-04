@@ -95,20 +95,23 @@ function EmptyDial({ initial }: { initial: string }) {
   );
 }
 
-/** Brand line, and the avatar that opens the profile. */
+/** Brand line, and the avatar that opens the profile. Held in place on the way to a coffee's
+ * recipes, whose top row sits at the same height. */
 function Header({ initial }: { initial: string }) {
   return (
-    <header className={styles.header}>
-      <span className="t-label">{t.common.brand}</span>
-      <Link
-        href="/profile"
-        transitionTypes={FORWARD}
-        aria-label={t.dial.openProfile}
-        className={`${styles.avatar} t-display`}
-      >
-        {initial}
-      </Link>
-    </header>
+    <Shared name={shared.masthead} hold>
+      <header className={styles.header}>
+        <span className="t-label">{t.common.brand}</span>
+        <Link
+          href="/profile"
+          transitionTypes={FORWARD}
+          aria-label={t.dial.openProfile}
+          className={`${styles.avatar} t-display`}
+        >
+          {initial}
+        </Link>
+      </header>
+    </Shared>
   );
 }
 
@@ -228,23 +231,26 @@ function DialWithCoffees({ items, scale, order: savedOrder, initialId, initial }
       <Header initial={initial} />
 
       <section className={styles.info} aria-live="polite">
-        <p className="t-label muted">
-          {fill(t.common.originNumber, {
-            country: c.country.toLocaleUpperCase(LANGUAGE_TAG),
-            num: formatNum(c.num),
-          })}
-        </p>
-        <Shared name={shared.coffee(c.id)}>
-          <h1 className={`${styles.region} t-display`} style={fitVar(c.region)}>
-            {c.region}
-          </h1>
+        {/* The coffee's page repeats this block at the same height: it holds still between them. */}
+        <Shared name={shared.coffee(c.id)} hold>
+          <div>
+            <p className="t-label muted">
+              {fill(t.common.originNumber, {
+                country: c.country.toLocaleUpperCase(LANGUAGE_TAG),
+                num: formatNum(c.num),
+              })}
+            </p>
+            <h1 className={`${styles.region} t-display`} style={fitVar(c.region)}>
+              {c.region}
+            </h1>
+            <p className={styles.roaster}>
+              {fill(t.dial.roasterRoast, {
+                roaster: c.roaster || t.common.roasterPlaceholder,
+                roast: t.roast[c.roast],
+              })}
+            </p>
+          </div>
         </Shared>
-        <p className={styles.roaster}>
-          {fill(t.dial.roasterRoast, {
-            roaster: c.roaster || t.common.roasterPlaceholder,
-            roast: t.roast[c.roast],
-          })}
-        </p>
         <div className={styles.links}>
           <Link href={`/coffee/${c.id}`} transitionTypes={FORWARD} prefetch className={styles.read}>
             {t.dial.recipes}

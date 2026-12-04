@@ -47,8 +47,10 @@ export const pageCover = {
  * The dial (`dial`) is named in CSS instead.
  */
 export const shared = {
-  /** Coffee name: dial header ⇄ the coffee's recipes page. */
+  /** Country, name and roaster: held in place from the dial to the coffee's recipes page. */
   coffee: (coffeeId: string) => `coffee-${coffeeId}`,
+  /** The top row (brand and avatar / back link and grind): held in place on the same trip. */
+  masthead: "masthead",
   /** Empty shelf slot ⇄ equipment card viewfinder. */
   shelfSlot: "shelf-slot",
 } as const;

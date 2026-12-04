@@ -11,8 +11,7 @@ const HOLD_MS = 900;
 
 /**
  * Resolves once the camera's picture has settled: frames are coming, three in a row at the same
- * size. Until then the video stays hidden: iOS Safari first draws a stream's frames at their own
- * portrait size before it fills the frame. Gives up waiting after `timeout`.
+ * size. Until then the picture stays hidden. Gives up waiting after `timeout`.
  */
 function settled(video: HTMLVideoElement, timeout = 1200): Promise<void> {
   return new Promise((resolve) => {
@@ -38,10 +37,51 @@ function settled(video: HTMLVideoElement, timeout = 1200): Promise<void> {
   });
 }
 
+/** Calls `draw` on each new frame of the video (each repaint where frame callbacks are missing). */
+function onFrames(video: HTMLVideoElement, draw: () => void): () => void {
+  let id = 0;
+  let live = true;
+  const frame = () => {
+    if (!live) return;
+    draw();
+    id =
+      "requestVideoFrameCallback" in video
+        ? video.requestVideoFrameCallback(frame)
+        : requestAnimationFrame(frame);
+  };
+  frame();
+  return () => {
+    live = false;
+    if ("cancelVideoFrameCallback" in video) video.cancelVideoFrameCallback(id);
+    cancelAnimationFrame(id);
+  };
+}
+
+/**
+ * Draws the video's current frame over the whole canvas, cropped to fill it (object-fit: cover,
+ * computed here). iOS Safari draws a camera <video> letterboxed for its first frames whatever its
+ * object-fit says, so the picture shown is this canvas, never the video itself.
+ */
+function drawCover(video: HTMLVideoElement, canvas: HTMLCanvasElement) {
+  const { videoWidth: vw, videoHeight: vh } = video;
+  const ratio = Math.min(window.devicePixelRatio || 1, 2);
+  const cw = Math.round(canvas.clientWidth * ratio);
+  const ch = Math.round(canvas.clientHeight * ratio);
+  if (!vw || !vh || !cw || !ch) return;
+  if (canvas.width !== cw || canvas.height !== ch) {
+    canvas.width = cw;
+    canvas.height = ch;
+  }
+  const scale = Math.max(cw / vw, ch / vh);
+  const w = vw * scale;
+  const h = vh * scale;
+  canvas.getContext("2d")?.drawImage(video, (cw - w) / 2, (ch - h) / 2, w, h);
+}
+
 /**
  * CODE mode: the back camera, scanning for EAN / UPC barcodes. Uses the browser's BarcodeDetector
  * when present, else the zxing-wasm ponyfill (served from /zxing, loaded only here).
- * The picture fades in once settled. A read code freezes the picture under a confirmation (a
+ * The picture (a canvas fed by the hidden video) fades in once settled. A read code freezes the picture under a confirmation (a
  * flash, the brackets closing in, the code) until the lookup has answered; the same code still
  * in view is not read again.
  * The camera stops when the screen is left (Next keeps hidden routes mounted: effects clean up).
@@ -59,6 +99,7 @@ export function CameraScanner({
   onUnavailable?: () => void;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
   const onCodeRef = useRef(onCode);
   const pausedRef = useRef(paused);
   const [state, setState] = useState<"starting" | "live" | "unavailable">("starting");
@@ -78,6 +119,7 @@ export function CameraScanner({
   useEffect(() => {
     let stream: MediaStream | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let stopDrawing: (() => void) | undefined;
     let stopped = false;
     let last: string | null = null;
 
@@ -108,6 +150,8 @@ export function CameraScanner({
       if (stopped) return stream.getTracks().forEach((t) => t.stop());
       video.srcObject = stream;
       await video.play().catch(() => undefined);
+      const canvas = canvasRef.current;
+      if (canvas) stopDrawing = onFrames(video, () => drawCover(video, canvas));
       await settled(video);
       if (stopped) return;
       setState("live");
@@ -143,6 +187,7 @@ export function CameraScanner({
     return () => {
       stopped = true;
       clearTimeout(timer);
+      stopDrawing?.();
       stream?.getTracks().forEach((t) => t.stop());
     };
   }, []);
@@ -154,7 +199,8 @@ export function CameraScanner({
       data-live={state === "live" || undefined}
       data-caught={caught ? "" : undefined}
     >
-      <video ref={videoRef} muted playsInline className={styles.video} aria-hidden="true" />
+      <video ref={videoRef} muted playsInline className={styles.source} aria-hidden="true" />
+      <canvas ref={canvasRef} className={styles.video} aria-hidden="true" />
       <svg aria-hidden="true" viewBox="0 0 210 120" className={styles.frame} fill="none">
         <path
           d="M30 30V14h16M180 30V14h-16M30 90v16h16M180 90v16h-16"

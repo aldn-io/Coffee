@@ -71,6 +71,33 @@ for (const size of sizes) {
       expect(hint.bottom).toBeLessThanOrEqual(size.height);
     });
 
+    test("from the dial to a coffee's recipes, the top row and the coffee stay where they are", async ({
+      page,
+    }) => {
+      const header = async (route: string, topRow: string) => {
+        await page.goto(route);
+        await page.locator("h1").first().waitFor(); // streamed in behind <Suspense>
+        await page.evaluate(() => document.fonts.ready);
+        const row = await box(page, topRow);
+        const block = await page
+          .locator("h1")
+          .first()
+          .evaluate((h1) => ({
+            // Country, name and roaster, and the block that holds them (the one held in place:
+            // a box of another size would stretch the picture mid-transition), and the name's size.
+            lines: [h1.parentElement!, ...h1.parentElement!.children].map((el) => {
+              const r = el.getBoundingClientRect();
+              return [r.left, r.top, r.width, r.height].map(Math.round);
+            }),
+            size: getComputedStyle(h1).fontSize,
+          }));
+        return { row: Math.round((row.top + row.bottom) / 2), ...block };
+      };
+      const dial = await header("/", `a[aria-label="${t.dial.openProfile}"]`);
+      const coffee = await header(GUJI_COFFEE, `a:has-text("${t.coffee.back}")`);
+      expect(coffee).toEqual(dial);
+    });
+
     test("Guided mode: the slot is on screen and every step fits it", async ({ page }) => {
       await page.goto(GUJI);
       const slot = await box(page, "[class*=slot][aria-hidden]");

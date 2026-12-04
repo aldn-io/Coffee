@@ -49,11 +49,11 @@ export async function fakeCamera(page: Page, code = KNOWN_BARCODE) {
     bars += "101";
 
     // Made when the page asks for the camera, and put in the page (off screen): a canvas outside
-    // the document sends no frames in a headless browser.
+    // the document sends no frames in a headless browser. Upright, as a phone's back camera films.
     function film() {
       const canvas = document.createElement("canvas");
-      canvas.width = 640;
-      canvas.height = 480;
+      canvas.width = 480;
+      canvas.height = 640;
       canvas.style.cssText = "position: fixed; left: -10000px; top: 0";
       document.body.append(canvas);
       const ctx = canvas.getContext("2d")!;
