@@ -27,6 +27,9 @@ async function owner(browser: Browser, baseURL: string, coffees: string[]) {
 const mine = (authorId: string) =>
   admin().from("recipes").select("title, published_at").eq("author_id", authorId);
 
+/** A title only this account uses: every project and retry writes on the same coffees. */
+const titled = (words: string, account: { id: string }) => `${words} ${account.id.slice(0, 6)}`;
+
 /** Writes a recipe for a coffee from its recipes page; `share` is the button pressed. */
 async function write(page: Page, coffee: string, title: string, share: string) {
   await page.goto(`/coffee/${coffee}/write`);
@@ -41,41 +44,43 @@ test("a recipe kept for me: nobody else sees it; published later, it changes in 
 }) => {
   const lou = await owner(browser, baseURL!, [NYERI]);
   const { page } = lou;
-  await write(page, NYERI, "Ma version", t.edit.keep);
+  const kept = titled("Ma version", lou);
+  const published = `${kept} publiée`;
+  await write(page, NYERI, kept, t.edit.keep);
 
   // Among mine, tagged private; nowhere in the recent ones, which are everyone's.
   const list = page.getByRole("region", { name: t.coffee.list });
-  await expect(list.getByText("Ma version")).toHaveCount(0);
+  await expect(list.getByText(kept, { exact: true })).toHaveCount(0);
   await list.getByRole("button", { name: t.coffee.orders.mine }).click();
-  const row = list.getByRole("link", { name: /Ma version/ });
+  const row = list.getByRole("link", { name: kept });
   await expect(row).toContainText(t.common.private);
   await expect
     .poll(async () => (await mine(lou.id)).data)
-    .toEqual([{ title: "Ma version", published_at: null }]);
+    .toEqual([{ title: kept, published_at: null }]);
 
   // Camille does not see it.
   const camille = await browser.newContext(AS_CAMILLE);
   const other = await camille.newPage();
   await other.goto(`/coffee/${NYERI}`);
   await expect(other.getByRole("region", { name: t.coffee.list })).toBeVisible();
-  await expect(other.getByText("Ma version")).toHaveCount(0);
+  await expect(other.getByText(kept, { exact: true })).toHaveCount(0);
   await camille.close();
 
   // Mine opens in the editor as I wrote it, and is published from there: still one recipe.
   await row.click();
   await page.getByRole("link", { name: t.recipe.edit }).click();
   await expect(page.getByRole("heading", { name: t.edit.headingMine })).toBeVisible();
-  await expect(page.getByLabel(t.edit.titleLabel)).toHaveValue("Ma version");
-  await page.getByLabel(t.edit.titleLabel).fill("Ma version publiée");
+  await expect(page.getByLabel(t.edit.titleLabel)).toHaveValue(kept);
+  await page.getByLabel(t.edit.titleLabel).fill(published);
   await page.getByRole("button", { name: t.edit.publish }).click();
   await expect(page).toHaveURL(new RegExp(`/coffee/${NYERI}$`));
-  await expect(list.getByRole("link", { name: /Ma version publiée/ })).toBeVisible();
+  await expect(list.getByRole("link", { name: published })).toBeVisible();
   await expect
     .poll(async () => (await mine(lou.id)).data?.map((r) => [r.title, Boolean(r.published_at)]))
-    .toEqual([["Ma version publiée", true]]);
+    .toEqual([[published, true]]);
 
   // Published, it stays so: its editor only saves it.
-  await list.getByRole("link", { name: /Ma version publiée/ }).click();
+  await list.getByRole("link", { name: published }).click();
   await page.getByRole("link", { name: t.recipe.edit }).click();
   await expect(page.getByRole("button", { name: t.edit.save })).toBeVisible();
   await expect(page.getByRole("button", { name: t.edit.keep })).toHaveCount(0);
@@ -84,10 +89,11 @@ test("a recipe kept for me: nobody else sees it; published later, it changes in 
 test("deleting my recipe: asked first, then gone", async ({ browser, baseURL }) => {
   const lou = await owner(browser, baseURL!, [NYERI]);
   const { page } = lou;
-  await write(page, NYERI, "À jeter", t.edit.publish);
+  const title = titled("À jeter", lou);
+  await write(page, NYERI, title, t.edit.publish);
 
   const list = page.getByRole("region", { name: t.coffee.list });
-  await list.getByRole("link", { name: /À jeter/ }).click();
+  await list.getByRole("link", { name: title }).click();
   await page.getByRole("link", { name: t.recipe.edit }).click();
 
   // Asked first: cancelling leaves it.
@@ -100,7 +106,7 @@ test("deleting my recipe: asked first, then gone", async ({ browser, baseURL }) 
   await page.getByRole("button", { name: t.edit.delete }).click();
   await page.getByRole("button", { name: t.edit.deleteConfirm, exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/coffee/${NYERI}$`));
-  await expect(list.getByRole("link", { name: /À jeter/ })).toHaveCount(0);
+  await expect(list.getByRole("link", { name: title })).toHaveCount(0);
   await expect.poll(async () => (await mine(lou.id)).data).toEqual([]);
 });
 
