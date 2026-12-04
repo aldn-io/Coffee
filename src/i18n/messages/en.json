@@ -26,14 +26,15 @@
     "originNumber": "{country} · No. {num}",
     "roasterPlaceholder": "[Roaster]",
     "extra": "EXTRA",
-    "draft": "DRAFT",
+    "private": "PRIVATE",
     "by": "BY {author}",
     "ratio": "RATIO {ratio}",
     "grind": "GRIND",
     "dose": "DOSE",
     "yield": "YIELD",
     "time": "TIME",
-    "none": "—"
+    "none": "—",
+    "cancel": "Cancel"
   },
   "units": {
     "grams": "{value} g",
@@ -72,6 +73,7 @@
     "number": "RECIPE No. {num}",
     "play": "Play the recipe",
     "write": "Write my recipe",
+    "edit": "Edit my recipe",
     "ticket": "{dose} → {yield} g · {detail}",
     "milk": "milk"
   },
@@ -122,6 +124,7 @@
   "edit": {
     "cancel": "CANCEL",
     "heading": "NEW RECIPE",
+    "headingMine": "MY RECIPE",
     "titleLabel": "TITLE",
     "titlePlaceholder": "Untitled…",
     "for": "FOR {coffee}",
@@ -130,6 +133,12 @@
     "staff": "THE STEPS",
     "publish": "Publish for everyone",
     "publishing": "Publishing…",
+    "keep": "Keep it for me",
+    "keeping": "Saving…",
+    "save": "Save",
+    "delete": "Delete the recipe",
+    "deleteAsk": "Delete this recipe? Nobody will be able to brew it any more.",
+    "deleteConfirm": "Delete",
     "signed": "SIGNED {name}",
     "rows": {
       "grind": "Grind at setting {grind}",
@@ -293,7 +302,10 @@
       "rated": "TOP RATED",
       "mine": "MINE"
     },
-    "noneMine": "You have not written a recipe for this coffee yet."
+    "noneMine": "You have not written a recipe for this coffee yet.",
+    "remove": "Remove from my dial",
+    "removeAsk": "Remove {coffee} from your dial? Your published recipes stay; the ones you kept to yourself go with it.",
+    "removeConfirm": "Remove"
   },
   "signIn": {
     "hello": "Hello",
@@ -364,7 +376,10 @@
     "firstNameNotSaved": "The first name couldn’t be saved. Try again.",
     "recipeIncomplete": "The recipe is incomplete: check the settings and the steps.",
     "coffeeGone": "This coffee no longer exists.",
+    "coffeeNotRemoved": "The coffee couldn’t be removed. Try again.",
     "recipeNotPublished": "The recipe couldn’t be published. Try again.",
+    "recipeNotSaved": "The recipe couldn’t be saved. Try again.",
+    "recipeNotDeleted": "The recipe couldn’t be deleted. Try again.",
     "grindNotSaved": "The grind setting could not be saved. Try again.",
     "dialOrderNotSaved": "The order could not be saved. Try again.",
     "ratingNotSaved": "The rating could not be saved. Try again.",

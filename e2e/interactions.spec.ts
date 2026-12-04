@@ -317,4 +317,37 @@ test.describe("screen transitions", () => {
     expect(await seen).toContain(`::view-transition-group(coffee-${coffeeId("guji")})`);
     expect(errors).toEqual([]);
   });
+
+  // WebKit kept CSS animations on the side a name had the first time: from the second trip, the
+  // dial came back without rising. Screens and the dial move from script (lib/choreography.ts).
+  test("the dial sinks and rises again on every trip", async ({ page }) => {
+    await page.goto("/", { waitUntil: "networkidle" });
+    const moving = () =>
+      page.evaluate(
+        () =>
+          new Promise<string[]>((resolve) => {
+            const seen = new Set<string>();
+            const t0 = performance.now();
+            const tick = () => {
+              for (const a of document.getAnimations()) {
+                const pe = (a.effect as KeyframeEffect | null)?.pseudoElement;
+                if (pe && a.playState === "running" && !(a instanceof CSSAnimation)) seen.add(pe);
+              }
+              if (performance.now() - t0 < 1000) requestAnimationFrame(tick);
+              else resolve([...seen]);
+            };
+            tick();
+          }),
+      );
+    for (let trip = 1; trip <= 2; trip++) {
+      let seen = moving();
+      await page.getByRole("link", { name: t.dial.recipes }).click();
+      await expect(page).toHaveURL(new RegExp(`${GUJI_COFFEE}$`));
+      expect(await seen, `trip ${trip}, out`).toContain("::view-transition-old(dial)");
+      seen = moving();
+      await page.getByRole("link", { name: t.coffee.back }).click();
+      await expect(page).toHaveURL(/\/$/);
+      expect(await seen, `trip ${trip}, back`).toContain("::view-transition-new(dial)");
+    }
+  });
 });

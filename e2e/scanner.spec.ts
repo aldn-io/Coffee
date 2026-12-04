@@ -3,11 +3,31 @@ import { expectLabel, fakeCamera } from "./capture-helpers";
 import { KNOWN_BARCODE } from "./routes";
 import { fakes, fill, t } from "./text";
 
+/** What the scanner showed while it held a code: the banner, the paused picture, what it said. */
+interface Held {
+  shown: boolean;
+  paused: boolean;
+  said: string[];
+}
+
 /** The camera, with a fake one that films a barcode (capture-helpers.ts). */
 test("the camera fades in, then a read code is shown clearly before its label prints", async ({
   page,
 }) => {
   await fakeCamera(page);
+  // A code is held 900 ms: recorded as it happens, as a slow runner may look once it has passed.
+  await page.addInitScript((codeRead) => {
+    const held: Held = { shown: false, paused: false, said: [] };
+    (window as unknown as { held: Held }).held = held;
+    new MutationObserver(() => {
+      const said = document.querySelector("[role=status]")?.textContent;
+      if (said && !held.said.includes(said)) held.said.push(said);
+      if (document.body?.innerText.includes(codeRead)) {
+        held.shown = true;
+        if (document.querySelector("video")?.paused) held.paused = true;
+      }
+    }).observe(document, { subtree: true, childList: true, characterData: true });
+  }, t.addCoffee.codeRead);
   await page.goto("/add");
 
   // The picture appears once it has settled, filling the viewfinder edge to edge although the
@@ -22,11 +42,13 @@ test("the camera fades in, then a read code is shown clearly before its label pr
   expect(corners).toEqual([255, 255, 255, 255]);
 
   // Read: the picture holds still under the code, said aloud too.
-  await expect(page.getByText(t.addCoffee.codeRead)).toBeVisible();
-  await expect(page.locator("video")).toHaveJSProperty("paused", true);
-  await expect(page.getByRole("status")).toContainText(
-    fill(t.addCoffee.codeReadAloud, { code: KNOWN_BARCODE }),
-  );
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { held: Held }).held))
+    .toEqual({
+      shown: true,
+      paused: true,
+      said: [fill(t.addCoffee.codeReadAloud, { code: KNOWN_BARCODE })],
+    });
   await expectLabel(page, fakes.registry.region);
 
   // Then the picture goes on, and the same code still in view is not read again.

@@ -26,14 +26,15 @@
     "originNumber": "{country} · N° {num}",
     "roasterPlaceholder": "[Torréfacteur]",
     "extra": "EXTRA",
-    "draft": "BROUILLON",
+    "private": "PRIVÉE",
     "by": "PAR {author}",
     "ratio": "RATIO {ratio}",
     "grind": "MOUTURE",
     "dose": "DOSE",
     "yield": "SORTIE",
     "time": "TEMPS",
-    "none": "—"
+    "none": "—",
+    "cancel": "Annuler"
   },
   "units": {
     "grams": "{value} g",
@@ -72,6 +73,7 @@
     "number": "PARTITION N° {num}",
     "play": "Jouer la partition",
     "write": "Écrire ma partition",
+    "edit": "Modifier ma partition",
     "ticket": "{dose} → {yield} g · {detail}",
     "milk": "lait"
   },
@@ -122,6 +124,7 @@
   "edit": {
     "cancel": "ANNULER",
     "heading": "NOUVELLE PARTITION",
+    "headingMine": "MA PARTITION",
     "titleLabel": "TITRE",
     "titlePlaceholder": "Sans titre…",
     "for": "POUR {coffee}",
@@ -130,6 +133,12 @@
     "staff": "LA PORTÉE",
     "publish": "Publier pour tout le monde",
     "publishing": "Publication…",
+    "keep": "Garder pour moi",
+    "keeping": "Enregistrement…",
+    "save": "Enregistrer",
+    "delete": "Supprimer la partition",
+    "deleteAsk": "Supprimer cette partition ? Plus personne ne pourra la jouer.",
+    "deleteConfirm": "Supprimer",
     "signed": "SIGNÉE {name}",
     "rows": {
       "grind": "Moudre à la mouture {grind}",
@@ -293,7 +302,10 @@
       "rated": "NOTÉES",
       "mine": "MIENNES"
     },
-    "noneMine": "Tu n’as pas encore écrit de partition pour ce café."
+    "noneMine": "Tu n’as pas encore écrit de partition pour ce café.",
+    "remove": "Retirer de mon cadran",
+    "removeAsk": "Retirer {coffee} de ton cadran ? Tes partitions publiées restent ; celles que tu as gardées pour toi partent avec.",
+    "removeConfirm": "Retirer"
   },
   "signIn": {
     "hello": "Bonjour",
@@ -364,7 +376,10 @@
     "firstNameNotSaved": "Le prénom n’a pas pu être enregistré. Réessaie.",
     "recipeIncomplete": "La partition est incomplète : vérifie les réglages et les étapes.",
     "coffeeGone": "Ce café n’existe plus.",
+    "coffeeNotRemoved": "Le café n’a pas pu être retiré. Réessaie.",
     "recipeNotPublished": "La partition n’a pas pu être publiée. Réessaie.",
+    "recipeNotSaved": "La partition n’a pas pu être enregistrée. Réessaie.",
+    "recipeNotDeleted": "La partition n’a pas pu être supprimée. Réessaie.",
     "grindNotSaved": "La mouture n’a pas pu être enregistrée. Réessaie.",
     "dialOrderNotSaved": "Le classement n’a pas pu être enregistré. Réessaie.",
     "ratingNotSaved": "La note n’a pas pu être enregistrée. Réessaie.",

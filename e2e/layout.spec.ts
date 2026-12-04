@@ -71,6 +71,27 @@ for (const size of sizes) {
       expect(hint.bottom).toBeLessThanOrEqual(size.height);
     });
 
+    test("The dial screen: a long name does not move the roaster or « Les partitions »", async ({
+      page,
+    }) => {
+      await page.goto("/");
+      await page.locator("h1").first().waitFor(); // streamed in behind <Suspense>
+      await page.evaluate(() => document.fonts.ready);
+      const name = page.locator("h1").first();
+      const below = async () => {
+        const roaster = await name.evaluate(
+          (h1) => h1.nextElementSibling!.getBoundingClientRect().top,
+        );
+        const link = await box(page, `a:has-text("${t.dial.recipes}")`);
+        return [Math.round(roaster), Math.round(link.top)];
+      };
+      const short = await below();
+      // A long name is set smaller (lib/fit.ts): the smallest size it can take.
+      await name.evaluate((h1) => h1.style.setProperty("--fit", "40px"));
+      expect(await name.evaluate((h1) => getComputedStyle(h1).fontSize)).toBe("40px");
+      expect(await below()).toEqual(short);
+    });
+
     test("from the dial to a coffee's recipes, the top row and the coffee stay where they are", async ({
       page,
     }) => {
@@ -142,9 +163,11 @@ test("the page past a fixed screen takes the colour of its bottom edge", async (
       const ink = getComputedStyle(probe).color;
       probe.remove();
       const root = document.documentElement;
+      const isInk = (el: Element) => getComputedStyle(el).backgroundColor === ink;
       return {
         still: root.dataset.still ?? null,
-        ink: getComputedStyle(root).backgroundColor === ink,
+        // Safari 26 paints the area under its toolbar with the body's colour.
+        ink: isInk(root) && isInk(document.body),
       };
     });
 

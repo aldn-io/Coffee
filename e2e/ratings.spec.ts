@@ -81,6 +81,9 @@ test.describe("as someone new", () => {
     await expect(mine.getByRole("radio", { name: plural(t.rating.mark, 4) })).toBeChecked();
 
     // « Terminer » goes straight back to the coffee's recipes; the brew is saved meanwhile.
+    const saved = page.waitForResponse(
+      (r) => r.request().method() === "POST" && "next-action" in r.request().headers(),
+    );
     await page.getByRole("button", { name: t.play.finish }).click();
     await expect(page).toHaveURL(new RegExp(`/coffee/${coffeeId("cerrado")}$`));
     const { id } = await inès!;
@@ -97,7 +100,10 @@ test.describe("as someone new", () => {
         ratings: [{ recipe_id: recipeId("cerrado-1"), stars: 4 }],
       });
 
-    await page.goto(recipe);
+    // Its answer refreshes the list, which WebKit counts as a navigation: one that would cut
+    // short a page.goto started meanwhile.
+    await saved;
+    await expect(() => page.goto(recipe)).toPass();
     await expect(mine.getByRole("radio", { name: plural(t.rating.mark, 4) })).toBeChecked();
   });
 });

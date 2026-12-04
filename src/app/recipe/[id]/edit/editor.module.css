@@ -292,3 +292,11 @@ input.time {
   color: var(--danger-text);
   text-align: center;
 }
+
+.keep {
+  margin-top: 10px;
+}
+
+.delete {
+  padding: 0 var(--gutter) calc(24px + var(--safe-bottom));
+}

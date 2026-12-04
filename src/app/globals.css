@@ -20,9 +20,15 @@ html[data-still] body {
 }
 
 /* Its bottom edge is ink (the dial): so is the page past that edge, which a browser's floating
- * toolbar shows (iOS Safari). The body keeps the paper. */
+ * toolbar shows (iOS Safari). On a phone the body too: Safari 26 paints under its toolbar with
+ * the body's colour. */
 html[data-still="ink"] {
   background: var(--ink);
+}
+@media (max-width: 430px) {
+  html[data-still="ink"] body {
+    background: var(--ink);
+  }
 }
 
 body {

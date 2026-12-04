@@ -55,7 +55,7 @@ user_coffees    user_id, coffee_id, num (N° in the user's collection), short_co
                 grind (my setting for it, since 2026-12-01), added_at
 recipes         id, coffee_id, author_id, title, machine_label, grinder_label,   -- labels snapshotted, shared
                 grinder_scale jsonb, grind, dose_g, yield_g, time_s, preinfusion_s,
-                published_at, created_at
+                published_at (null: kept for the author), created_at
 recipe_steps    id, recipe_id, position, kind ('step'|'extra'|'note'),
                 at_s (nullable), time_label, label, note, extra_object ('chocolate'|null),
                 cup_override jsonb (nullable)
@@ -100,6 +100,7 @@ Same physical language as the screens: objects carry over from one screen to the
 - iOS swipe-back already animates: skip ours when `PopStateEvent.hasUAVisualTransition` is true (no double animation).
 - Slides: the new screen fades in from the first frame over the old one, which stays opaque until covered, so the paper never shows between them. Morphs are layered above the screens (`z-index`). Without a direction (content streamed in after the navigation), a screen rises 16 px into place (`reveal`); never on page load, where React would hold the first paint and the screen would ignore taps until the rise is over (the server renders no enter).
 - A Server Action that redirects gets its direction from `lib/directed.ts` (types added before the action is sent; Next's replay of the redirect is dropped), so publish, « Poser », the sign-in code and the welcome name slide like links. Back links and links into forms are prefetched in full, so the slide lands on content, not on a blank fallback.
+- Screens that only enter or only leave (slides, `reveal`, `cover`, the dial sinking) are moved from script, not CSS (2026-12-04, `lib/choreography.ts`, run from `<ViewTransition onEnter / onExit>`): Safari 26 attaches CSS animations on an enter-only or exit-only view-transition pseudo-element to the wrong side from the second transition on, so screens swapped at once and the dial never sank. Paired names (morphs, held blocks) keep their CSS. `e2e/interactions.spec.ts` checks the dial's animations run on every trip.
 - `prefers-reduced-motion`: every transition becomes a 150 ms cross-fade.
 - No support → instant navigation, nothing breaks.
 
@@ -298,6 +299,13 @@ Open:
 - **No recipe sheet:** the sheet only repeated the coffee's name and a curve before « Jouer la partition ». A recipe, from a coffee's recipes or « Mes partitions », opens guided mode at `/recipe/[id]` (`/recipe/[id]/play` redirects there).
 - **Guided mode's header** gains the pencil (→ `/recipe/[id]/edit`) next to the step count; ✕ and « Terminer » go back to the coffee's recipes, and so does publishing a recipe (the new one comes first).
 - **Gone with the sheet:** the extraction curve, the « Autres partitions » tickets, and rating outside a brew.
+
+### What I own ✅ (2026-12-04, user request)
+- **Kept for me:** the editor offers « Publier pour tout le monde » and « Garder pour moi ». A recipe kept for me has no `published_at`: only I see it, tagged « PRIVÉE » among mine. Published, it stays published.
+- **Mine, changed in place:** the pencil on my own recipe reads « Modifier ma partition » and opens it as written (« MA PARTITION »); saving replaces it (`publish_recipe(…, p_publish, p_recipe_id)`), so its ratings and brews stay. Someone else's recipe still opens a new one of mine, starting from its settings.
+- **Deleting my recipe:** « Supprimer la partition » under the editor, asked first, then back to the coffee's recipes.
+- **Removing a coffee from my dial:** « Retirer de mon cadran » at the bottom of its recipes page, asked first (`remove_coffee()`): it leaves my dial with the recipes I kept for me; my published ones stay for everyone. The coffee itself is shared and stays. Migration `20261204160000_keep_and_remove.sql` (the old app keeps working against it: the new parameters have defaults).
+- **On iPhone:** the coffee's name sits on a line of fixed height, bottom-aligned, so the roaster and « Les partitions » no longer move with the name's length; under Safari 26's floating toolbar the page shows the body's colour, so the body is ink while the dial is the still screen (phone widths only).
 
 ### P6 — Deploy
 - **Kubernetes (2026-12-01):** Supabase runs in the cluster too, with Helm: the supabase-community operator once, and one `supabase-project` release per app with its own Postgres (this app's: `cafeotheque`), e-mails sent through an SMTP server (`npm run k8s:smtp`, `npm run k8s:supabase`). Once main is green, GitHub builds the arm64 image and pushes it to GHCR; next to the cluster, `npm run k8s:follow` pulls each new build and rolls it out (`npm run k8s:deploy`, with an account limited to the app's namespace); `npm run k8s:db` applies the migrations (`deploy/README.md`). Supabase settings are read at run time (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, no longer `NEXT_PUBLIC_`), so one image runs against any Supabase.

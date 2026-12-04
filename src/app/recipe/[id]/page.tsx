@@ -33,6 +33,7 @@ async function Recipe({ params }: { params: PageProps<"/recipe/[id]">["params"] 
         num: formatNum(r.num),
       })}
       steps={r.steps}
+      mine={mine}
       rating={published && !mine ? { initial: myRating } : undefined}
     />
   );

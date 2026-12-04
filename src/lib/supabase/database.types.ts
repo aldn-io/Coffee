@@ -464,6 +464,8 @@ export type Database = {
           p_grinder_scale: Json;
           p_machine: string;
           p_preinfusion_s: number;
+          p_publish?: boolean;
+          p_recipe_id?: string;
           p_steps: Json;
           p_time_s: number;
           p_title: string;
@@ -492,6 +494,7 @@ export type Database = {
         };
         Returns: string;
       };
+      remove_coffee: { Args: { p_coffee_id: string }; Returns: undefined };
       take_capture_call: { Args: { p_kind: string }; Returns: boolean };
     };
     Enums: {

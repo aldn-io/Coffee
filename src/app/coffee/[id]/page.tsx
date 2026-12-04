@@ -13,6 +13,7 @@ import { fitVar } from "@/lib/fit";
 import { formatGrind, formatNum } from "@/lib/format";
 import { FORWARD, shared } from "@/lib/transitions";
 import { RecipeBoard } from "./RecipeBoard";
+import { RemoveCoffee } from "./RemoveCoffee";
 import styles from "./coffee.module.css";
 
 export const metadata: Metadata = { title: t.titles.coffee };
@@ -82,6 +83,12 @@ async function CoffeeRecipes({ params }: { params: PageProps<"/coffee/[id]">["pa
         <p className={styles.empty}>{t.coffee.empty}</p>
       ) : (
         <RecipeBoard region={coffee.region} recipes={recipes} />
+      )}
+
+      {entry && (
+        <div className={styles.remove}>
+          <RemoveCoffee coffeeId={coffee.id} region={coffee.region} />
+        </div>
       )}
 
       <div className={styles.actions}>

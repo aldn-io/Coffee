@@ -205,6 +205,8 @@ export interface RecipeDetail {
   published: boolean;
   /** My rating of it, 1 to 5, if I gave one. */
   myRating: number | null;
+  /** Its steps as stored, in order (the editor reopens mine as written). */
+  stored: StoredStep[];
 }
 
 /** A recipe with its steps and its coffee, and how I stand to it (mine, my rating). */
@@ -242,6 +244,7 @@ export async function getRecipe(id: string): Promise<RecipeDetail | null> {
     mine: data.author_id === userId,
     published: Boolean(data.published_at),
     myRating: rating.data?.stars ?? null,
+    stored: [...data.steps].sort((a, b) => a.position - b.position).map(toStoredStep),
   };
 }
 

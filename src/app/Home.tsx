@@ -13,6 +13,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Screen } from "@/components/Screen";
 import { t } from "@/i18n";
 import { ADD_COFFEE, DIAL, haptic, SurfaceContext, type Direction, type Surface } from "@/lib/lift";
+import { DIAL_NAME } from "@/lib/transitions";
 import { AddCoffee } from "./add/AddCoffee";
 import { DialScreen, type DialScreenProps } from "./DialScreen";
 import styles from "./Home.module.css";
@@ -206,7 +207,7 @@ export function Home({
 
   return (
     <SurfaceContext value={surface}>
-      <Screen fit="fixed" ground="ink" className={styles.home}>
+      <Screen fit="fixed" ground="ink" className={styles.home} sinks={DIAL_NAME}>
         <div ref={stackRef} className={styles.stack} data-at={view}>
           <div
             className={`${styles.view} ${styles.dialView}`}

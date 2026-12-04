@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { newAccount, signInPath } from "./accounts";
 import { expectLabel, typeBarcode, uploadPhoto } from "./capture-helpers";
-import { GUJI, GUJI_COFFEE, GUJI_WRITE, SIGNED_OUT } from "./routes";
+import { GUJI, GUJI_COFFEE, GUJI_WRITE, MY_GUJI_EDIT, SIGNED_OUT } from "./routes";
 import { fakes, t } from "./text";
 
 const routes = [
@@ -12,6 +12,7 @@ const routes = [
   `${GUJI_COFFEE}/write`,
   GUJI,
   GUJI_WRITE,
+  MY_GUJI_EDIT,
   "/add",
   "/profile",
   "/profile/add",
@@ -52,6 +53,20 @@ test.describe("no axe violations", () => {
 });
 
 test.describe("no axe violations once something happened", () => {
+  test("My recipe: asked before deleting it", async ({ page }) => {
+    await page.goto(MY_GUJI_EDIT);
+    await page.getByRole("button", { name: t.edit.delete }).click();
+    await page.getByRole("button", { name: t.edit.deleteConfirm, exact: true }).waitFor();
+    await expectNoViolations(page);
+  });
+
+  test("A coffee's recipes: asked before taking it off my dial", async ({ page }) => {
+    await page.goto(GUJI_COFFEE);
+    await page.getByRole("button", { name: t.coffee.remove }).click();
+    await page.getByRole("button", { name: t.coffee.removeConfirm, exact: true }).waitFor();
+    await expectNoViolations(page);
+  });
+
   test("Add coffee: a coffee found in the registry", async ({ page }) => {
     await typeBarcode(page);
     await expectLabel(page, fakes.registry.region);

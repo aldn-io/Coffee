@@ -1,7 +1,9 @@
 /*
  * Screen transitions — base rules shared by every route.
  * Choreography per link lives in PLAN.md §4b; names and types in src/lib/transitions.ts.
- * Built on React <ViewTransition> + the browser View Transitions API.
+ * Built on React <ViewTransition> + the browser View Transitions API. Screens leaving and
+ * arriving (and the dial) move from script, lib/choreography.ts; here, the shared blocks and
+ * the layering.
  */
 
 /* Clicks during a transition reach the live page instead of the overlay. */
@@ -36,79 +38,25 @@
   animation-timing-function: var(--ease);
 }
 
-/* The dial screen's dial sinks when leaving the home screen and rises back on return. */
-::view-transition-old(dial) {
-  animation: var(--dur-move) var(--ease) both vt-sink;
-}
+/* Screens and the dial move from script (lib/choreography.ts): no CSS animation of their own,
+ * not even the browser's default cross-fade. Forward and back slide; without a direction
+ * (`reveal`) a screen rises into place; the dial sinks and rises. */
+::view-transition-old(.nav-forward),
+::view-transition-new(.nav-forward),
+::view-transition-old(.nav-back),
+::view-transition-new(.nav-back),
+::view-transition-new(.reveal),
+::view-transition-old(.cover),
+::view-transition-new(.cover),
+::view-transition-old(dial),
 ::view-transition-new(dial) {
-  animation: var(--dur-move) var(--ease) both vt-sink reverse;
-}
-@keyframes vt-sink {
-  to {
-    translate: 0 160px;
-    opacity: 0;
-  }
-}
-
-/* Directional slides: forward goes deeper, back returns. The new screen (layered above the old
- * one) fades in from the first frame while the old one stays opaque underneath, so the paper
- * never shows between the two; the old one fades only once covered (a short new screen). */
-::view-transition-old(.nav-forward) {
-  --slide-offset: -60px;
-  animation:
-    var(--dur-exit) linear var(--dur-enter) both vt-fade reverse,
-    var(--dur-move) var(--ease) both vt-slide reverse;
-}
-::view-transition-new(.nav-forward) {
-  --slide-offset: 60px;
-  animation:
-    var(--dur-enter) ease-out both vt-fade,
-    var(--dur-move) var(--ease) both vt-slide;
-}
-::view-transition-old(.nav-back) {
-  --slide-offset: 60px;
-  animation:
-    var(--dur-exit) linear var(--dur-enter) both vt-fade reverse,
-    var(--dur-move) var(--ease) both vt-slide reverse;
-}
-::view-transition-new(.nav-back) {
-  --slide-offset: -60px;
-  animation:
-    var(--dur-enter) ease-out both vt-fade,
-    var(--dur-move) var(--ease) both vt-slide;
-}
-
-/* A screen that arrives without a direction (its content streamed in after the navigation, or a
- * navigation started by the server): it rises into place over what was there. */
-::view-transition-new(.reveal) {
-  --slide-offset: 0 16px;
-  animation:
-    var(--dur-enter) ease-out both vt-fade,
-    var(--dur-move) var(--ease) both vt-slide;
+  animation: none;
 }
 
 /* An ink screen (the equipment card) comes up over the page and goes back down, above it either
  * way; the page underneath holds still (type `cover`, on the links in and out). */
 ::view-transition-group(.cover) {
   z-index: 1;
-}
-::view-transition-new(.cover) {
-  animation: var(--dur-move) var(--ease) both vt-cover;
-}
-::view-transition-old(.cover) {
-  animation: var(--dur-move) var(--ease) both vt-cover reverse;
-}
-:root:active-view-transition-type(cover)::view-transition-old(.nav-forward),
-:root:active-view-transition-type(cover)::view-transition-new(.nav-back) {
-  animation: none;
-}
-@keyframes vt-cover {
-  from {
-    translate: 0 100%;
-  }
-  to {
-    translate: 0;
-  }
 }
 
 @keyframes vt-fade {
@@ -120,15 +68,6 @@
   }
 }
 
-@keyframes vt-slide {
-  from {
-    translate: var(--slide-offset);
-  }
-  to {
-    translate: 0;
-  }
-}
-
 /* A browser gesture (iOS swipe-back) already animated the page: show the result directly. */
 :root[data-ua-transition]::view-transition-group(*),
 :root[data-ua-transition]::view-transition-old(*),
@@ -136,16 +75,24 @@
   animation: none !important;
 }
 
-/* Reduced motion: no movement, a short cross-fade only. */
+/* Reduced motion: no movement, a short cross-fade only (screens: lib/choreography.ts). */
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*) {
     animation-duration: 0s !important;
   }
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
+  ::view-transition-image-pair(*) {
+    animation: none !important;
+  }
+  ::view-transition-old(root),
+  ::view-transition-old(.morph),
+  ::view-transition-new(.morph),
+  ::view-transition-old(.hold),
+  ::view-transition-new(.hold) {
     animation: var(--dur-reduced) ease both vt-fade !important;
   }
-  ::view-transition-old(*) {
+  ::view-transition-old(root),
+  ::view-transition-old(.morph),
+  ::view-transition-old(.hold) {
     animation-direction: reverse !important;
   }
 }

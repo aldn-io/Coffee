@@ -47,8 +47,9 @@ const screens: {
   {
     route: GUJI_WRITE,
     ref: "Ecrire",
-    budget: 0.045,
-    why: "placeholder uses --muted for contrast",
+    // Measured 12.4 % (2026-12-04), all of it in the buttons' band.
+    budget: 0.15,
+    why: "placeholder uses --muted for contrast; « Garder pour moi » under « Publier pour tout le monde », which moves up a button's height (2026-12-04)",
   },
   {
     route: "/add",
