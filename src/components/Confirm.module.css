@@ -1,0 +1,59 @@
+.ask {
+  min-height: var(--touch);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.box {
+  padding: 14px 16px;
+  border: var(--stroke) solid var(--rule);
+  border-radius: var(--r-card);
+}
+
+.question {
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.error {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--danger-text);
+}
+
+.row {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: var(--gap-l);
+}
+
+.confirm {
+  height: var(--touch);
+  padding: 0 20px;
+  border: var(--stroke) solid currentColor;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--danger-text);
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.confirm:disabled {
+  opacity: 0.5;
+}
+
+.cancel {
+  min-height: var(--touch);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 15px;
+}

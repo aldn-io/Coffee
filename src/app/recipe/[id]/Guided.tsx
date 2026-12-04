@@ -44,6 +44,7 @@ export function Guided({
   coffeeId,
   heading,
   steps,
+  mine,
   rating,
 }: {
   recipeId: string;
@@ -51,6 +52,7 @@ export function Guided({
   coffeeId: string;
   heading: string;
   steps: RecipeStep[];
+  mine: boolean;
   /** Someone else's published recipe: rated at the end (my earlier rating, if any). */
   rating?: { initial: number | null };
 }) {
@@ -164,13 +166,13 @@ export function Guided({
               {fill(t.play.positionSpoken, { current: current + 1, total: steps.length })}
             </span>
           </p>
-          {/* Writing my own recipe, starting from this one. */}
+          {/* Mine: changing it. Someone else's: writing my own, starting from it. */}
           <Link
             href={`/recipe/${recipeId}/edit`}
             transitionTypes={FORWARD}
             prefetch
             onClick={() => setLeaving(true)}
-            aria-label={t.recipe.write}
+            aria-label={mine ? t.recipe.edit : t.recipe.write}
             className={styles.icon}
           >
             <PencilIcon />

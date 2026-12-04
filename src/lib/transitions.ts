@@ -1,6 +1,7 @@
 /**
  * Screen transitions: one place for transition types and shared-element names.
- * Choreography per link: PLAN.md §4b. CSS: src/styles/transitions.css.
+ * Choreography per link: PLAN.md §4b. Screens leaving and arriving: lib/choreography.ts; shared
+ * blocks and layering: src/styles/transitions.css.
  *
  * Usage:
  *   <Link href="/profile" transitionTypes={FORWARD}>…</Link>
@@ -42,10 +43,9 @@ export const pageCover = {
   exit: { [NAV.forward]: NAV.cover, [NAV.back]: NAV.cover, default: "none" },
 };
 
-/**
- * Shared-element names. A name must be unique on a page, so per-item names carry the id.
- * The dial (`dial`) is named in CSS instead.
- */
+export const DIAL_NAME = "dial";
+
+/** Shared-element names. A name must be unique on a page, so per-item names carry the id. */
 export const shared = {
   /** Country, name and roaster: held in place from the dial to the coffee's recipes page. */
   coffee: (coffeeId: string) => `coffee-${coffeeId}`,

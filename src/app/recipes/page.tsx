@@ -63,7 +63,7 @@ async function MyRecipes() {
                 <span className={`${styles.name} t-display`}>{recipeName(r, coffee.region)}</span>
                 <span className={styles.meta}>
                   {ticketMeta(r)}
-                  {!published && <Tag>{t.common.draft}</Tag>}
+                  {!published && <Tag>{t.common.private}</Tag>}
                 </span>
               </Link>
             </li>

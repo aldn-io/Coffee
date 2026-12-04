@@ -5,11 +5,15 @@ import { Suspense } from "react";
 import { Screen } from "@/components/Screen";
 import { getEquipment, getProfile, getRecipe } from "@/data/repo";
 import { requireProfile } from "@/lib/auth";
+import { staffFromSteps } from "@/lib/staff";
 import { Editor } from "./Editor";
 
 export const metadata: Metadata = { title: t.titles.edit };
 
-/** Write my recipe: a new recipe for this coffee, starting from the one being read. */
+/**
+ * Someone else's recipe: write my own for this coffee, starting from it. Mine: change it, as it
+ * was written (or delete it).
+ */
 export default function WritePage({ params }: PageProps<"/recipe/[id]/edit">) {
   return (
     <Suspense fallback={<Screen />}>
@@ -26,7 +30,7 @@ async function Write({ params }: { params: PageProps<"/recipe/[id]/edit">["param
     getProfile(),
   ]);
   if (!data) notFound();
-  const { recipe: r, coffee } = data;
+  const { recipe: r, coffee, mine, published, stored } = data;
   const machine = equipment.find((e) => e.type === "machine");
   const grinder = equipment.find((e) => e.type === "grinder");
   const gear = [machine?.model, grinder?.model]
@@ -42,6 +46,11 @@ async function Write({ params }: { params: PageProps<"/recipe/[id]/edit">["param
       gear={gear}
       signature={profile.firstName.toLocaleUpperCase(LANGUAGE_TAG)}
       initial={{ grind: r.grind, dose: r.doseG, out: r.yieldG, time: r.timeS }}
+      mine={
+        mine
+          ? { id: r.id, published, title: r.title ?? "", staff: staffFromSteps(stored) }
+          : undefined
+      }
     />
   );
 }

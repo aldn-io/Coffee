@@ -21,10 +21,14 @@
   padding: 0 var(--gutter);
 }
 
-/* --fit (inline) shrinks long names; --title-max shrinks with the screen's height. */
+/* --fit (inline) shrinks long names; --title-max shrinks with the screen's height. A fixed
+ * height, name at the bottom: the lines under it hold still whatever its length. */
 .region {
   --title-max: 104px;
   margin-top: 4px;
+  height: calc(var(--title-max) * 0.9);
+  display: flex;
+  align-items: flex-end;
   font-size: clamp(40px, var(--fit, 104px), var(--title-max));
   white-space: nowrap;
   line-height: 0.9;

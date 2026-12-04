@@ -10,6 +10,8 @@ export interface PublishState {
   error?: ErrorKey;
 }
 
+export type Share = "everyone" | "me";
+
 const KINDS = new Set(["grind", "shot", "stop", "step"]);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -51,9 +53,11 @@ function parseSteps(raw: unknown): StepInput[] | null {
   return out;
 }
 
-/** "Publish for everyone": a new recipe for `coffee`, signed by the user. */
+/** A new recipe for `coffee`, or (`recipe`) one of mine changed in place; publish_recipe checks. */
 export async function publishRecipe(_prev: PublishState, form: FormData): Promise<PublishState> {
   const coffeeId = String(form.get("coffee") ?? "");
+  const recipeId = form.get("recipe") === null ? null : String(form.get("recipe"));
+  const publish = form.get("share") !== "me";
   const title = String(form.get("title") ?? "")
     .trim()
     .slice(0, 60);
@@ -65,7 +69,7 @@ export async function publishRecipe(_prev: PublishState, form: FormData): Promis
   } catch {
     // malformed JSON: handled below
   }
-  if (!UUID.test(coffeeId) || !params || !steps) {
+  if (!UUID.test(coffeeId) || (recipeId !== null && !UUID.test(recipeId)) || !params || !steps) {
     return { error: "recipeIncomplete" };
   }
 
@@ -100,10 +104,44 @@ export async function publishRecipe(_prev: PublishState, form: FormData): Promis
     p_time_s: params.time,
     p_preinfusion_s: 0,
     p_steps: steps as unknown as never,
+    p_publish: publish,
+    p_recipe_id: recipeId ?? undefined,
   });
-  if (error || !id) return { error: "recipeNotPublished" };
+  if (error || !id) {
+    if (error) console.error("[recipe] not saved:", error.message);
+    return { error: publish ? "recipeNotPublished" : "recipeNotSaved" };
+  }
 
   invalidate(TAGS.recipes);
-  // Back to the coffee's recipes, where the new one comes first.
+  // Back to the coffee's recipes, where it is listed.
+  redirect(`/coffee/${coffeeId}`);
+}
+
+export interface DeleteState {
+  error?: ErrorKey;
+}
+
+/** RLS: only mine. */
+export async function deleteRecipe(_prev: DeleteState, form: FormData): Promise<DeleteState> {
+  const recipeId = String(form.get("recipe") ?? "");
+  const coffeeId = String(form.get("coffee") ?? "");
+  if (!UUID.test(recipeId) || !UUID.test(coffeeId)) return { error: "recipeNotDeleted" };
+
+  const supabase = await createClient();
+  const { data: claims } = await supabase.auth.getClaims();
+  if (!claims?.claims?.sub) redirect("/sign-in");
+
+  const { data: rows, error } = await supabase
+    .from("recipes")
+    .delete()
+    .eq("id", recipeId)
+    .select("id");
+  if (error || !rows?.length) {
+    if (error) console.error("[recipe] not deleted:", error.message);
+    return { error: "recipeNotDeleted" };
+  }
+
+  // A dial that had chosen it falls back (user_coffees.default_recipe_id is set null).
+  invalidate(TAGS.recipes, TAGS.collection);
   redirect(`/coffee/${coffeeId}`);
 }

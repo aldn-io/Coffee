@@ -34,7 +34,7 @@ import { formatGrind, formatNum } from "@/lib/format";
 import { fill, LANGUAGE_TAG, t } from "@/i18n";
 import { fitVar } from "@/lib/fit";
 import { ADD_COFFEE, haptic, useSurfaceDrag, type Turn } from "@/lib/lift";
-import { FORWARD, shared } from "@/lib/transitions";
+import { DIAL_NAME, FORWARD, shared } from "@/lib/transitions";
 import { setDialOrder, setGrind } from "./actions";
 import styles from "./DialScreen.module.css";
 
@@ -87,7 +87,7 @@ function EmptyDial({ initial }: { initial: string }) {
         </h1>
         <p className={styles.roaster}>{t.dial.emptyHint}</p>
       </section>
-      <div className={styles.dialZone} style={{ viewTransitionName: "dial" }} {...zone}>
+      <div className={styles.dialZone} style={{ viewTransitionName: DIAL_NAME }} {...zone}>
         <div className={styles.dial} data-dragging={false} aria-hidden="true" />
         <LiftHint latched={latched} onClick={go} />
       </div>
@@ -143,12 +143,14 @@ function DialWithCoffees({ items, scale, order: savedOrder, initialId, initial }
   // One stop per coffee, from A to Z, by name or by roaster (lib/dial.ts).
   const [order, setOrder] = useState(savedOrder);
   const ordered = dialOrder(items, order);
-  const [index, setIndex] = useState(() =>
+  const [at, setIndex] = useState(() =>
     Math.max(
       0,
       ordered.findIndex((c) => c.id === initialId),
     ),
   );
+  // A coffee taken off the dial elsewhere (its recipes page): the next one comes under the pointer.
+  const index = Math.min(at, ordered.length - 1);
   /** The order was switched here: the disc is redrawn, its coffees fade in around the pointer. */
   const [reordered, setReordered] = useState(false);
   const [orderFailed, setOrderFailed] = useState(false);
@@ -283,7 +285,7 @@ function DialWithCoffees({ items, scale, order: savedOrder, initialId, initial }
       <div
         className={styles.dialZone}
         // Named inline: CSS Modules would hash the ident. Moves on exit (transitions.css).
-        style={{ viewTransitionName: "dial" }}
+        style={{ viewTransitionName: DIAL_NAME }}
         role="group"
         aria-label={t.dial.group}
         onKeyDown={onKeyDown}

@@ -61,7 +61,7 @@ export function RecipeBoard({ region, recipes }: { region: string; recipes: List
                 <span className={`${styles.name} t-display`}>{recipeName(r, region)}</span>
                 <span className={styles.meta}>
                   {[ticketMeta(r), `${t.common.grind} ${formatGrind(r.grind)}`].join(" · ")}
-                  {!published && <Tag>{t.common.draft}</Tag>}
+                  {!published && <Tag>{t.common.private}</Tag>}
                 </span>
                 <RatingLine stats={stats} />
               </Link>

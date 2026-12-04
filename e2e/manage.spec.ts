@@ -1,0 +1,133 @@
+import { expect, test, type Browser, type Page } from "@playwright/test";
+import { coffeeId } from "../scripts/seed-ids";
+import { admin, newAccount, sessionFor } from "./accounts";
+import { AS_CAMILLE } from "./routes";
+import { fill, t } from "./text";
+
+/** Each test runs as a new account, so the seed users' data stays as the other tests expect. */
+
+const NYERI = coffeeId("nyeri");
+const CERRADO = coffeeId("cerrado");
+
+async function owner(browser: Browser, baseURL: string, coffees: string[]) {
+  const account = await newAccount("owner", "Lou");
+  const db = admin();
+  for (const [i, id] of coffees.entries()) {
+    const { error } = await db
+      .from("user_coffees")
+      .insert({ user_id: account.id, coffee_id: id, num: i + 1, short_code: "LO", grind: 14 });
+    if (error) throw error;
+  }
+  const context = await browser.newContext({
+    storageState: await sessionFor(browser, baseURL, account.email),
+  });
+  return { ...account, page: await context.newPage() };
+}
+
+const mine = (authorId: string) =>
+  admin().from("recipes").select("title, published_at").eq("author_id", authorId);
+
+/** Writes a recipe for a coffee from its recipes page; `share` is the button pressed. */
+async function write(page: Page, coffee: string, title: string, share: string) {
+  await page.goto(`/coffee/${coffee}/write`);
+  await page.getByLabel(t.edit.titleLabel).fill(title);
+  await page.getByRole("button", { name: share }).click();
+  await expect(page).toHaveURL(new RegExp(`/coffee/${coffee}$`));
+}
+
+test("a recipe kept for me: nobody else sees it; published later, it changes in place", async ({
+  browser,
+  baseURL,
+}) => {
+  const lou = await owner(browser, baseURL!, [NYERI]);
+  const { page } = lou;
+  await write(page, NYERI, "Ma version", t.edit.keep);
+
+  // Among mine, tagged private; nowhere in the recent ones, which are everyone's.
+  const list = page.getByRole("region", { name: t.coffee.list });
+  await expect(list.getByText("Ma version")).toHaveCount(0);
+  await list.getByRole("button", { name: t.coffee.orders.mine }).click();
+  const row = list.getByRole("link", { name: /Ma version/ });
+  await expect(row).toContainText(t.common.private);
+  await expect
+    .poll(async () => (await mine(lou.id)).data)
+    .toEqual([{ title: "Ma version", published_at: null }]);
+
+  // Camille does not see it.
+  const camille = await browser.newContext(AS_CAMILLE);
+  const other = await camille.newPage();
+  await other.goto(`/coffee/${NYERI}`);
+  await expect(other.getByRole("region", { name: t.coffee.list })).toBeVisible();
+  await expect(other.getByText("Ma version")).toHaveCount(0);
+  await camille.close();
+
+  // Mine opens in the editor as I wrote it, and is published from there: still one recipe.
+  await row.click();
+  await page.getByRole("link", { name: t.recipe.edit }).click();
+  await expect(page.getByRole("heading", { name: t.edit.headingMine })).toBeVisible();
+  await expect(page.getByLabel(t.edit.titleLabel)).toHaveValue("Ma version");
+  await page.getByLabel(t.edit.titleLabel).fill("Ma version publiée");
+  await page.getByRole("button", { name: t.edit.publish }).click();
+  await expect(page).toHaveURL(new RegExp(`/coffee/${NYERI}$`));
+  await expect(list.getByRole("link", { name: /Ma version publiée/ })).toBeVisible();
+  await expect
+    .poll(async () => (await mine(lou.id)).data?.map((r) => [r.title, Boolean(r.published_at)]))
+    .toEqual([["Ma version publiée", true]]);
+
+  // Published, it stays so: its editor only saves it.
+  await list.getByRole("link", { name: /Ma version publiée/ }).click();
+  await page.getByRole("link", { name: t.recipe.edit }).click();
+  await expect(page.getByRole("button", { name: t.edit.save })).toBeVisible();
+  await expect(page.getByRole("button", { name: t.edit.keep })).toHaveCount(0);
+});
+
+test("deleting my recipe: asked first, then gone", async ({ browser, baseURL }) => {
+  const lou = await owner(browser, baseURL!, [NYERI]);
+  const { page } = lou;
+  await write(page, NYERI, "À jeter", t.edit.publish);
+
+  const list = page.getByRole("region", { name: t.coffee.list });
+  await list.getByRole("link", { name: /À jeter/ }).click();
+  await page.getByRole("link", { name: t.recipe.edit }).click();
+
+  // Asked first: cancelling leaves it.
+  await page.getByRole("button", { name: t.edit.delete }).click();
+  await expect(page.getByText(t.edit.deleteAsk)).toBeVisible();
+  await page.getByRole("button", { name: t.common.cancel }).click();
+  await expect(page.getByText(t.edit.deleteAsk)).toBeHidden();
+  await expect(page.getByRole("button", { name: t.edit.delete })).toBeFocused();
+
+  await page.getByRole("button", { name: t.edit.delete }).click();
+  await page.getByRole("button", { name: t.edit.deleteConfirm, exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/coffee/${NYERI}$`));
+  await expect(list.getByRole("link", { name: /À jeter/ })).toHaveCount(0);
+  await expect.poll(async () => (await mine(lou.id)).data).toEqual([]);
+});
+
+test("removing a coffee from my dial: my published recipes stay, those kept for me go", async ({
+  browser,
+  baseURL,
+}) => {
+  const lou = await owner(browser, baseURL!, [NYERI, CERRADO]);
+  const { page } = lou;
+  await write(page, NYERI, "Pour tous", t.edit.publish);
+  await write(page, NYERI, "Pour moi", t.edit.keep);
+
+  await page.getByRole("button", { name: t.coffee.remove }).click();
+  await expect(page.getByText(fill(t.coffee.removeAsk, { coffee: "Nyeri" }))).toBeVisible();
+  await page.getByRole("button", { name: t.coffee.removeConfirm, exact: true }).click();
+
+  // Back on the dial, without it.
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator("h1").first()).toHaveText("Cerrado");
+  await expect(
+    page.getByRole("button", { name: fill(t.dial.marker, { code: "LO", region: "Nyeri" }) }),
+  ).toHaveCount(0);
+
+  const db = admin();
+  const { data: dial } = await db.from("user_coffees").select("coffee_id").eq("user_id", lou.id);
+  expect(dial).toEqual([{ coffee_id: CERRADO }]);
+  await expect
+    .poll(async () => (await mine(lou.id)).data?.map((r) => r.title))
+    .toEqual(["Pour tous"]);
+});

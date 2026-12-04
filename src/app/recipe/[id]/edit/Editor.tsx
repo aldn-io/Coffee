@@ -13,7 +13,8 @@ import {
   type StaffItem,
   type StaffParams as Params,
 } from "@/lib/staff";
-import { publishRecipe, type PublishState } from "./actions";
+import { publishRecipe, type PublishState, type Share } from "./actions";
+import { DeleteRecipe } from "./DeleteRecipe";
 import styles from "./editor.module.css";
 import { Staff } from "./Staff";
 import { fill, LANGUAGE_TAG, t } from "@/i18n";
@@ -69,22 +70,26 @@ export function Editor({
   gear,
   signature,
   initial,
+  mine,
 }: {
-  /** The coffee the new recipe is for. */
+  /** The coffee the recipe is for. */
   coffeeId: string;
   backHref: string;
   coffeeName: string;
   gear: string;
   signature: string;
   initial: Params;
+  /** Mine, changed in place; otherwise a new recipe. */
+  mine?: { id: string; published: boolean; title: string; staff: StaffItem[] };
 }) {
   const [p, setP] = useState(initial);
-  const [items, setItems] = useState<StaffItem[]>(initialStaff);
-  // Published, the action redirects to the coffee's recipes, which slide back in.
+  const [items, setItems] = useState<StaffItem[]>(() => mine?.staff ?? initialStaff());
+  // Saved, the action redirects to the coffee's recipes, which slide back in.
   const [state, publish, publishing] = useActionState(
     (prev: PublishState, form: FormData) => directed(BACK, () => publishRecipe(prev, form), prev),
     {},
   );
+  const [share, setShare] = useState<Share>("everyone");
   const change = (key: keyof Params) => (delta: number) =>
     setP((prev) => ({ ...prev, [key]: Math.max(0, prev[key] + delta) }));
 
@@ -94,11 +99,12 @@ export function Editor({
         <BackLink href={backHref} icon={<ArrowLeftIcon />}>
           {t.edit.cancel}
         </BackLink>
-        <h1 className="t-label muted">{t.edit.heading}</h1>
+        <h1 className="t-label muted">{mine ? t.edit.headingMine : t.edit.heading}</h1>
       </div>
 
       <form className={styles.form} action={publish}>
         <input type="hidden" name="coffee" value={coffeeId} />
+        {mine && <input type="hidden" name="recipe" value={mine.id} />}
         <input type="hidden" name="params" value={JSON.stringify(p)} />
         <input type="hidden" name="steps" value={JSON.stringify(staffToSteps(items, p))} />
         <div className={styles.titleBlock}>
@@ -108,6 +114,7 @@ export function Editor({
           <input
             id="title"
             name="title"
+            defaultValue={mine?.title}
             placeholder={t.edit.titlePlaceholder}
             className={`${styles.title} t-display`}
           />
@@ -144,14 +151,54 @@ export function Editor({
               {t.errors[state.error]}
             </p>
           )}
-          <PillButton variant="ink" type="submit" disabled={publishing}>
-            {publishing ? t.edit.publishing : t.edit.publish}
-          </PillButton>
+          {mine?.published ? (
+            // Published, it stays so: other people may have rated it or brewed it.
+            <PillButton
+              variant="ink"
+              type="submit"
+              name="share"
+              value="everyone"
+              disabled={publishing}
+            >
+              {publishing ? t.edit.keeping : t.edit.save}
+            </PillButton>
+          ) : (
+            <>
+              <PillButton
+                variant="ink"
+                type="submit"
+                name="share"
+                value="everyone"
+                disabled={publishing}
+                onClick={() => setShare("everyone")}
+              >
+                {publishing && share === "everyone" ? t.edit.publishing : t.edit.publish}
+              </PillButton>
+              <div className={styles.keep}>
+                <PillButton
+                  variant="outline"
+                  size="m"
+                  type="submit"
+                  name="share"
+                  value="me"
+                  disabled={publishing}
+                  onClick={() => setShare("me")}
+                >
+                  {publishing && share === "me" ? t.edit.keeping : t.edit.keep}
+                </PillButton>
+              </div>
+            </>
+          )}
           <p className={`${styles.signed} t-label-s muted`}>
             {fill(t.edit.signed, { name: signature })}
           </p>
         </div>
       </form>
+      {mine && (
+        <div className={styles.delete}>
+          <DeleteRecipe recipeId={mine.id} coffeeId={coffeeId} />
+        </div>
+      )}
     </Screen>
   );
 }

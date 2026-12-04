@@ -140,6 +140,8 @@ Writing a recipe is composing on a staff.
 - **La portée:** the step list with drag handles. Between steps, an insertion row offers + ÉTAPE (outline), + EXTRA (accent) and + note (dashed, serif italic).
 - **Publish:** « Publier pour tout le monde » and « SIGNÉE \<PRÉNOM> », the name coming from the SSO profile. Recipes are shared with every user.
 
+> **Changed since the mockup (2026-12-04, owner's request).** « Garder pour moi » (outline, full width) sits under « Publier pour tout le monde »: a recipe kept for me is only mine, tagged « PRIVÉE » in my list. My own recipe opens as written, headed « MA PARTITION »; once published it has one button, « Enregistrer ». Under the form, a quiet underlined « Supprimer la partition » asks first, inline (question, « Supprimer » outlined in the danger colour, « Annuler »). A coffee's recipes page ends with « Retirer de mon cadran », asked the same way. See PLAN.md, « What I own ».
+
 ### Le cartel (add equipment)
 
 Claude identifies a photographed appliance; the result is a museum label.

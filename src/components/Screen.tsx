@@ -19,6 +19,7 @@ interface ScreenProps {
   /** For a `fixed` screen: the colour of its bottom edge (default: its tone), painted on the page
    * past that edge, where a browser's floating toolbar shows the page (iOS Safari). */
   ground?: "paper" | "ink";
+  sinks?: string;
 }
 
 /**
@@ -33,6 +34,7 @@ export function Screen({
   name,
   bare,
   ground = tone,
+  sinks,
 }: ScreenProps) {
   const props = {
     className: [styles.screen, className].filter(Boolean).join(" "),
@@ -41,7 +43,7 @@ export function Screen({
   };
   if (bare) return <div {...props}>{children}</div>;
   return (
-    <PageSlide name={name} cover={tone === "ink"}>
+    <PageSlide name={name} cover={tone === "ink"} sinks={sinks}>
       <main {...props}>
         {fit === "fixed" && <StillPage ground={ground} />}
         {children}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useSyncExternalStore, ViewTransition, type ReactNode } from "react";
+import { moveScreen } from "@/lib/choreography";
 import { pageCover, pageSlide } from "@/lib/transitions";
 
 const noSubscription = () => () => {};
@@ -26,10 +27,12 @@ export function PageSlide({
   children,
   name,
   cover,
+  sinks,
 }: {
   children: ReactNode;
   name?: string;
   cover?: boolean;
+  sinks?: string;
 }) {
   const { enter, exit } = cover ? pageCover : pageSlide;
   const hydrated = useHydrated();
@@ -39,6 +42,9 @@ export function PageSlide({
       enter={hydrated ? enter : { ...enter, default: "none" }}
       exit={exit}
       default="none"
+      // From script, not CSS: see lib/choreography.ts.
+      onEnter={(instance, types) => moveScreen("new", instance.new, types, { cover, sinks })}
+      onExit={(instance, types) => moveScreen("old", instance.old, types, { cover, sinks })}
     >
       {children}
     </ViewTransition>

@@ -100,3 +100,33 @@ describe("staffToSteps", () => {
     expect(parseStepTime("soon")).toBeNull();
   });
 });
+
+describe("staffFromSteps", () => {
+  it("opens a recipe as it was written: rows, times, notes, extras", async () => {
+    const { staffFromSteps, staffToSteps } = await import("./staff");
+    const items = staffFromSteps([
+      { id: "a", kind: "grind", note: "Fin" },
+      { id: "b", kind: "step", meta: "0:05", label: "Pré-infuser" },
+      { id: "c", kind: "shot" },
+      { id: "d", kind: "step", meta: "", label: "Un carré", extra: { object: "chocolate" } },
+      { id: "e", kind: "stop" },
+    ]);
+    expect(items.map((i) => i.kind)).toEqual(["grind", "step", "shot", "extra", "stop"]);
+    expect(items[0]).toEqual({ id: "grind", kind: "grind", note: "Fin" });
+    expect(items[1]).toMatchObject({ kind: "step", label: "Pré-infuser", time: "0:05" });
+    // Saved again, it is the same recipe.
+    expect(staffToSteps(items, p).map((s) => [s.kind, s.meta, s.label, s.at_s])).toEqual([
+      ["grind", "", null, null],
+      ["step", "0:05", "Pré-infuser", 5],
+      ["shot", "", null, 0],
+      ["step", "", "Un carré", null],
+      ["stop", "", null, 28],
+    ]);
+  });
+
+  it("puts back a skeleton row the recipe lacks", async () => {
+    const { staffFromSteps } = await import("./staff");
+    const items = staffFromSteps([{ id: "b", kind: "step", meta: "", label: "Verser" }]);
+    expect(items.map((i) => i.kind)).toEqual(["grind", "shot", "step", "stop"]);
+  });
+});

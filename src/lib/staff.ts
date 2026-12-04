@@ -6,6 +6,7 @@
 import type { StepKind } from "@/data/types";
 import { fill, t } from "@/i18n";
 import { formatStepTime } from "./format";
+import type { StoredStep } from "./steps";
 
 export interface StaffParams {
   grind: number;
@@ -26,6 +27,34 @@ export function initialStaff(): StaffItem[] {
     { id: "shot", kind: "shot" },
     { id: "stop", kind: "stop" },
   ];
+}
+
+/**
+ * The staff of a recipe as it was written (mine, opened in the editor): its rows in order, with
+ * their notes. A skeleton row it lacks comes back where a new recipe has it.
+ */
+export function staffFromSteps(steps: StoredStep[]): StaffItem[] {
+  const items: StaffItem[] = steps.map((s, i) => {
+    const note = s.note || undefined;
+    if (s.kind === "grind" || s.kind === "shot" || s.kind === "stop") {
+      return { id: s.kind, kind: s.kind, note };
+    }
+    return {
+      // Not newId(): Date.now() fails the server prerender.
+      id: `w${i}`,
+      kind: s.extra ? "extra" : "step",
+      label: s.label ?? "",
+      time: s.meta ?? "",
+      note,
+    };
+  });
+  const has = (kind: StaffItem["kind"]) => items.some((i) => i.kind === kind);
+  if (!has("grind")) items.unshift({ id: "grind", kind: "grind" });
+  if (!has("shot")) {
+    items.splice(items.findIndex((i) => i.kind === "grind") + 1, 0, { id: "shot", kind: "shot" });
+  }
+  if (!has("stop")) items.push({ id: "stop", kind: "stop" });
+  return items;
 }
 
 /** Text shown for a row; skeleton rows follow the steppers. */

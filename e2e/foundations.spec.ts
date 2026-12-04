@@ -7,7 +7,11 @@ test.describe("P0 foundations", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "fr");
     await expect(page).toHaveTitle(t.meta.appName);
 
-    const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    // The screen; past its bottom edge, the page takes the dial's ink (layout.spec.ts).
+    const bg = await page
+      .locator("main")
+      .first()
+      .evaluate((m) => getComputedStyle(m).backgroundColor);
     expect(bg).toBe("rgb(233, 227, 216)"); // --paper #E9E3D8
   });
 
