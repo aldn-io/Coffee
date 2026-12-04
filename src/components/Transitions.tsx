@@ -1,11 +1,26 @@
 "use client";
 
-import { useEffect, ViewTransition, type ReactNode } from "react";
+import { useEffect, useSyncExternalStore, ViewTransition, type ReactNode } from "react";
 import { pageCover, pageSlide } from "@/lib/transitions";
+
+const noSubscription = () => () => {};
+
+/** False on the server and while hydrating, true once the page runs in the browser. */
+function useHydrated(): boolean {
+  return useSyncExternalStore(
+    noSubscription,
+    () => true,
+    () => false,
+  );
+}
 
 /**
  * Page-level directional slide (forward / back); without a direction, the page rises into place.
  * `cover`: an ink screen, which comes up over the page and goes back down instead.
+ *
+ * Not on page load: React would animate content streamed into the first HTML too (its inline
+ * script starts a transition without types), which holds the first paint for the fonts and
+ * leaves the screen deaf to taps until the rise is over. So the server renders no enter.
  */
 export function PageSlide({
   children,
@@ -17,8 +32,14 @@ export function PageSlide({
   cover?: boolean;
 }) {
   const { enter, exit } = cover ? pageCover : pageSlide;
+  const hydrated = useHydrated();
   return (
-    <ViewTransition name={name} enter={enter} exit={exit} default="none">
+    <ViewTransition
+      name={name}
+      enter={hydrated ? enter : { ...enter, default: "none" }}
+      exit={exit}
+      default="none"
+    >
       {children}
     </ViewTransition>
   );

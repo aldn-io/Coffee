@@ -98,7 +98,7 @@ Same physical language as the screens: objects carry over from one screen to the
 - Direction: `data-nav="forward|back"` on `<html>` set before each navigation; CSS picks slide direction from it, so Back plays the reverse.
 - Unique names only: a name may appear once per page (e.g. `coffee-title-<id>`), else the transition is skipped.
 - iOS swipe-back already animates: skip ours when `PopStateEvent.hasUAVisualTransition` is true (no double animation).
-- Slides: the new screen fades in from the first frame over the old one, which stays opaque until covered, so the paper never shows between them. Morphs are layered above the screens (`z-index`). Without a direction (content streamed in after the navigation), a screen rises 16 px into place (`reveal`).
+- Slides: the new screen fades in from the first frame over the old one, which stays opaque until covered, so the paper never shows between them. Morphs are layered above the screens (`z-index`). Without a direction (content streamed in after the navigation), a screen rises 16 px into place (`reveal`); never on page load, where React would hold the first paint and the screen would ignore taps until the rise is over (the server renders no enter).
 - A Server Action that redirects gets its direction from `lib/directed.ts` (types added before the action is sent; Next's replay of the redirect is dropped), so publish, « Poser », the sign-in code and the welcome name slide like links. Back links and links into forms are prefetched in full, so the slide lands on content, not on a blank fallback.
 - `prefers-reduced-motion`: every transition becomes a 150 ms cross-fade.
 - No support → instant navigation, nothing breaks.
