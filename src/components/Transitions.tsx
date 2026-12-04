@@ -45,10 +45,22 @@ export function PageSlide({
   );
 }
 
-/** Shared element: morphs into the element with the same name on the next screen. */
-export function Shared({ name, children }: { name: string; children: ReactNode }) {
+/**
+ * Shared element: morphs into the element with the same name on the next screen.
+ * `hold`: the same block at the same place on both screens (a header): it stays put while the
+ * rest of the screen changes, and only what differs cross-fades.
+ */
+export function Shared({
+  name,
+  children,
+  hold,
+}: {
+  name: string;
+  children: ReactNode;
+  hold?: boolean;
+}) {
   return (
-    <ViewTransition name={name} share="morph" default="none">
+    <ViewTransition name={name} share={hold ? "hold" : "morph"} default="none">
       {children}
     </ViewTransition>
   );

@@ -28,6 +28,14 @@
   }
 }
 
+/* Held in place (share="hold"): the same block at the same place on both screens. Above the
+ * pages like a morph, without the blur: nothing moves, only what differs cross-fades. */
+::view-transition-group(.hold) {
+  z-index: 2;
+  animation-duration: var(--dur-morph);
+  animation-timing-function: var(--ease);
+}
+
 /* The dial screen's dial sinks when leaving the home screen and rises back on return. */
 ::view-transition-old(dial) {
   animation: var(--dur-move) var(--ease) both vt-sink;

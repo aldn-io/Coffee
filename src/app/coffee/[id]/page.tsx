@@ -37,33 +37,46 @@ async function CoffeeRecipes({ params }: { params: PageProps<"/coffee/[id]">["pa
 
   return (
     <Screen>
-      <div className={styles.top}>
-        <BackLink href="/" icon={<ArrowLeftIcon />}>
-          {t.coffee.back}
-        </BackLink>
-        {entry && (
-          <span className="t-label muted">
-            {fill(t.coffee.grind, { grind: formatGrind(entry.grind) })}
-          </span>
-        )}
-      </div>
+      {/* The dial's top row and coffee block, at the same heights: from the dial, they hold still
+          and only what differs changes (the brand becomes the way back, the dial goes). */}
+      <Shared name={shared.masthead} hold>
+        <div className={styles.top}>
+          <BackLink href="/" icon={<ArrowLeftIcon />}>
+            {t.coffee.back}
+          </BackLink>
+          {entry && (
+            <span className="t-label muted">
+              {fill(t.coffee.grind, { grind: formatGrind(entry.grind) })}
+            </span>
+          )}
+        </div>
+      </Shared>
 
-      <header className={styles.header}>
-        <p className="t-label muted">{t.coffee.kicker}</p>
-        <Shared name={shared.coffee(coffee.id)}>
-          <h1 className={`${styles.title} t-display`} style={fitVar(coffee.region)}>
-            {coffee.region}
-          </h1>
+      <header className={styles.info}>
+        <Shared name={shared.coffee(coffee.id)} hold>
+          <div>
+            <p className="t-label muted">
+              {entry
+                ? fill(t.common.originNumber, {
+                    country: coffee.country.toLocaleUpperCase(LANGUAGE_TAG),
+                    num: formatNum(entry.num),
+                  })
+                : coffee.country.toLocaleUpperCase(LANGUAGE_TAG)}
+            </p>
+            <h1 className={`${styles.region} t-display`} style={fitVar(coffee.region)}>
+              {coffee.region}
+            </h1>
+            <p className={styles.roaster}>
+              {fill(t.dial.roasterRoast, {
+                roaster: coffee.roaster || t.common.roasterPlaceholder,
+                roast: t.roast[coffee.roast],
+              })}
+            </p>
+          </div>
         </Shared>
-        <p className={styles.origin}>
-          {entry
-            ? fill(t.common.originNumber, {
-                country: coffee.country.toLocaleUpperCase(LANGUAGE_TAG),
-                num: formatNum(entry.num),
-              })
-            : coffee.country.toLocaleUpperCase(LANGUAGE_TAG)}
-        </p>
       </header>
+      {/* Where the dial's « Les partitions » link was. */}
+      <p className={`${styles.kicker} t-label muted`}>{t.coffee.kicker}</p>
 
       {recipes.length === 0 ? (
         <p className={styles.empty}>{t.coffee.empty}</p>
