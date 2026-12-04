@@ -33,9 +33,9 @@ test("My recipes lists every recipe I wrote and opens them", async ({ page }) =>
   const recipes = page.getByRole("listitem").getByRole("link");
   await expect(recipes).toHaveCount(count);
 
-  await recipes.first().click();
+  await recipes.first().click(); // opens in guided mode
   await expect(page).toHaveURL(/\/recipe\/[0-9a-f-]{36}$/);
-  await expect(page.getByRole("link", { name: t.recipe.play })).toBeVisible();
+  await expect(page.getByRole("link", { name: t.play.quit })).toBeVisible();
 });
 
 test("past 30 Claude calls in an hour, photos are refused and the form opens", async ({ page }) => {

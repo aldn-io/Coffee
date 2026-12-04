@@ -182,7 +182,8 @@ async function main() {
   }
 
   // Recipes in fixture order, so the per-coffee N° match the mockup (triggers number and sign them).
-  for (const r of fx.recipes) {
+  // Published a minute apart, in that order: "most recent" lists them backwards.
+  for (const [i, r] of fx.recipes.entries()) {
     const id = recipeId(r.id);
     check(
       await db.from("recipes").upsert({
@@ -199,7 +200,7 @@ async function main() {
         time_s: r.timeS,
         preinfusion_s: r.preinfusionS,
         with_milk: r.withMilk ?? false,
-        published_at: new Date().toISOString(),
+        published_at: new Date(Date.now() - (fx.recipes.length - i) * 60_000).toISOString(),
       }),
       `recipe ${r.id}`,
     );
@@ -221,6 +222,29 @@ async function main() {
       `steps ${r.id}`,
     );
   }
+
+  // Ratings and brews, so a coffee's orders differ. On Guji, Antonin rated Camille's Allongé
+  // (5) and Ristretto (4), and brewed the Ristretto and the Cortado: most brewed is the
+  // Ristretto, best rated the Allongé. Nobody rates guji-1 (the Detail mockup shows none).
+  const seedUsers = [users.antonin, users.camille];
+  check(await db.from("recipe_ratings").delete().in("user_id", seedUsers), "clean ratings");
+  check(await db.from("recipe_brews").delete().in("user_id", seedUsers), "clean brews");
+  check(
+    await db.from("recipe_ratings").insert([
+      { recipe_id: recipeId("guji-2"), user_id: users.antonin, stars: 5 },
+      { recipe_id: recipeId("guji-3"), user_id: users.antonin, stars: 4 },
+      { recipe_id: recipeId("cerrado-1"), user_id: users.camille, stars: 4 },
+    ]),
+    "ratings",
+  );
+  check(
+    await db.from("recipe_brews").insert([
+      { recipe_id: recipeId("guji-3"), user_id: users.antonin },
+      { recipe_id: recipeId("guji-4"), user_id: users.antonin },
+      { recipe_id: recipeId("cerrado-1"), user_id: users.camille },
+    ]),
+    "brews",
+  );
 
   // Collections.
   check(

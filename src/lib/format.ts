@@ -59,3 +59,8 @@ const grindFormat = new Intl.NumberFormat(LANGUAGE_TAG, { maximumFractionDigits:
 export function formatGrind(value: number): string {
   return grindFormat.format(value);
 }
+
+/** Average rating, one decimal: 4.333 → "4,3" (in French). */
+export function formatRating(value: number): string {
+  return oneDecimal.format(value);
+}

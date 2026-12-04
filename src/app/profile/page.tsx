@@ -14,7 +14,7 @@ import type { Equipment } from "@/data/types";
 import { TYPE_LABEL } from "@/lib/equipment";
 import { formatNum } from "@/lib/format";
 import { fitVar } from "@/lib/fit";
-import { FORWARD, shared } from "@/lib/transitions";
+import { COVER_IN, shared } from "@/lib/transitions";
 import Link from "next/link";
 import styles from "./profile.module.css";
 
@@ -97,7 +97,7 @@ async function Profile() {
               <Shared name={shared.shelfSlot}>
                 <Link
                   href="/profile/add"
-                  transitionTypes={FORWARD}
+                  transitionTypes={COVER_IN}
                   aria-label={t.profile.addPhoto}
                   className={styles.empty}
                 >

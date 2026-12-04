@@ -43,6 +43,10 @@ export default function config(phase: string): NextConfig {
     async headers() {
       return [{ source: "/:path*", headers: securityHeaders }];
     },
+    async redirects() {
+      // A recipe opens in guided mode since 2026-12-03: its old /play address still works.
+      return [{ source: "/recipe/:id/play", destination: "/recipe/:id", permanent: true }];
+    },
     ...(dev && {
       allowedDevOrigins: DEV_TUNNELS,
       experimental: { serverActions: { allowedOrigins: DEV_TUNNELS } },

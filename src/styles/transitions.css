@@ -9,8 +9,11 @@
   pointer-events: none;
 }
 
-/* Shared-element morphs (share="morph"): a soft blur hides scaling artefacts mid-flight. */
+/* Shared-element morphs (share="morph"): a soft blur hides scaling artefacts mid-flight.
+ * Above the pages (and an ink screen's cover): a screen that only exists after the navigation is
+ * layered over every name the old screen had, so without this its paper would cover the morph. */
 ::view-transition-group(.morph) {
+  z-index: 2;
   animation-duration: var(--dur-morph);
   animation-timing-function: var(--ease);
 }
@@ -39,30 +42,65 @@
   }
 }
 
-/* Directional slides: forward goes deeper, back returns. */
+/* Directional slides: forward goes deeper, back returns. The new screen (layered above the old
+ * one) fades in from the first frame while the old one stays opaque underneath, so the paper
+ * never shows between the two; the old one fades only once covered (a short new screen). */
 ::view-transition-old(.nav-forward) {
   --slide-offset: -60px;
   animation:
-    var(--dur-exit) ease-in both vt-fade reverse,
+    var(--dur-exit) linear var(--dur-enter) both vt-fade reverse,
     var(--dur-move) var(--ease) both vt-slide reverse;
 }
 ::view-transition-new(.nav-forward) {
   --slide-offset: 60px;
   animation:
-    var(--dur-enter) ease-out var(--dur-exit) both vt-fade,
+    var(--dur-enter) ease-out both vt-fade,
     var(--dur-move) var(--ease) both vt-slide;
 }
 ::view-transition-old(.nav-back) {
   --slide-offset: 60px;
   animation:
-    var(--dur-exit) ease-in both vt-fade reverse,
+    var(--dur-exit) linear var(--dur-enter) both vt-fade reverse,
     var(--dur-move) var(--ease) both vt-slide reverse;
 }
 ::view-transition-new(.nav-back) {
   --slide-offset: -60px;
   animation:
-    var(--dur-enter) ease-out var(--dur-exit) both vt-fade,
+    var(--dur-enter) ease-out both vt-fade,
     var(--dur-move) var(--ease) both vt-slide;
+}
+
+/* A screen that arrives without a direction (its content streamed in after the navigation, or a
+ * navigation started by the server): it rises into place over what was there. */
+::view-transition-new(.reveal) {
+  --slide-offset: 0 16px;
+  animation:
+    var(--dur-enter) ease-out both vt-fade,
+    var(--dur-move) var(--ease) both vt-slide;
+}
+
+/* An ink screen (the equipment card) comes up over the page and goes back down, above it either
+ * way; the page underneath holds still (type `cover`, on the links in and out). */
+::view-transition-group(.cover) {
+  z-index: 1;
+}
+::view-transition-new(.cover) {
+  animation: var(--dur-move) var(--ease) both vt-cover;
+}
+::view-transition-old(.cover) {
+  animation: var(--dur-move) var(--ease) both vt-cover reverse;
+}
+:root:active-view-transition-type(cover)::view-transition-old(.nav-forward),
+:root:active-view-transition-type(cover)::view-transition-new(.nav-back) {
+  animation: none;
+}
+@keyframes vt-cover {
+  from {
+    translate: 0 100%;
+  }
+  to {
+    translate: 0;
+  }
 }
 
 @keyframes vt-fade {

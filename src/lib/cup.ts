@@ -61,23 +61,33 @@ const FRAME = 1 / 60;
 
 export interface Spring {
   value: number;
+  /** Per second. */
   velocity: number;
 }
 
-/**
- * Liquid level spring: velocity = (velocity + (target − level) × 0.06) × 0.84 per 60 fps frame,
- * integrated in fixed 1/60 s steps (with a fractional last step) for any frame time.
+/*
+ * Liquid level: a damped spring, a pour with a small slosh (half way in ~0.18 s, settled in
+ * ~0.7 s, ~3 % past the target). The mockup's per-frame spring overshot by ~29 % of the move,
+ * which lifted the coffee above the rim when one step took the cup from 14 % to 90 % (a
+ * three-step recipe).
  */
+const OMEGA = 8; // natural frequency, rad/s
+const ZETA = 0.74; // damping ratio (1 = no overshoot)
+
+/** The spring after `dt` seconds, solved exactly: the same motion at any frame rate. */
 export function stepSpring(s: Spring, target: number, dt: number): Spring {
-  let { value, velocity } = s;
-  let left = Math.min(dt, 0.25); // a long stall must not explode the spring
-  while (left > 1e-6) {
-    const h = Math.min(FRAME, left) / FRAME; // fraction of a 60 fps frame
-    velocity = (velocity + (target - value) * 0.06 * h) * Math.pow(0.84, h);
-    value += velocity * h;
-    left -= FRAME * h;
-  }
-  return { value, velocity };
+  const decay = ZETA * OMEGA;
+  const freq = OMEGA * Math.sqrt(1 - ZETA * ZETA);
+  // Distance to the target: e(t) = e^(−decay·t) · (a·cos(freq·t) + b·sin(freq·t)).
+  const a = s.value - target;
+  const b = (s.velocity + decay * a) / freq;
+  const k = Math.exp(-decay * dt);
+  const cos = Math.cos(freq * dt);
+  const sin = Math.sin(freq * dt);
+  return {
+    value: target + k * (a * cos + b * sin),
+    velocity: k * ((b * freq - decay * a) * cos - (a * freq + decay * b) * sin),
+  };
 }
 
 /** Exponential ease: `rate` is the share of the gap closed per 60 fps frame (e.g. 0.05). */

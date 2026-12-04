@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { newAccount, signInPath } from "./accounts";
 import { expectLabel, typeBarcode, uploadPhoto } from "./capture-helpers";
-import { GUJI, GUJI_COFFEE, GUJI_PLAY, GUJI_WRITE, SIGNED_OUT } from "./routes";
+import { GUJI, GUJI_COFFEE, GUJI_WRITE, SIGNED_OUT } from "./routes";
 import { fakes, t } from "./text";
 
 const routes = [
@@ -11,7 +11,6 @@ const routes = [
   GUJI_COFFEE,
   `${GUJI_COFFEE}/write`,
   GUJI,
-  GUJI_PLAY,
   GUJI_WRITE,
   "/add",
   "/profile",

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { GUJI, GUJI_COFFEE, GUJI_PLAY, GUJI_WRITE } from "./routes";
+import { GUJI, GUJI_COFFEE, GUJI_WRITE } from "./routes";
 import { t } from "./text";
 
 /**
@@ -15,7 +15,7 @@ const sizes = [
   { width: 430, height: 932 },
 ];
 
-const routes = ["/", GUJI_COFFEE, GUJI, GUJI_PLAY, GUJI_WRITE, "/add", "/profile", "/profile/add"];
+const routes = ["/", GUJI_COFFEE, GUJI, GUJI_WRITE, "/add", "/profile", "/profile/add"];
 
 async function box(page: Page, selector: string) {
   const el = page.locator(selector).first();
@@ -72,7 +72,7 @@ for (const size of sizes) {
     });
 
     test("Guided mode: the slot is on screen and every step fits it", async ({ page }) => {
-      await page.goto(GUJI_PLAY);
+      await page.goto(GUJI);
       const slot = await box(page, "[class*=slot][aria-hidden]");
       expect(slot.bottom).toBeLessThanOrEqual(size.height);
       const overflowing = await page
@@ -86,7 +86,7 @@ for (const size of sizes) {
 
     test("main actions are on screen without scrolling", async ({ page }) => {
       const checks: [string, string][] = [
-        [GUJI, `a:has-text("${t.recipe.play}")`],
+        [GUJI_COFFEE, `a:has-text("${t.coffee.write}")`],
         ["/add", `button:has-text("${t.addCoffee.store}")`],
         ["/profile/add", `label:has-text("${t.addEquipment.takePhoto}")`],
         ["/", `a[href="/add"]`],
@@ -132,6 +132,6 @@ test("the page past a fixed screen takes the colour of its bottom edge", async (
   await expect.poll(ground).toEqual({ still: "ink", ink: true });
 
   // Guided mode ends on paper.
-  await page.goto(GUJI_PLAY);
+  await page.goto(GUJI);
   await expect.poll(ground).toEqual({ still: "paper", ink: false });
 });

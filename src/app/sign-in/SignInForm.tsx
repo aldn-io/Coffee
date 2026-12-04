@@ -3,6 +3,8 @@
 import { useActionState } from "react";
 import { PillButton } from "@/components/Buttons";
 import { Screen } from "@/components/Screen";
+import { directed } from "@/lib/directed";
+import { FORWARD } from "@/lib/transitions";
 import { sendCode, signInWithSso, verifyCode, type SignInState } from "./actions";
 import styles from "./sign-in.module.css";
 import { around, fill, t, type ErrorKey } from "@/i18n";
@@ -25,8 +27,9 @@ export function SignInForm({
     next,
     error,
   });
+  // A right code redirects into the app, which slides in.
   const [codeState, codeAction, verifying] = useActionState<SignInState, FormData>(
-    verifyCode,
+    (prev, form) => directed(FORWARD, () => verifyCode(prev, form), prev),
     emailState,
   );
   const onCodeStep = emailState.step === "code";

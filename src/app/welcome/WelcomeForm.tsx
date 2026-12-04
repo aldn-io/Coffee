@@ -1,19 +1,20 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState } from "react";
 import { PillButton } from "@/components/Buttons";
 import { Screen } from "@/components/Screen";
+import { directed } from "@/lib/directed";
+import { FORWARD } from "@/lib/transitions";
 import styles from "../sign-in/sign-in.module.css";
 import { saveFirstName, type WelcomeState } from "./actions";
 import { t } from "@/i18n";
 
 export function WelcomeForm({ current }: { current: string }) {
-  const [state, action, saving] = useActionState<WelcomeState, FormData>(saveFirstName, {});
-
-  // Full page load: the client router may still hold "/" as a redirect to this page.
-  useEffect(() => {
-    if (state.saved) window.location.replace("/");
-  }, [state.saved]);
+  // Saved, the action redirects to the dial, which slides in.
+  const [state, action, saving] = useActionState<WelcomeState, FormData>(
+    (prev, form) => directed(FORWARD, () => saveFirstName(prev, form), prev),
+    {},
+  );
 
   return (
     <Screen>
@@ -42,7 +43,7 @@ export function WelcomeForm({ current }: { current: string }) {
             </p>
           )}
           <div className={styles.actions}>
-            <PillButton variant="ink" type="submit" disabled={saving || state.saved}>
+            <PillButton variant="ink" type="submit" disabled={saving}>
               {t.welcome.open}
             </PillButton>
           </div>

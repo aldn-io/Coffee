@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { coffeeId, recipeId, SEED_USERS } from "../scripts/seed-ids";
-import { ALLONGE, AS_CAMILLE, GUJI } from "./routes";
-import { fill, fixtures, matching, plural, t } from "./text";
+import { AS_CAMILLE, GUJI, GUJI_COFFEE } from "./routes";
+import { fill, fixtures, matching, t } from "./text";
 
 /**
  * P3 "done when": two accounts see each other's published recipes,
@@ -12,14 +12,20 @@ import { fill, fixtures, matching, plural, t } from "./text";
 test.describe("as Camille", () => {
   test.use(AS_CAMILLE);
 
-  test("reads Antonin's published recipe, with her own among the other recipes", async ({
-    page,
-  }) => {
-    await page.goto(GUJI);
-    await expect(page.getByText(fill(t.recipe.byline, { author: "Antonin" }))).toBeVisible();
-    const tickets = page.getByRole("region", { name: matching(t.recipe.others) }).getByRole("link");
-    await expect(tickets).toHaveCount(3);
-    await expect(tickets.first()).toContainText(fill(t.common.by, { author: "CAMILLE" }));
+  test("reads Antonin's published recipe among her own", async ({ page }) => {
+    await page.goto(GUJI_COFFEE);
+    const list = page.getByRole("region", { name: t.coffee.list });
+    const antonins = list.getByRole("link", {
+      name: new RegExp(fill(t.common.by, { author: "ANTONIN" })),
+    });
+    await expect(antonins).toHaveCount(1);
+    await expect(list.getByRole("link")).toHaveCount(4); // guji-2 to guji-4 are hers
+
+    await antonins.click();
+    await expect(page).toHaveURL(new RegExp(`${GUJI}$`));
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      fill(t.play.heading, { name: "GUJI", num: "01" }),
+    );
   });
 
   test("sees only her own shelf and collection", async ({ page }) => {
@@ -42,22 +48,18 @@ test.describe("as Camille", () => {
     await page.keyboard.type("A square of chocolate");
     await page.getByRole("button", { name: t.edit.publish }).click();
 
+    // Back to Nyeri's recipes, the new one first; it opens in guided mode, with its 4 steps.
+    await expect(page).toHaveURL(new RegExp(`/coffee/${coffeeId("nyeri")}$`));
+    await page.getByRole("link", { name: new RegExp(title) }).click();
     await expect(page).toHaveURL(/\/recipe\/[0-9a-f-]{36}$/);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
-    await expect(
-      page.getByText(`${fill(t.recipe.byline, { author: "Camille" })} · Comandante C40`),
-    ).toBeVisible();
-    await expect(page.getByText(matching(t.recipe.number))).toBeVisible();
-    await expect(
-      page.getByText(`${plural(t.recipe.steps, 4)} · ${plural(t.recipe.extras, 1)}`),
-    ).toBeVisible();
+    const heading = new RegExp(matching(t.play.heading).source.replace(".+?", title.toUpperCase()));
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
+    await expect(page.getByText(fill(t.play.position, { current: 1, total: 4 }))).toBeVisible();
 
     const antonin = await browser.newContext({ storageState: "e2e/.auth/antonin.json" });
     const other = await antonin.newPage();
-    await other.goto(`/recipe/${recipeId("nyeri-1")}`);
-    await expect(
-      other.getByRole("link", { name: new RegExp(`${title}.*PAR CAMILLE`) }),
-    ).toBeVisible();
+    await other.goto(new URL(page.url()).pathname);
+    await expect(other.getByRole("heading", { level: 1 })).toHaveText(heading);
     await antonin.close();
   });
 });
@@ -124,6 +126,7 @@ test("Antonin's own screens are untouched by Camille's data", async ({ page }) =
   await page.goto("/profile");
   await expect(page.getByText("Bambino Plus")).toBeVisible();
   await expect(page.getByText("C40")).toHaveCount(0);
-  await page.goto(ALLONGE);
-  await expect(page.getByText(fill(t.recipe.byline, { author: "Camille" }))).toBeVisible();
+  await page.goto(GUJI_COFFEE);
+  const camilles = new RegExp(`${fill(t.common.by, { author: "CAMILLE" })}.*Allongé vanille`);
+  await expect(page.getByRole("link", { name: camilles })).toBeVisible();
 });

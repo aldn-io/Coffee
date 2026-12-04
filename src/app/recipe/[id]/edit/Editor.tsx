@@ -5,6 +5,7 @@ import { Chip } from "@/components/Bits";
 import { BackLink, PillButton } from "@/components/Buttons";
 import { ArrowLeftIcon } from "@/components/icons";
 import { Screen } from "@/components/Screen";
+import { directed } from "@/lib/directed";
 import { formatRatio, grams } from "@/lib/format";
 import {
   initialStaff,
@@ -12,10 +13,11 @@ import {
   type StaffItem,
   type StaffParams as Params,
 } from "@/lib/staff";
-import { publishRecipe } from "./actions";
+import { publishRecipe, type PublishState } from "./actions";
 import styles from "./editor.module.css";
 import { Staff } from "./Staff";
 import { fill, LANGUAGE_TAG, t } from "@/i18n";
+import { BACK } from "@/lib/transitions";
 
 const FIELDS: { key: keyof Params; label: string; show: (v: number) => string }[] = [
   { key: "grind", label: t.common.grind, show: String },
@@ -78,7 +80,11 @@ export function Editor({
 }) {
   const [p, setP] = useState(initial);
   const [items, setItems] = useState<StaffItem[]>(initialStaff);
-  const [state, publish, publishing] = useActionState(publishRecipe, {});
+  // Published, the action redirects to the coffee's recipes, which slide back in.
+  const [state, publish, publishing] = useActionState(
+    (prev: PublishState, form: FormData) => directed(BACK, () => publishRecipe(prev, form), prev),
+    {},
+  );
   const change = (key: keyof Params) => (delta: number) =>
     setP((prev) => ({ ...prev, [key]: Math.max(0, prev[key] + delta) }));
 

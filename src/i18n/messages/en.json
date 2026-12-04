@@ -14,7 +14,6 @@
     "coffee": "A coffee’s recipes — My coffee shelf",
     "addCoffee": "Add a coffee",
     "addEquipment": "Add equipment",
-    "recipe": "The recipe",
     "play": "Play the recipe",
     "edit": "Write my recipe",
     "profile": "Profile — My coffee shelf",
@@ -70,20 +69,7 @@
     "release": "RELEASE TO ADD"
   },
   "recipe": {
-    "back": "RECIPES",
     "number": "RECIPE No. {num}",
-    "origin": "{country} · {roaster}",
-    "byline": "Written by {author}",
-    "summary": "Recipe summary",
-    "steps": {
-      "one": "{n} STEP",
-      "other": "{n} STEPS"
-    },
-    "extras": {
-      "one": "{n} EXTRA",
-      "other": "{n} EXTRAS"
-    },
-    "others": "OTHER RECIPES · {n}",
     "play": "Play the recipe",
     "write": "Write my recipe",
     "ticket": "{dose} → {yield} g · {detail}",
@@ -107,6 +93,24 @@
     "list": "Recipe steps",
     "finish": "Finish the recipe"
   },
+  "rating": {
+    "average": "{rating}",
+    "averageSpoken": "Average rating: {rating} out of 5",
+    "ratings": {
+      "one": "{n} RATING",
+      "other": "{n} RATINGS"
+    },
+    "brews": {
+      "one": "BREWED {n} TIME",
+      "other": "BREWED {n} TIMES"
+    },
+    "mark": {
+      "one": "{n} star out of 5",
+      "other": "{n} stars out of 5"
+    },
+    "rate": "RATE THIS RECIPE",
+    "yours": "YOUR RATING"
+  },
   "cup": {
     "empty": "Empty cup",
     "emptyChocolate": "Empty cup, a square of chocolate at the bottom",
@@ -114,11 +118,6 @@
     "half": "Cup half full",
     "full": "Full cup",
     "fullCrema": "Full cup with its crema"
-  },
-  "curve": {
-    "label": "Extraction curve: the cup fills up to {yield} grams at {time} seconds",
-    "labelPreinfusion": "Extraction curve: pre-infusion up to {pre} seconds, then the cup fills up to {yield} grams at {time} seconds",
-    "preinfusion": "PRE-INFUSION"
   },
   "edit": {
     "cancel": "CANCEL",
@@ -284,10 +283,17 @@
     "back": "DIAL",
     "kicker": "RECIPES",
     "grind": "MY GRIND · {grind}",
-    "mine": "MINE · {n}",
-    "others": "BY OTHERS · {n}",
     "empty": "Nobody has written a recipe for this coffee yet.",
-    "write": "Write my recipe"
+    "write": "Write my recipe",
+    "list": "Recipes for this coffee",
+    "sort": "Sort the recipes",
+    "orders": {
+      "recent": "RECENT",
+      "popular": "POPULAR",
+      "rated": "TOP RATED",
+      "mine": "MINE"
+    },
+    "noneMine": "You have not written a recipe for this coffee yet."
   },
   "signIn": {
     "hello": "Hello",
@@ -360,7 +366,9 @@
     "coffeeGone": "This coffee no longer exists.",
     "recipeNotPublished": "The recipe couldn’t be published. Try again.",
     "grindNotSaved": "The grind setting could not be saved. Try again.",
-    "dialOrderNotSaved": "The order could not be saved. Try again."
+    "dialOrderNotSaved": "The order could not be saved. Try again.",
+    "ratingNotSaved": "The rating could not be saved. Try again.",
+    "brewNotSaved": "The recipe could not be marked as brewed. Try again."
   },
   "desktop": {
     "lead": "{app} keeps, for each coffee, the grind setting that suits it and the recipes to brew it. It’s made for one hand, at the counter, next to the grinder.",

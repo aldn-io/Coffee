@@ -104,5 +104,6 @@ export async function publishRecipe(_prev: PublishState, form: FormData): Promis
   if (error || !id) return { error: "recipeNotPublished" };
 
   invalidate(TAGS.recipes);
-  redirect(`/recipe/${id}`);
+  // Back to the coffee's recipes, where the new one comes first.
+  redirect(`/coffee/${coffeeId}`);
 }

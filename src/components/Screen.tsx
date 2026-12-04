@@ -21,7 +21,10 @@ interface ScreenProps {
   ground?: "paper" | "ink";
 }
 
-/** One phone-width screen. Wider viewports centre it. Slides in and out by navigation direction. */
+/**
+ * One phone-width screen. Wider viewports centre it. Slides in and out by navigation direction;
+ * an ink screen covers the page instead.
+ */
 export function Screen({
   children,
   tone = "paper",
@@ -38,7 +41,7 @@ export function Screen({
   };
   if (bare) return <div {...props}>{children}</div>;
   return (
-    <PageSlide name={name}>
+    <PageSlide name={name} cover={tone === "ink"}>
       <main {...props}>
         {fit === "fixed" && <StillPage ground={ground} />}
         {children}

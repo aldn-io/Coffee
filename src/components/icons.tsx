@@ -120,6 +120,13 @@ export const CheckIcon = (p: IconProps) => (
   </Icon>
 );
 
+/** A rating mark (line; filled where the rating reaches it, with `fill="currentColor"`) */
+export const StarIcon = (p: IconProps) => (
+  <Icon size={16} {...p}>
+    <path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z" />
+  </Icon>
+);
+
 /** Drag handle on the editor's staff (filled dots, no stroke) */
 export const DragHandleIcon = ({ size = 16, ...rest }: Omit<IconProps, "strokeWidth">) => (
   <svg
@@ -153,5 +160,6 @@ export const icons = {
   MinusIcon,
   PlusIcon,
   CheckIcon,
+  StarIcon,
   DragHandleIcon,
 } as const;
