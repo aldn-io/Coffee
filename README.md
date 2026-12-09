@@ -77,3 +77,9 @@ e2e/                Playwright: foundations, a11y (axe), visual (vs design/scree
                     auth, sharing, capture, hardening
 design/canvas/      mockup sources · design/screens/: their renders (scripts/render-canvas.mjs)
 ```
+
+## License
+
+The code is under the [PolyForm Noncommercial License 1.0.0](LICENSE): you can read, use and change it for any non-commercial purpose, but not for commercial use.
+
+Everything that is not code is all rights reserved: the design handoff, `PLAN.md`, the mockups in `design/`, the texts and the icons.
